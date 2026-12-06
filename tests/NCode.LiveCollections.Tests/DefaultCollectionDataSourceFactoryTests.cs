@@ -1012,7 +1012,8 @@ public class DefaultCollectionDataSourceFactoryTests
     [Fact]
     public async Task CreatePeriodicPolling_WhenAFailedRefreshHasNoMaxBackoffDelay_RefreshesOnTheNextTick()
     {
-        var time = new TimerRecordingTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var start = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var time = new TimerRecordingTimeProvider(start);
         var factory = new DefaultCollectionDataSourceFactory(time);
         var failure = new InvalidOperationException("Test exception");
         var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
@@ -1052,7 +1053,8 @@ public class DefaultCollectionDataSourceFactoryTests
     [Fact]
     public async Task CreatePeriodicPolling_WithMaxBackoffDelay_WaitsTheBackoffDelayAfterAFailure()
     {
-        var time = new TimerRecordingTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var start = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var time = new TimerRecordingTimeProvider(start);
         var randomSource = new FixedRandomSource(0.5);
         var factory = new DefaultCollectionDataSourceFactory(time, randomSource);
         var failure = new InvalidOperationException("Test exception");

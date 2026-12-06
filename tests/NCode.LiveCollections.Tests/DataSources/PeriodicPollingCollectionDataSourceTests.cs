@@ -1813,8 +1813,11 @@ public class PeriodicPollingCollectionDataSourceTests
     /// Creates a clock that records the timers it creates, at a fixed start time.
     /// </summary>
     /// <returns>The clock, which a test moves with <c>Advance</c>.</returns>
-    private static TimerRecordingTimeProvider CreateTimerRecordingTimeProvider() =>
-        new(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+    private static TimerRecordingTimeProvider CreateTimerRecordingTimeProvider()
+    {
+        var start = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        return new(start);
+    }
 
     /// <summary>
     /// Creates a data source over the initial collection <c>[1, 2, 3]</c> that backs off after a failed timer refresh,

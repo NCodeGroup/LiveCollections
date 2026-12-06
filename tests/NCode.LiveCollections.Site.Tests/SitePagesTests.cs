@@ -1,8 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Text.RegularExpressions;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace NCode.LiveCollections.Site.Tests;
 
@@ -294,7 +294,7 @@ public sealed partial class SitePagesTests
 
     /// <summary>
     /// Returns the lines of every package's PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt under src/, without
-    /// empty lines and comment lines.
+    /// empty lines, comment lines and the lines an Unshipped file marks *REMOVED*.
     /// </summary>
     /// <returns>The lines, in file order.</returns>
     private static List<string> PublicApiLines(string root)
@@ -305,7 +305,7 @@ public sealed partial class SitePagesTests
         foreach (var file in Directory.EnumerateFiles(sourceRoot, "PublicAPI.*.txt", SearchOption.AllDirectories))
         {
             var fileLines = File.ReadAllLines(file);
-            var apiLines = fileLines.Where(line => line.Length > 0 && !line.StartsWith('#'));
+            var apiLines = fileLines.Where(line => line.Length > 0 && !line.StartsWith('#') && !line.StartsWith("*REMOVED*", StringComparison.Ordinal));
             lines.AddRange(apiLines);
         }
 

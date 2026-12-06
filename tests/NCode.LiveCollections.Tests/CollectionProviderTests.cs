@@ -486,13 +486,15 @@ public class CollectionProviderTests
     [Fact]
     public async Task Collection_WhenTheSourceSignalsFromManyThreads_StillFollowsTheSource()
     {
+        using var timeout = new CancellationTokenSource(ConcurrentWriters.Timeout);
+
         for (var round = 0; round < ConcurrentWriters.Rounds; round++)
         {
             using var source = new MutableCollectionDataSource<int>();
             using var provider = new CollectionProvider<int, List<int>>(items => items.ToList(), source, owns: false);
             _ = provider.Collection;
 
-            await ConcurrentWriters.AddFromManyThreadsAsync(source);
+            await ConcurrentWriters.AddFromManyThreadsAsync(source, timeout.Token);
             source.Add(-1);
 
             Assert.Contains(-1, provider.Collection);

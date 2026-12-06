@@ -330,6 +330,8 @@ public class ChangeSubscriptionTests
     [Fact]
     public async Task Start_WhenTheSourceSignalsFromManyThreads_StillFollowsTheSource()
     {
+        using var timeout = new CancellationTokenSource(ConcurrentWriters.Timeout);
+
         for (var round = 0; round < ConcurrentWriters.Rounds; round++)
         {
             using var source = new MutableCollectionDataSource<int>();
@@ -339,7 +341,7 @@ public class ChangeSubscriptionTests
                 () => Interlocked.Increment(ref fired)
             );
 
-            await ConcurrentWriters.AddFromManyThreadsAsync(source);
+            await ConcurrentWriters.AddFromManyThreadsAsync(source, timeout.Token);
             var before = fired;
             source.Add(-1);
 
@@ -441,6 +443,8 @@ public class ChangeSubscriptionTests
     [Fact]
     public async Task Dispose_WhenOtherThreadsSignalAtTheSameTime_StopsFollowingForGood()
     {
+        using var timeout = new CancellationTokenSource(ConcurrentWriters.Timeout);
+
         for (var round = 0; round < ConcurrentWriters.Rounds; round++)
         {
             using var source = new MutableCollectionDataSource<int>();
@@ -457,7 +461,7 @@ public class ChangeSubscriptionTests
                 }
             );
 
-            await ConcurrentWriters.AddFromManyThreadsAsync(source);
+            await ConcurrentWriters.AddFromManyThreadsAsync(source, timeout.Token);
             var afterWriters = fired;
             source.Add(-1);
 

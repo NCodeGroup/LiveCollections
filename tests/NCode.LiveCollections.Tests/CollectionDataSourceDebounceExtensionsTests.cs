@@ -962,6 +962,8 @@ public class CollectionDataSourceDebounceExtensionsTests
     [Fact]
     public async Task Debounce_WhenTheSourceSignalsFromManyThreads_StillFollowsTheSource()
     {
+        using var timeout = new CancellationTokenSource(ConcurrentWriters.Timeout);
+
         for (var round = 0; round < ConcurrentWriters.Rounds; round++)
         {
             var time = CreateTimeProvider();
@@ -969,7 +971,7 @@ public class CollectionDataSourceDebounceExtensionsTests
             using var debounced = source.Debounce(QuietPeriod, time, owns: false);
             _ = debounced.Collection;
 
-            await ConcurrentWriters.AddFromManyThreadsAsync(source);
+            await ConcurrentWriters.AddFromManyThreadsAsync(source, timeout.Token);
             time.Advance(QuietPeriod);
             source.Add(-1);
             time.Advance(QuietPeriod);

@@ -25,22 +25,31 @@ internal static class ConcurrentWriters
     public const int ItemsPerWriter = 500;
 
     /// <summary>
+    /// How long the writers may take before a test fails instead of hanging.
+    /// </summary>
+    public static TimeSpan Timeout { get; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
     /// Adds <see cref="ItemsPerWriter"/> items, all zero or greater, from each of <see cref="Writers"/> tasks that are
     /// released together.
     /// </summary>
     /// <param name="source">The data source that receives the items.</param>
+    /// <param name="cancellationToken">A token that stops waiting for the writers, as when they take too long.</param>
     /// <returns>A task that completes once every writer has added its items.</returns>
-    public static async Task AddFromManyThreadsAsync(IMutableCollectionDataSource<int> source)
+    public static async Task AddFromManyThreadsAsync(
+        IMutableCollectionDataSource<int> source,
+        CancellationToken cancellationToken)
     {
         using var start = new ManualResetEventSlim();
 
         var writerTasks = Enumerable
             .Range(0, Writers)
-            .Select(writer => Task.Run(() => AddItems(source, writer, start)))
+            .Select(writer => Task.Run(() => AddItems(source, writer, start), cancellationToken))
             .ToArray();
 
         start.Set();
-        await Task.WhenAll(writerTasks);
+        var allWriters = Task.WhenAll(writerTasks);
+        await allWriters.WaitAsync(cancellationToken);
     }
 
     /// <summary>

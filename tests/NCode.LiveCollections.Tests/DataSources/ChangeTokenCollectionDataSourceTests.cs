@@ -474,4 +474,29 @@ public class ChangeTokenCollectionDataSourceTests
     }
 
     #endregion
+
+    #region Concurrency Tests
+
+    [Fact]
+    public async Task Collection_WhenTheProducerSignalsFromManyThreads_StillFollowsTheProducer()
+    {
+        using var timeout = new CancellationTokenSource(ConcurrentWriters.Timeout);
+
+        for (var round = 0; round < ConcurrentWriters.Rounds; round++)
+        {
+            using var source = new MutableCollectionDataSource<int>();
+            using var dataSource = new ChangeTokenCollectionDataSource<int>(
+                source.GetChangeToken,
+                () => source.Collection
+            );
+            _ = dataSource.Collection;
+
+            await ConcurrentWriters.AddFromManyThreadsAsync(source, timeout.Token);
+            source.Add(-1);
+
+            Assert.Contains(-1, dataSource.Collection);
+        }
+    }
+
+    #endregion
 }

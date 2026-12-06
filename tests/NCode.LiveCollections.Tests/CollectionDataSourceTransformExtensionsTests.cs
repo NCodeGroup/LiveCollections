@@ -503,13 +503,15 @@ public class CollectionDataSourceTransformExtensionsTests
     [Fact]
     public async Task SelectItems_WhenTheSourceSignalsFromManyThreads_StillFollowsTheSource()
     {
+        using var timeout = new CancellationTokenSource(ConcurrentWriters.Timeout);
+
         for (var round = 0; round < ConcurrentWriters.Rounds; round++)
         {
             using var source = new MutableCollectionDataSource<int>();
             using var derived = source.SelectItems(item => item, owns: false);
             _ = derived.Collection;
 
-            await ConcurrentWriters.AddFromManyThreadsAsync(source);
+            await ConcurrentWriters.AddFromManyThreadsAsync(source, timeout.Token);
             source.Add(-1);
 
             Assert.Contains(-1, derived.Collection);

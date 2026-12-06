@@ -1043,13 +1043,15 @@ public class CompositeCollectionDataSourceTests
     [Fact]
     public async Task Collection_WhenTheSourceSignalsFromManyThreads_StillFollowsTheSource()
     {
+        using var timeout = new CancellationTokenSource(ConcurrentWriters.Timeout);
+
         for (var round = 0; round < ConcurrentWriters.Rounds; round++)
         {
             using var source = new MutableCollectionDataSource<int>();
             using var composite = new CompositeCollectionDataSource<int>([source]) { Owns = false };
             _ = composite.Collection;
 
-            await ConcurrentWriters.AddFromManyThreadsAsync(source);
+            await ConcurrentWriters.AddFromManyThreadsAsync(source, timeout.Token);
             source.Add(-1);
 
             Assert.Contains(-1, composite.Collection);

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Primitives;
 using Microsoft.Extensions.Time.Testing;
 using NCode.LiveCollections.PeriodicPolling;
 
@@ -46,7 +45,7 @@ public sealed class PollingSamples
         Assert.Empty(provider.Collection);
 
         var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () => changed.TrySetResult());
+        using var subscription = provider.OnChange(_ => changed.TrySetResult());
 
         directory.Users = ["ada", "grace"];
         time.Advance(refreshInterval);
@@ -92,7 +91,7 @@ public sealed class PollingSamples
         // end-snippet
 
         var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = ChangeToken.OnChange(dataSource.GetChangeToken, () => changed.TrySetResult());
+        using var subscription = dataSource.OnChange(_ => changed.TrySetResult());
 
         time.Advance(refreshInterval);
         var timeout = TimeSpan.FromSeconds(5);
@@ -161,7 +160,7 @@ public sealed class PollingSamples
         );
 
         var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = ChangeToken.OnChange(dataSource.GetChangeToken, () => changed.TrySetResult());
+        using var subscription = dataSource.OnChange(_ => changed.TrySetResult());
 
         var timeout = TimeSpan.FromSeconds(5);
         time.Advance(refreshInterval);

@@ -46,7 +46,10 @@ Register a `FakeTimeProvider`, from the `Microsoft.Extensions.TimeProvider.Testi
 ```cs snippet=PollWithFakeTime
 ```
 
-`time.Advance(refreshInterval)` fires one tick, and the sample waits for the change token instead of calling `Task.Delay`. Advance one interval for each refresh you wait for, because ticks the source has not taken yet collapse into one. Without a container, pass the clock to `new DefaultCollectionDataSourceFactory(time)`, or to the `timeProvider` parameter of the `PeriodicPollingCollectionDataSource` constructor.
+`time.Advance(refreshInterval)` fires one tick, and the sample waits for the change that `OnChange` reports instead of
+calling `Task.Delay`. Advance one interval for each refresh you wait for, because ticks the source has not taken yet
+collapse into one. Without a container, pass the clock to `new DefaultCollectionDataSourceFactory(time)`, or to the
+`timeProvider` parameter of the `PeriodicPollingCollectionDataSource` constructor.
 
 ## Pitfalls
 

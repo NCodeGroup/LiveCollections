@@ -216,7 +216,7 @@ internal class DebounceCollectionDataSource<T> : IDisposableCollectionDataSource
             Timeout.InfiniteTimeSpan
         );
 
-        Registration = ChangeToken.OnChange(Source.GetChangeToken, HandleSourceChange);
+        Registration = ChangeSubscription.Start(Source.GetChangeToken, HandleSourceChange);
     }
 
     /// <summary>

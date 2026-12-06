@@ -56,6 +56,29 @@ the thread pool, never inside the code that signalled. Cancelling the token, or 
 throws `OperationCanceledException`. A disposed source ends the loop with `ObjectDisposedException`. Break out of the
 loop to stop watching.
 
+## See what each change added and removed
+
+`WatchDiffsAsync` yields a `CollectionDiff<T>` for each change, with the items the change added in `Added` and the items
+it removed in `Removed`. The first diff holds every current item as added, even when there are none.
+
+```cs snippet=WatchDiffs
+```
+
+Each later diff compares two collections that `WatchAsync` would yield, so changes during the loop body are one diff.
+Duplicates count: an item that was there twice and is now there three times is added once. Order doesn't, so a
+reorder, or any change that adds and removes nothing, yields no diff. Pass an `IEqualityComparer<T>` to decide
+equality, or leave it out to use `EqualityComparer<T>.Default`. `Added` follows the newer collection's order and
+`Removed` the older one's. Cancellation, disposal and the thread the loop resumes on are as for `WatchAsync`. On a
+provider, it diffs the provider's items.
+
+`CollectionDiff.Compute` diffs two collections you already hold, under the same rules.
+
+```cs snippet=ComputeDiff
+```
+
+The extra occurrences are the last ones, so `Removed` holds the second `"beta"`. A `null` item counts like any other
+and never reaches the comparer. `Compute` reads each collection once, and its cost grows with the items in both.
+
 ## Rebuild on a signal of your own
 
 A provider can rebuild for reasons other than its data source, such as a setting that changes how it filters. Implement `ISupportChangeToken` for the setting, and pass it in the provider's `CollectionProviderOptions` as an additional change token producer, through the `Create` overload that takes options.
@@ -107,6 +130,11 @@ Ten adds restart the timer ten times, and the provider rebuilds once with all te
   - *You write* a loop over `WatchAsync` that counts the collections it yields.
   - *What happens:* changes during the loop body become one yield, so the count is lower than the number of rebuilds.
   - *Write instead:* count in `OnChange`, which is called once per change.
+
+- **Expecting WatchDiffsAsync to report a reorder.**
+  - *You write* a loop over `WatchDiffsAsync` that waits for the items to change order.
+  - *What happens:* a diff ignores order, so a reorder yields nothing.
+  - *Write instead:* loop over `WatchAsync` and compare the order yourself.
 
 - **Passing a method group to OnChange on a provider.**
   - *You write* `provider.OnChange(Handle)`, where `Handle` takes an `IEnumerable<string>`.

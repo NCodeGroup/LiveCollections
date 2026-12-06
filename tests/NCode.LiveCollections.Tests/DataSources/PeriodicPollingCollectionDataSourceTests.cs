@@ -2166,13 +2166,14 @@ public class PeriodicPollingCollectionDataSourceTests
         using var meterFactory = new TestMeterFactory();
         using var collector = CreateRefreshCollector(meterFactory);
         var time = CreateTimeProvider();
+        var refreshDuration = TimeSpan.FromSeconds(expectedSeconds);
         var changed = RefreshCollectionResultFactory.Changed([4]);
         await using var dataSource = CreateMeteredDataSource(
             meterFactory,
             time,
             (_, _, _) =>
             {
-                time.Advance(TimeSpan.FromSeconds(expectedSeconds));
+                time.Advance(refreshDuration);
                 return ValueTask.FromResult(changed);
             });
 
@@ -2320,9 +2321,11 @@ public class PeriodicPollingCollectionDataSourceTests
         await dataSource.RefreshAsync();
 
         var span = Assert.Single(spans.Stopped);
+        var trigger = span.GetTagItem(TriggerAttribute);
+        var outcome = span.GetTagItem(OutcomeAttribute);
         Assert.Equal(RefreshSpanName, span.OperationName);
-        Assert.Equal(OnDemandTrigger, span.GetTagItem(TriggerAttribute));
-        Assert.Equal(UnchangedOutcome, span.GetTagItem(OutcomeAttribute));
+        Assert.Equal(OnDemandTrigger, trigger);
+        Assert.Equal(UnchangedOutcome, outcome);
         Assert.Equal(ActivityStatusCode.Unset, span.Status);
     }
 
@@ -2341,9 +2344,11 @@ public class PeriodicPollingCollectionDataSourceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => dataSource.RefreshAsync().AsTask());
 
         var span = Assert.Single(spans.Stopped);
+        var outcome = span.GetTagItem(OutcomeAttribute);
+        var errorType = span.GetTagItem(ErrorTypeAttribute);
         Assert.Equal(ActivityStatusCode.Error, span.Status);
-        Assert.Equal(FailedOutcome, span.GetTagItem(OutcomeAttribute));
-        Assert.Equal(InvalidOperationType, span.GetTagItem(ErrorTypeAttribute));
+        Assert.Equal(FailedOutcome, outcome);
+        Assert.Equal(InvalidOperationType, errorType);
     }
 
     #endregion

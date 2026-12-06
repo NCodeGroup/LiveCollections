@@ -1231,7 +1231,8 @@ public class DefaultCollectionDataSourceFactoryTests
     {
         using var meterFactory = new TestMeterFactory();
         using var collector = new MetricCollector<double>(meterFactory, LiveCollectionsTelemetry.MeterName, RefreshDurationName);
-        var time = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var start = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var time = new FakeTimeProvider(start);
         var factory = new DefaultCollectionDataSourceFactory(time, meterFactory);
         string[] initialCollection = ["item1"];
         var unchanged = RefreshCollectionResultFactory.Unchanged<string>();
@@ -1256,7 +1257,8 @@ public class DefaultCollectionDataSourceFactoryTests
         using var optionsMeterFactory = new TestMeterFactory();
         using var factoryCollector = new MetricCollector<double>(factoryMeterFactory, LiveCollectionsTelemetry.MeterName, RefreshDurationName);
         using var optionsCollector = new MetricCollector<double>(optionsMeterFactory, LiveCollectionsTelemetry.MeterName, RefreshDurationName);
-        var time = new FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var start = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var time = new FakeTimeProvider(start);
         var factory = new DefaultCollectionDataSourceFactory(time, factoryMeterFactory);
         var options = new PeriodicPollingCollectionDataSourceOptions { MeterFactory = optionsMeterFactory };
         string[] initialCollection = ["item1"];

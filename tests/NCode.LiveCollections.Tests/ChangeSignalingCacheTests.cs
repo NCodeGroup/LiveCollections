@@ -339,7 +339,8 @@ public class ChangeSignalingCacheTests
         Func<int> build)
     {
         var metrics = new LiveCollectionsMetrics(meterFactory, timeProvider);
-        return new ChangeSignalingCache<int>(new Counter(), producers, build, metrics);
+        var owner = new Counter();
+        return new ChangeSignalingCache<int>(owner, producers, build, metrics);
     }
 
     private static MetricCollector<double> CreateRebuildCollector(TestMeterFactory meterFactory) =>
@@ -352,9 +353,10 @@ public class ChangeSignalingCacheTests
         using var meterFactory = new TestMeterFactory();
         using var collector = CreateRebuildCollector(meterFactory);
         var timeProvider = new FakeTimeProvider();
+        var buildDuration = TimeSpan.FromSeconds(expectedSeconds);
         var cache = CreateMeteredCache(meterFactory, timeProvider, [], () =>
         {
-            timeProvider.Advance(TimeSpan.FromSeconds(expectedSeconds));
+            timeProvider.Advance(buildDuration);
             return 1;
         });
 
@@ -372,7 +374,8 @@ public class ChangeSignalingCacheTests
     {
         using var meterFactory = new TestMeterFactory();
         using var collector = CreateRebuildCollector(meterFactory);
-        var cache = CreateMeteredCache(meterFactory, new FakeTimeProvider(), [], () => throw new InvalidOperationException("build failed"));
+        var timeProvider = new FakeTimeProvider();
+        var cache = CreateMeteredCache(meterFactory, timeProvider, [], () => throw new InvalidOperationException("build failed"));
 
         Assert.Throws<InvalidOperationException>(() => cache.Value);
 
@@ -390,7 +393,8 @@ public class ChangeSignalingCacheTests
         using var collector = CreateRebuildCollector(meterFactory);
         var producer = new TestProducer();
         var counter = new Counter();
-        var cache = CreateMeteredCache(meterFactory, new FakeTimeProvider(), [producer], counter.Build);
+        var timeProvider = new FakeTimeProvider();
+        var cache = CreateMeteredCache(meterFactory, timeProvider, [producer], counter.Build);
         _ = cache.Value;
 
         producer.TriggerChange();
@@ -405,7 +409,8 @@ public class ChangeSignalingCacheTests
     {
         using var meterFactory = new TestMeterFactory();
         using var spans = new SpanRecorder();
-        var cache = CreateMeteredCache(meterFactory, new FakeTimeProvider(), [], () => 1);
+        var timeProvider = new FakeTimeProvider();
+        var cache = CreateMeteredCache(meterFactory, timeProvider, [], () => 1);
 
         _ = cache.Value;
 
@@ -419,20 +424,23 @@ public class ChangeSignalingCacheTests
     {
         using var meterFactory = new TestMeterFactory();
         using var spans = new SpanRecorder();
-        var cache = CreateMeteredCache(meterFactory, new FakeTimeProvider(), [], () => throw new InvalidOperationException("build failed"));
+        var timeProvider = new FakeTimeProvider();
+        var cache = CreateMeteredCache(meterFactory, timeProvider, [], () => throw new InvalidOperationException("build failed"));
 
         Assert.Throws<InvalidOperationException>(() => cache.Value);
 
         var span = Assert.Single(spans.Stopped);
+        var errorType = span.GetTagItem(ErrorTypeAttribute);
         Assert.Equal(ActivityStatusCode.Error, span.Status);
-        Assert.Equal(InvalidOperationType, span.GetTagItem(ErrorTypeAttribute));
+        Assert.Equal(InvalidOperationType, errorType);
     }
 
     [Fact]
     public void Value_WhenNotMetered_StartsNoSpan()
     {
         using var spans = new SpanRecorder();
-        var cache = new ChangeSignalingCache<int>(new Counter(), [], () => 1);
+        var owner = new Counter();
+        var cache = new ChangeSignalingCache<int>(owner, [], () => 1);
 
         _ = cache.Value;
 

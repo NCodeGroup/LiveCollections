@@ -4,7 +4,7 @@ description: A .NET library that combines several data sources into one collecti
 tableOfContents: false
 hero:
   title: One collection, always current.
-  tagline: Combine several sources into one collection that is rebuilt whenever a source's change token signals.
+  tagline: Combine, derive and watch collections that rebuild whenever a source's change token signals.
   actions:
     - text: Get started
       link: /quick-start/
@@ -24,13 +24,22 @@ dotnet add package NCode.LiveCollections
 
 <CardGrid>
   <Card title="Several sources." icon="star">
-    Static, observable, mutable, change-token, composite and polling sources combine into one collection.
+    Static, observable, mutable, change-token, composite and polling sources combine into one provider, and every provider is a data source too. Start with the [quick start](/quick-start/).
   </Card>
   <Card title="Rebuilt on change." icon="rocket">
-    Any source's `IChangeToken` triggers one full rebuild, then the provider's own token signals. Start with the [quick start](/quick-start/).
+    Any source's `IChangeToken` triggers one full rebuild, then the provider's own token signals. Reads take no lock and never see a half-built collection.
   </Card>
-  <Card title="Safe to read." icon="approve-check">
-    Reads take no lock and never see a half-built collection.
+  <Card title="Watch each change." icon="magnifier">
+    `OnChange`, `WaitForChangeAsync` and `WatchAsync` follow a provider's changes, and `WatchDiffsAsync` yields a `CollectionDiff<T>` with what each change added and removed.
+  </Card>
+  <Card title="Derive and debounce." icon="puzzle">
+    `Transform`, `SelectItems`, `WhereItems` and `ConcatSources` derive a live source from another, and `Debounce` signals once after a burst.
+  </Card>
+  <Card title="Push, reload or poll." icon="random">
+    Push items into a mutable source, reload them when a change token signals, or poll a remote service, refresh it on demand and back off after failures.
+  </Card>
+  <Card title="Registered and measured." icon="analytics">
+    `AddCollectionProvider` registers a provider the container disposes, and an `IMeterFactory` turns on metrics and traces for each rebuild and refresh.
   </Card>
 </CardGrid>
 

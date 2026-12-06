@@ -19,6 +19,10 @@ These conventions are this project's own, for every `.cs` file. They add to the 
 - A documentation paragraph wraps at 120 columns.
 - The documentation states every behavior the code has, such as what a member throws, when it signals a change and what it disposes.
 
+## Synchronization
+
+- Guard shared state with a `lock` statement on a `System.Threading.Lock` property, declared as the template's members rule says, such as `private Lock SyncObj { get; } = new();`. The compiler already lowers that `lock` statement to `Lock.EnterScope()`, so don't call `EnterScope()` by hand.
+
 ## Tests
 
 - A test asserts an exact count, such as how many times a callback ran or how many items a change added, never "at least one".
@@ -26,3 +30,4 @@ These conventions are this project's own, for every `.cs` file. They add to the 
 - A test of a callback proves the callback ran, such as by counting its calls, so it fails when the callback is never called.
 - A disposal test fails when a subscription or a timer leaks: after the dispose, it signals the source or advances the `FakeTimeProvider`, and asserts that no callback ran.
 - A type whose documentation promises thread safety gets a test that calls it from many threads at once.
+- A test that proves a callback ran on another thread keeps that thread alive until it compares, or records a marker set on that thread, and never compares `ManagedThreadId` alone: the runtime gives a new thread the ID of one that ended.

@@ -144,7 +144,8 @@ public class CollectionProviderWatchExtensionsTests
         using var cancellation = new CancellationTokenSource();
         await using var enumerator = provider.WatchAsync(cancellation.Token).GetAsyncEnumerator();
         var first = enumerator.MoveNextAsync().AsTask();
-        Assert.True(await first.WaitAsync(Deadline));
+        var hasFirst = await first.WaitAsync(Deadline);
+        Assert.True(hasFirst);
         var next = enumerator.MoveNextAsync().AsTask();
         Assert.False(next.IsCompleted);
 

@@ -180,14 +180,16 @@ public class CollectionDataSourceWatchExtensionsTests
         using var cancellation = new CancellationTokenSource();
         await using var enumerator = source.WatchAsync(cancellation.Token).GetAsyncEnumerator();
         var first = enumerator.MoveNextAsync().AsTask();
-        Assert.True(await first.WaitAsync(Deadline));
+        var hasFirst = await first.WaitAsync(Deadline);
+        Assert.True(hasFirst);
         source.Add(2);
         source.Add(3);
         source.Add(4);
 
         var second = enumerator.MoveNextAsync().AsTask();
 
-        Assert.True(await second.WaitAsync(Deadline));
+        var hasSecond = await second.WaitAsync(Deadline);
+        Assert.True(hasSecond);
         Assert.Equal([1, 2, 3, 4], enumerator.Current);
         var third = enumerator.MoveNextAsync().AsTask();
         Assert.False(third.IsCompleted);
@@ -202,7 +204,8 @@ public class CollectionDataSourceWatchExtensionsTests
         using var cancellation = new CancellationTokenSource();
         await using var enumerator = source.WatchAsync(cancellation.Token).GetAsyncEnumerator();
         var first = enumerator.MoveNextAsync().AsTask();
-        Assert.True(await first.WaitAsync(Deadline));
+        var hasFirst = await first.WaitAsync(Deadline);
+        Assert.True(hasFirst);
         var next = enumerator.MoveNextAsync().AsTask();
         Assert.False(next.IsCompleted);
 

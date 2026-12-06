@@ -1,6 +1,6 @@
 # 1012. The documentation site's samples are tests, and its API map is checked against the public API
 
-- **Status:** Accepted (amended by 1013)
+- **Status:** Accepted (amended by 1013, 1041)
 - **Date:** 2026-12-04
 - **Deciders:** @polewskm (maintainer)
 

@@ -28,8 +28,8 @@ public class ChangeSubscriptionTests
     private sealed class ChangesWhileRegisteringToken : IChangeToken
     {
         private int _reads;
-        private Action<object?>? _callback;
-        private object? _state;
+        private Action<object?>? Callback { get; set; }
+        private object? State { get; set; }
 
         public bool HasChanged => Interlocked.Increment(ref _reads) > 1;
 
@@ -39,13 +39,13 @@ public class ChangeSubscriptionTests
 
         public IDisposable RegisterChangeCallback(Action<object?> callback, object? state)
         {
-            _callback = callback;
-            _state = state;
+            Callback = callback;
+            State = state;
             IsRegistered = true;
             return new CancellationTokenRegistration();
         }
 
-        public void RunCallback() => _callback?.Invoke(_state);
+        public void RunCallback() => Callback?.Invoke(State);
     }
 
     #endregion
@@ -175,6 +175,30 @@ public class ChangeSubscriptionTests
 
         Assert.Equal(2, producerCalls);
         Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public void Start_WhenTheSourceIsDisposed_EndsWithoutCallingTheConsumer()
+    {
+        var calls = 0;
+        var source = new MutableCollectionDataSource<int>();
+        using var subscription = ChangeSubscription.Start(source.GetChangeToken, () => calls++);
+
+        source.Dispose();
+
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public void Start_WhenTheSourceIsDisposed_DropsTheException()
+    {
+        var calls = 0;
+        var source = new MutableCollectionDataSource<int>();
+        using var subscription = ChangeSubscription.Start(source.GetChangeToken, () => calls++);
+
+        var exception = Record.Exception(source.Dispose);
+
+        Assert.Null(exception);
     }
 
     [Fact]

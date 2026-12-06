@@ -3,6 +3,8 @@ NCode.LiveCollections.CollectionProviderOptions
 NCode.LiveCollections.CollectionProviderOptions.AdditionalChangeTokenProducers.get -> System.Collections.Immutable.ImmutableArray<NCode.LiveCollections.ISupportChangeToken!>
 NCode.LiveCollections.CollectionProviderOptions.AdditionalChangeTokenProducers.init -> void
 NCode.LiveCollections.CollectionProviderOptions.CollectionProviderOptions() -> void
+NCode.LiveCollections.CollectionProviderOptions.MeterFactory.get -> System.Diagnostics.Metrics.IMeterFactory?
+NCode.LiveCollections.CollectionProviderOptions.MeterFactory.init -> void
 NCode.LiveCollections.CompositeCollectionDataSourceOptions<T>
 NCode.LiveCollections.CompositeCollectionDataSourceOptions<T>.AdditionalChangeTokenProducers.get -> System.Collections.Immutable.ImmutableArray<NCode.LiveCollections.ISupportChangeToken!>
 NCode.LiveCollections.CompositeCollectionDataSourceOptions<T>.AdditionalChangeTokenProducers.init -> void
@@ -56,6 +58,8 @@ NCode.LiveCollections.PeriodicPolling.RefreshCollectionResultFactory
 NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions
 NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.MaxBackoffDelay.get -> System.TimeSpan?
 NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.MaxBackoffDelay.init -> void
+NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.MeterFactory.get -> System.Diagnostics.Metrics.IMeterFactory?
+NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.MeterFactory.init -> void
 NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.PeriodicPollingCollectionDataSourceOptions() -> void
 static NCode.LiveCollections.PeriodicPolling.RefreshCollectionResultFactory.Changed<TItem>(System.Collections.Generic.IReadOnlyCollection<TItem>! newCollection) -> NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>
 static NCode.LiveCollections.PeriodicPolling.RefreshCollectionResultFactory.Unchanged<TItem>() -> NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>

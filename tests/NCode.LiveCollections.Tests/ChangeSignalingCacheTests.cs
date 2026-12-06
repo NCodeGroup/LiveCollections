@@ -18,6 +18,7 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Extensions.Time.Testing;
@@ -367,6 +368,24 @@ public class ChangeSignalingCacheTests
         Assert.Equal(expectedSeconds, measurement.Value);
         Assert.Empty(measurement.Tags);
         Assert.Equal("s", collector.Instrument?.Unit);
+    }
+
+    [Fact]
+    public void Value_WhenMetered_AdvisesTheRebuildBucketBoundaries()
+    {
+        double[] expected = [0.0001, 0.0005, 0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1];
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRebuildCollector(meterFactory);
+        var timeProvider = new FakeTimeProvider();
+        var cache = CreateMeteredCache(meterFactory, timeProvider, [], () => 1);
+
+        _ = cache.Value;
+
+        var instrument = Assert.IsAssignableFrom<Instrument<double>>(collector.Instrument);
+        Assert.NotNull(instrument.Advice);
+        var boundaries = instrument.Advice.HistogramBucketBoundaries;
+        Assert.NotNull(boundaries);
+        Assert.Equal<double>(expected, boundaries);
     }
 
     [Fact]

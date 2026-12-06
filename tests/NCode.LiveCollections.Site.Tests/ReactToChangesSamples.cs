@@ -49,6 +49,105 @@ public sealed class ReactToChangesSamples
     }
 
     [Fact]
+    public async Task SubscribeWithOnChange_WhenTheSourceChangesTwice_CallsBackWithEachRebuiltCollection()
+    {
+        var services = new ServiceCollection();
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider();
+        var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+        var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+
+        var observable = new ObservableCollection<string>();
+        using var dataSource = dataSourceFactory.CreateObservable(observable);
+        await using var provider = providerFactory.Create(
+            items => items.ToList(),
+            dataSource,
+            owns: false
+        );
+
+        // begin-snippet: SubscribeWithOnChange
+        var counts = new List<int>();
+
+        using var subscription = provider.OnChange(collection => counts.Add(collection.Count));
+
+        observable.Add("alpha");
+        observable.Add("beta");
+        // end-snippet
+
+        Assert.Equal([1, 2], counts);
+    }
+
+    [Fact]
+    public async Task WaitForChange_WhenTheSourceChanges_CompletesBeforeTheRead()
+    {
+        var services = new ServiceCollection();
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider();
+        var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+        var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+
+        var observable = new ObservableCollection<string>();
+        using var dataSource = dataSourceFactory.CreateObservable(observable);
+        await using var provider = providerFactory.Create(
+            items => items.ToList(),
+            dataSource,
+            owns: false
+        );
+
+        // begin-snippet: WaitForChange
+        var limit = TimeSpan.FromSeconds(30);
+        using var timeout = new CancellationTokenSource(limit);
+
+        var next = provider.WaitForChangeAsync(timeout.Token).AsTask();
+        observable.Add("alpha");
+        await next;
+
+        var latest = provider.Collection;
+        // end-snippet
+
+        Assert.Equal(["alpha"], latest);
+    }
+
+    [Fact]
+    public async Task WatchChanges_WhenTheLoopAddsItems_YieldsTheCurrentThenEachLatestCollection()
+    {
+        var services = new ServiceCollection();
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider();
+        var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+        var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+
+        var observable = new ObservableCollection<string>();
+        using var dataSource = dataSourceFactory.CreateObservable(observable);
+        await using var provider = providerFactory.Create(
+            items => items.ToList(),
+            dataSource,
+            owns: false
+        );
+
+        // begin-snippet: WatchChanges
+        var limit = TimeSpan.FromSeconds(30);
+        using var timeout = new CancellationTokenSource(limit);
+
+        var counts = new List<int>();
+
+        await foreach (var collection in provider.WatchAsync(timeout.Token))
+        {
+            counts.Add(collection.Count);
+
+            if (collection.Count == 2)
+            {
+                break;
+            }
+
+            observable.Add($"item {collection.Count}");
+        }
+        // end-snippet
+
+        Assert.Equal([0, 1, 2], counts);
+    }
+
+    [Fact]
     public async Task ExtraChangeTokenProducer_WhenTheSettingsChange_RebuildsTheCollection()
     {
         var services = new ServiceCollection();

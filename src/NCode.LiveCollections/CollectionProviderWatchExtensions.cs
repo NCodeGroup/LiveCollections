@@ -33,9 +33,9 @@ public static class CollectionProviderWatchExtensions
         /// <remarks>
         /// <para>
         /// Each change signal reads the collection of this provider, of type <typeparamref name="TCollection"/>, and
-        /// calls <paramref name="callback"/> on the thread that signalled, after this provider has released its lock, so
-        /// a slow callback delays the code that signalled. The callback is not called when this member is called, only
-        /// after a change.
+        /// calls <paramref name="callback"/> on the thread that signalled, after this provider has released its lock,
+        /// so a slow callback delays the code that signalled. The callback is not called when this member is called,
+        /// only after a change.
         /// </para>
         /// <para>
         /// A callback that throws, or a read of the collection that throws, is dropped and later changes still call

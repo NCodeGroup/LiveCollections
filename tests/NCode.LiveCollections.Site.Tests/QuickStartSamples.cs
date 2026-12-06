@@ -3,7 +3,6 @@
 
 using System.Collections.ObjectModel;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Primitives;
 
 namespace NCode.LiveCollections.Site.Tests;
 
@@ -33,10 +32,7 @@ public sealed class QuickStartSamples
         var current = provider.Collection;
 
         IReadOnlyList<string>? rebuilt = null;
-        using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
-        {
-            rebuilt = provider.Collection;
-        });
+        using var subscription = provider.OnChange(collection => rebuilt = collection);
 
         observable.Add("beta");
         // end-snippet

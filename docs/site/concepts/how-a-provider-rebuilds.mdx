@@ -9,7 +9,10 @@ A provider turns its data source's items into one collection and keeps that coll
 
 ## Change tokens
 
-A source reports a change through `GetChangeToken()`, which returns an `IChangeToken` from Microsoft.Extensions.Primitives. A token signals once. After it signals, the caller asks for a fresh one. `ChangeToken.OnChange` does that for you: it subscribes again after each signal.
+A source reports a change through `GetChangeToken()`, which returns an `IChangeToken` from
+Microsoft.Extensions.Primitives. A token signals once. After it signals, the caller asks for a fresh one. `OnChange`
+does that for you: it subscribes again after each signal and calls your callback with the rebuilt collection, as [react
+to changes](/guides/react-to-changes/#subscribe-with-onchange) shows.
 
 ## When a provider subscribes
 

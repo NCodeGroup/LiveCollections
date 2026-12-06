@@ -58,9 +58,9 @@ await using var provider = providerFactory.Create(
 
 var items = provider.Collection;
 
-using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
+using var subscription = provider.OnChange(updatedItems =>
 {
-    var updatedItems = provider.Collection;
+    Console.WriteLine($"The collection holds {updatedItems.Count} items.");
 });
 ```
 <!-- endSnippet -->
@@ -176,10 +176,9 @@ await using var provider = providerFactory.Create(
 var users = provider.Collection;
 
 // Subscribe to changes
-using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
+using var subscription = provider.OnChange(updatedUsers =>
 {
-    Console.WriteLine("Collection changed!");
-    var updatedUsers = provider.Collection;
+    Console.WriteLine($"Collection changed! It holds {updatedUsers.Count} users.");
 });
 ```
 <!-- endSnippet -->

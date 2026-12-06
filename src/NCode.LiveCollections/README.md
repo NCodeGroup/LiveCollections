@@ -32,9 +32,9 @@ await using var provider = providerFactory.Create(
 
 var items = provider.Collection;
 
-using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
+using var subscription = provider.OnChange(updatedItems =>
 {
-    var updatedItems = provider.Collection;
+    Console.WriteLine($"The collection holds {updatedItems.Count} items.");
 });
 ```
 <!-- endSnippet -->

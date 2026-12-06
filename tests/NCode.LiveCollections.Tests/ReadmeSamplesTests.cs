@@ -48,9 +48,9 @@ public class ReadmeSamplesTests
 
         var items = provider.Collection;
 
-        using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
+        using var subscription = provider.OnChange(updatedItems =>
         {
-            var updatedItems = provider.Collection;
+            Console.WriteLine($"The collection holds {updatedItems.Count} items.");
         });
         // end-snippet
 
@@ -186,10 +186,9 @@ public class ReadmeSamplesTests
         var users = provider.Collection;
 
         // Subscribe to changes
-        using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () =>
+        using var subscription = provider.OnChange(updatedUsers =>
         {
-            Console.WriteLine("Collection changed!");
-            var updatedUsers = provider.Collection;
+            Console.WriteLine($"Collection changed! It holds {updatedUsers.Count} users.");
         });
         // end-snippet
 

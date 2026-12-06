@@ -12,7 +12,7 @@
     "url": "https://livecollections.ncode.io"
   },
   "sidebar": [
-    { "label": "Start here", "items": [{ "slug": "index", "label": "Overview" }, "quick-start"] },
+    { "label": "Start here", "items": [{ "slug": "index", "label": "Overview" }, "start/quick-start"] },
     { "label": "Guides", "collapsed": true, "items": [{ "autogenerate": { "directory": "guides" } }] },
     { "label": "Concepts", "collapsed": true, "items": [{ "autogenerate": { "directory": "concepts" } }] },
     {

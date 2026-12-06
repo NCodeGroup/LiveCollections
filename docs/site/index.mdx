@@ -7,7 +7,7 @@ hero:
   tagline: Combine, derive and watch collections that rebuild whenever a source's change token signals.
   actions:
     - text: Get started
-      link: /quick-start/
+      link: /start/quick-start/
       icon: right-arrow
       variant: primary
     - text: View on GitHub
@@ -24,7 +24,7 @@ dotnet add package NCode.LiveCollections
 
 <CardGrid>
   <Card title="Several sources." icon="star">
-    Static, observable, mutable, change-token, composite and polling sources combine into one provider, and every provider is a data source too. Start with the [quick start](/quick-start/).
+    Static, observable, mutable, change-token, composite and polling sources combine into one provider, and every provider is a data source too. Start with the [quick start](/start/quick-start/).
   </Card>
   <Card title="Rebuilt on change." icon="rocket">
     Any source's `IChangeToken` triggers one full rebuild, then the provider's own token signals. Reads take no lock and never see a half-built collection.
@@ -46,7 +46,7 @@ dotnet add package NCode.LiveCollections
 ## Where to go next
 
 <CardGrid>
-  <LinkCard title="Quick start" description="Install the package and watch a collection rebuild." href="/quick-start/" />
+  <LinkCard title="Quick start" description="Install the package and watch a collection rebuild." href="/start/quick-start/" />
   <LinkCard title="Combine data sources" description="Merge static, observable and polling sources into one provider." href="/guides/combine-data-sources/" />
   <LinkCard title="React to changes" description="Subscribe with OnChange, wait or watch with await foreach, and see what each change added and removed." href="/guides/react-to-changes/" />
   <LinkCard title="Poll a remote source" description="Refresh a collection from a remote source on a schedule or on demand, and back off after failures." href="/guides/poll-a-remote-source/" />

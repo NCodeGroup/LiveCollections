@@ -143,6 +143,17 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 - `RefreshCollectionResults`: compares a poll's items with the current ones. See [poll a remote source](/guides/poll-a-remote-source/#report-changed-or-unchanged).
   - `ChangedIfDifferent`: `Unchanged` when both hold equal items in the same order, under the default or a given comparer, and `Changed` otherwise.
 
+## Consumer helpers
+
+- `SupportChangeTokenExtensions`: the extension member on `ISupportChangeToken` that waits for the next change of any data source or provider. See [react to changes](/guides/react-to-changes/#wait-for-the-next-change).
+  - `WaitForChangeAsync`: completes on the next signal, at once when the token has already changed or the source is disposed while it waits, and throws `OperationCanceledException` when its token is cancelled.
+- `CollectionDataSourceWatchExtensions`: the extension members on `ICollectionDataSource<T>` that react to each change of a data source. See [react to changes](/guides/react-to-changes/#subscribe-with-onchange).
+  - `OnChange`: calls the callback with the new collection on each change until the subscription is disposed, and keeps calling it after it throws.
+  - `WatchAsync`: yields the current collection, then the latest one after each change, for `await foreach`.
+- `CollectionProviderWatchExtensions`: the extension members on `ICollectionProvider<TItem, TCollection>` that hand over the provider's own collection type, and win over the data source members on a provider. See [react to changes](/guides/react-to-changes/#watch-with-await-foreach).
+  - `OnChange`: calls the callback with the rebuilt collection on each rebuild until the subscription is disposed.
+  - `WatchAsync`: yields the current collection, then the latest one after each rebuild, for `await foreach`.
+
 ## Change tokens
 
 - `ISupportChangeToken`: anything that can hand out a change token.

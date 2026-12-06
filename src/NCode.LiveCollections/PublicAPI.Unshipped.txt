@@ -1,1 +1,17 @@
 #nullable enable
+NCode.LiveCollections.CollectionDataSourceWatchExtensions
+NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!)
+NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).OnChange(System.Action<System.Collections.Generic.IEnumerable<T>!>! callback) -> System.IDisposable!
+NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).WatchAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<System.Collections.Generic.IEnumerable<T>!>!
+NCode.LiveCollections.CollectionProviderWatchExtensions
+NCode.LiveCollections.CollectionProviderWatchExtensions.extension<TItem, TCollection>(NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!)
+NCode.LiveCollections.CollectionProviderWatchExtensions.extension<TItem, TCollection>(NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!).OnChange(System.Action<TCollection>! callback) -> System.IDisposable!
+NCode.LiveCollections.CollectionProviderWatchExtensions.extension<TItem, TCollection>(NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!).WatchAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<TCollection>!
+NCode.LiveCollections.SupportChangeTokenExtensions
+NCode.LiveCollections.SupportChangeTokenExtensions.extension(NCode.LiveCollections.ISupportChangeToken!)
+NCode.LiveCollections.SupportChangeTokenExtensions.extension(NCode.LiveCollections.ISupportChangeToken!).WaitForChangeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+static NCode.LiveCollections.CollectionDataSourceWatchExtensions.OnChange<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Action<System.Collections.Generic.IEnumerable<T>!>! callback) -> System.IDisposable!
+static NCode.LiveCollections.CollectionDataSourceWatchExtensions.WatchAsync<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<System.Collections.Generic.IEnumerable<T>!>!
+static NCode.LiveCollections.CollectionProviderWatchExtensions.OnChange<TItem, TCollection>(this NCode.LiveCollections.ICollectionProvider<TItem, TCollection>! provider, System.Action<TCollection>! callback) -> System.IDisposable!
+static NCode.LiveCollections.CollectionProviderWatchExtensions.WatchAsync<TItem, TCollection>(this NCode.LiveCollections.ICollectionProvider<TItem, TCollection>! provider, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<TCollection>!
+static NCode.LiveCollections.SupportChangeTokenExtensions.WaitForChangeAsync(this NCode.LiveCollections.ISupportChangeToken! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask

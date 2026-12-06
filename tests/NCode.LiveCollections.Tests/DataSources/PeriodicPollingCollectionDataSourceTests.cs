@@ -17,6 +17,7 @@
 #endregion
 
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Time.Testing;
 using NCode.LiveCollections.DataSources;
@@ -2189,6 +2190,28 @@ public class PeriodicPollingCollectionDataSourceTests
     }
 
     [Fact]
+    public async Task RefreshAsync_WhenMetered_AdvisesTheRefreshBucketBoundaries()
+    {
+        double[] expected = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30];
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRefreshCollector(meterFactory);
+        var time = CreateTimeProvider();
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        await using var dataSource = CreateMeteredDataSource(
+            meterFactory,
+            time,
+            (_, _, _) => ValueTask.FromResult(unchanged));
+
+        await dataSource.RefreshAsync();
+
+        var instrument = Assert.IsAssignableFrom<Instrument<double>>(collector.Instrument);
+        Assert.NotNull(instrument.Advice);
+        var boundaries = instrument.Advice.HistogramBucketBoundaries;
+        Assert.NotNull(boundaries);
+        Assert.Equal<double>(expected, boundaries);
+    }
+
+    [Fact]
     public async Task RefreshAsync_WhenMeteredAndUnchanged_RecordsUnchanged()
     {
         using var meterFactory = new TestMeterFactory();
@@ -2349,6 +2372,159 @@ public class PeriodicPollingCollectionDataSourceTests
         Assert.Equal(ActivityStatusCode.Error, span.Status);
         Assert.Equal(FailedOutcome, outcome);
         Assert.Equal(InvalidOperationType, errorType);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenMeteredRefreshThrowsAfterDisposingTheSource_RecordsNothing()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRefreshCollector(meterFactory);
+        var time = CreateTimeProvider();
+        var failure = new InvalidOperationException("refresh failed");
+        var delegateRan = false;
+        PeriodicPollingCollectionDataSource<int, string>? dataSource = null;
+        dataSource = CreateMeteredDataSource(
+            meterFactory,
+            time,
+            (_, _, _) =>
+            {
+                delegateRan = true;
+                dataSource?.Dispose();
+                throw failure;
+            });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => dataSource.RefreshAsync().AsTask());
+        await dataSource.DisposeAsync();
+
+        Assert.True(delegateRan);
+        var snapshot = collector.GetMeasurementSnapshot();
+        Assert.Empty(snapshot);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenMeteredRefreshDisposesTheSource_EndsTheSpanWithoutAnOutcome()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var spans = new SpanRecorder();
+        var time = CreateTimeProvider();
+        var changed = RefreshCollectionResultFactory.Changed([4]);
+        var delegateRan = false;
+        PeriodicPollingCollectionDataSource<int, string>? dataSource = null;
+        dataSource = CreateMeteredDataSource(
+            meterFactory,
+            time,
+            (_, _, _) =>
+            {
+                delegateRan = true;
+                dataSource?.Dispose();
+                return ValueTask.FromResult(changed);
+            });
+
+        await dataSource.RefreshAsync();
+        await dataSource.DisposeAsync();
+
+        Assert.True(delegateRan);
+        var span = Assert.Single(spans.Stopped);
+        var trigger = span.GetTagItem(TriggerAttribute);
+        var outcome = span.GetTagItem(OutcomeAttribute);
+        Assert.Equal(OnDemandTrigger, trigger);
+        Assert.Null(outcome);
+        Assert.Equal(ActivityStatusCode.Unset, span.Status);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenMeteredAndAnotherRefreshIsRunning_ExcludesTheWaitForTheGate()
+    {
+        const double firstExpectedSeconds = 10;
+        const double secondExpectedSeconds = 1;
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRefreshCollector(meterFactory);
+        var time = CreateTimeProvider();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        var gateWait = TimeSpan.FromSeconds(firstExpectedSeconds);
+        var secondDuration = TimeSpan.FromSeconds(secondExpectedSeconds);
+        var refreshCount = 0;
+        await using var dataSource = CreateMeteredDataSource(
+            meterFactory,
+            time,
+            async (_, _, cancellationToken) =>
+            {
+                if (Interlocked.Increment(ref refreshCount) == 1)
+                {
+                    started.TrySetResult();
+                    await release.Task.WaitAsync(Deadline, cancellationToken);
+                }
+                else
+                {
+                    time.Advance(secondDuration);
+                }
+
+                return unchanged;
+            });
+
+        var first = dataSource.RefreshAsync().AsTask();
+        await started.Task.WaitAsync(Deadline);
+        var second = dataSource.RefreshAsync().AsTask();
+        time.Advance(gateWait);
+        release.SetResult();
+        await first.WaitAsync(Deadline);
+        await second.WaitAsync(Deadline);
+
+        var snapshot = collector.GetMeasurementSnapshot();
+        Assert.Equal(2, snapshot.Count);
+        var firstSeconds = snapshot[0].Value;
+        var secondSeconds = snapshot[1].Value;
+        Assert.Equal(firstExpectedSeconds, firstSeconds);
+        Assert.Equal(secondExpectedSeconds, secondSeconds);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenMeteredAndCancelledBeforeTheRefreshStarts_RecordsNothing()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRefreshCollector(meterFactory);
+        var time = CreateTimeProvider();
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        var delegateRan = false;
+        using var cancellation = new CancellationTokenSource();
+        await using var dataSource = CreateMeteredDataSource(
+            meterFactory,
+            time,
+            (_, _, _) =>
+            {
+                delegateRan = true;
+                return ValueTask.FromResult(unchanged);
+            });
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => dataSource.RefreshAsync(cancellation.Token).AsTask());
+
+        Assert.False(delegateRan);
+        var snapshot = collector.GetMeasurementSnapshot();
+        Assert.Empty(snapshot);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenNotMetered_StartsNoSpan()
+    {
+        using var spans = new SpanRecorder();
+        var time = CreateTimeProvider();
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        var options = new PeriodicPollingCollectionDataSourceOptions();
+        await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [1, 2, 3],
+            MeteredInterval,
+            (_, _, _) => ValueTask.FromResult(unchanged),
+            null,
+            time,
+            options);
+
+        await dataSource.RefreshAsync();
+
+        Assert.Empty(spans.Stopped);
     }
 
     #endregion

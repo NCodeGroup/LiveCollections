@@ -900,5 +900,21 @@ public class DefaultCollectionProviderFactoryTests
         Assert.Single(optionsSnapshot);
     }
 
+    [Fact]
+    public async Task Create_WhenNotMetered_TheProviderStartsNoSpan()
+    {
+        using var spans = new SpanRecorder();
+        var factory = new DefaultCollectionProviderFactory();
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        await using var provider = factory.Create<int, List<int>>(
+            items => items.ToList(),
+            dataSource,
+            owns: true);
+
+        _ = provider.Collection;
+
+        Assert.Empty(spans.Stopped);
+    }
+
     #endregion
 }

@@ -32,10 +32,21 @@ Built-in instruments and spans of .NET and ASP.NET Core are not listed unless th
 
 One row per instrument; an empty table means NCode.LiveCollections defines none.
 
+The meter is named `NCode.LiveCollections` (`LiveCollectionsTelemetry.MeterName`). A host opts in by registering an
+`IMeterFactory` in the container, as the generic host does, which the default factories then record to, or by setting
+the `MeterFactory` option of a provider or a polling data source; an object with no meter factory records no
+measurement and starts no span. To collect the measurements with OpenTelemetry, a host calls
+`AddMeter("NCode.LiveCollections")` and `AddSource("NCode.LiveCollections")`. Each histogram advises bucket boundaries
+in seconds: the rebuild histogram uses 0.0001, 0.0005, 0.001, 0.005, 0.01, 0.05, 0.1, 0.5 and 1, which fit in-memory
+rebuilds; the refresh histogram uses 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10 and 30, which fit
+refreshes that read from a store or the network. The
+[collect metrics and traces](https://livecollections.ncode.io/guides/collect-metrics-and-traces/) guide shows how a
+host turns them on and listens to them.
+
 | Name | Type | Unit | Attributes and their values | Owner |
 | --- | --- | --- | --- | --- |
-
-NCode.LiveCollections defines no meters, instruments, activity sources or spans yet.
+| `ncode.livecollections.provider.rebuild.duration` | Histogram | `s` | `error.type`: the exception's full type name, only when the build throws | Collection providers |
+| `ncode.livecollections.polling.refresh.duration` | Histogram | `s` | `ncode.livecollections.polling.refresh.trigger`: `timer`, `on_demand`; `ncode.livecollections.polling.refresh.outcome`: `changed`, `unchanged`, `failed`; `error.type`: the exception's full type name, only when the outcome is `failed` | Periodic polling data sources |
 
 ## Activity Sources and Spans
 
@@ -43,5 +54,8 @@ One row per span; an empty table means NCode.LiveCollections starts none.
 
 | Activity source | Span | Mirrors histogram | Attributes and their values | Owner |
 | --- | --- | --- | --- | --- |
+| `NCode.LiveCollections` | `ncode.livecollections.provider.rebuild` | `ncode.livecollections.provider.rebuild.duration` | `error.type` and status `Error` when the build throws | Collection providers |
+| `NCode.LiveCollections` | `ncode.livecollections.polling.refresh` | `ncode.livecollections.polling.refresh.duration` | `ncode.livecollections.polling.refresh.trigger`: `timer`, `on_demand`; `ncode.livecollections.polling.refresh.outcome`: `changed`, `unchanged`, `failed`; `error.type` and status `Error` when the outcome is `failed` | Periodic polling data sources |
 
-NCode.LiveCollections defines no meters, instruments, activity sources or spans yet.
+A refresh that the disposal of its source ends, by returning or by throwing, records no measurement, and its span
+carries only the trigger: no outcome and an unset status.

@@ -17,12 +17,22 @@
 #endregion
 
 using System.Collections.Immutable;
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Primitives;
+using Microsoft.Extensions.Time.Testing;
+using NCode.LiveCollections.Telemetry;
 
 namespace NCode.LiveCollections.Tests;
 
 public class ChangeSignalingCacheTests
 {
+    private const string RebuildDurationName = "ncode.livecollections.provider.rebuild.duration";
+    private const string RebuildSpanName = "ncode.livecollections.provider.rebuild";
+    private const string ErrorTypeAttribute = "error.type";
+    private const string InvalidOperationType = "System.InvalidOperationException";
+
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
 
     #region Test Helpers
@@ -317,6 +327,143 @@ public class ChangeSignalingCacheTests
 
         Assert.NotNull(first);
         Assert.Null(second);
+    }
+
+    #endregion
+
+    #region Metrics and Traces Tests
+
+    private static ChangeSignalingCache<int> CreateMeteredCache(
+        TestMeterFactory meterFactory,
+        TimeProvider timeProvider,
+        IReadOnlyCollection<ISupportChangeToken> producers,
+        Func<int> build)
+    {
+        var metrics = new LiveCollectionsMetrics(meterFactory, timeProvider);
+        var owner = new Counter();
+        return new ChangeSignalingCache<int>(owner, producers, build, metrics);
+    }
+
+    private static MetricCollector<double> CreateRebuildCollector(TestMeterFactory meterFactory) =>
+        new(meterFactory, LiveCollectionsTelemetry.MeterName, RebuildDurationName);
+
+    [Fact]
+    public void Value_WhenMetered_RecordsTheRebuildDurationInSeconds()
+    {
+        const double expectedSeconds = 2;
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRebuildCollector(meterFactory);
+        var timeProvider = new FakeTimeProvider();
+        var buildDuration = TimeSpan.FromSeconds(expectedSeconds);
+        var cache = CreateMeteredCache(meterFactory, timeProvider, [], () =>
+        {
+            timeProvider.Advance(buildDuration);
+            return 1;
+        });
+
+        _ = cache.Value;
+
+        var snapshot = collector.GetMeasurementSnapshot();
+        var measurement = Assert.Single(snapshot);
+        Assert.Equal(expectedSeconds, measurement.Value);
+        Assert.Empty(measurement.Tags);
+        Assert.Equal("s", collector.Instrument?.Unit);
+    }
+
+    [Fact]
+    public void Value_WhenMetered_AdvisesTheRebuildBucketBoundaries()
+    {
+        double[] expected = [0.0001, 0.0005, 0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1];
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRebuildCollector(meterFactory);
+        var timeProvider = new FakeTimeProvider();
+        var cache = CreateMeteredCache(meterFactory, timeProvider, [], () => 1);
+
+        _ = cache.Value;
+
+        var instrument = Assert.IsAssignableFrom<Instrument<double>>(collector.Instrument);
+        Assert.NotNull(instrument.Advice);
+        var boundaries = instrument.Advice.HistogramBucketBoundaries;
+        Assert.NotNull(boundaries);
+        Assert.Equal<double>(expected, boundaries);
+    }
+
+    [Fact]
+    public void Value_WhenMeteredBuildThrows_RecordsTheErrorType()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRebuildCollector(meterFactory);
+        var timeProvider = new FakeTimeProvider();
+        var cache = CreateMeteredCache(meterFactory, timeProvider, [], () => throw new InvalidOperationException("build failed"));
+
+        Assert.Throws<InvalidOperationException>(() => cache.Value);
+
+        var snapshot = collector.GetMeasurementSnapshot();
+        var measurement = Assert.Single(snapshot);
+        var tag = Assert.Single(measurement.Tags);
+        Assert.Equal(ErrorTypeAttribute, tag.Key);
+        Assert.Equal(InvalidOperationType, tag.Value);
+    }
+
+    [Fact]
+    public void Value_WhenMeteredAndAProducerSignals_RecordsEachRebuild()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRebuildCollector(meterFactory);
+        var producer = new TestProducer();
+        var counter = new Counter();
+        var timeProvider = new FakeTimeProvider();
+        var cache = CreateMeteredCache(meterFactory, timeProvider, [producer], counter.Build);
+        _ = cache.Value;
+
+        producer.TriggerChange();
+
+        var snapshot = collector.GetMeasurementSnapshot();
+        Assert.Equal(2, snapshot.Count);
+        Assert.Equal(2, counter.Builds);
+    }
+
+    [Fact]
+    public void Value_WhenMetered_StartsAndStopsOneRebuildSpan()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var spans = new SpanRecorder();
+        var timeProvider = new FakeTimeProvider();
+        var cache = CreateMeteredCache(meterFactory, timeProvider, [], () => 1);
+
+        _ = cache.Value;
+
+        var span = Assert.Single(spans.Stopped);
+        Assert.Equal(RebuildSpanName, span.OperationName);
+        Assert.Equal(ActivityStatusCode.Unset, span.Status);
+    }
+
+    [Fact]
+    public void Value_WhenMeteredBuildThrows_SetsTheSpanStatusToError()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var spans = new SpanRecorder();
+        var timeProvider = new FakeTimeProvider();
+        var cache = CreateMeteredCache(meterFactory, timeProvider, [], () => throw new InvalidOperationException("build failed"));
+
+        Assert.Throws<InvalidOperationException>(() => cache.Value);
+
+        var span = Assert.Single(spans.Stopped);
+        var errorType = span.GetTagItem(ErrorTypeAttribute);
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+        Assert.Equal(InvalidOperationType, errorType);
+    }
+
+    [Fact]
+    public void Value_WhenNotMetered_StartsNoSpan()
+    {
+        using var spans = new SpanRecorder();
+        var owner = new Counter();
+        var cache = new ChangeSignalingCache<int>(owner, [], () => 1);
+
+        _ = cache.Value;
+
+        Assert.Empty(spans.Stopped);
     }
 
     #endregion

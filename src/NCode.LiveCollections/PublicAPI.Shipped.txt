@@ -1,5 +1,7 @@
 #nullable enable
 abstract NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.CreateCollection(System.Collections.Generic.IEnumerable<TItem>! items) -> TCollection
+const NCode.LiveCollections.LiveCollectionsTelemetry.ActivitySourceName = "NCode.LiveCollections" -> string!
+const NCode.LiveCollections.LiveCollectionsTelemetry.MeterName = "NCode.LiveCollections" -> string!
 NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>
 NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.BaseCollectionProvider(NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, bool owns) -> void
 NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.BaseCollectionProvider(NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ISupportChangeToken!>! additionalChangeTokenProducers, bool owns) -> void
@@ -31,6 +33,14 @@ NCode.LiveCollections.CollectionDataSourceWatchExtensions
 NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!)
 NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).OnChange(System.Action<System.Collections.Generic.IEnumerable<T>!>! callback) -> System.IDisposable!
 NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).WatchAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<System.Collections.Generic.IEnumerable<T>!>!
+NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).WatchDiffsAsync(System.Collections.Generic.IEqualityComparer<T>! comparer, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<NCode.LiveCollections.CollectionDiff<T>!>!
+NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).WatchDiffsAsync(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<NCode.LiveCollections.CollectionDiff<T>!>!
+NCode.LiveCollections.CollectionDiff
+NCode.LiveCollections.CollectionDiff<T>
+NCode.LiveCollections.CollectionDiff<T>.Added.get -> System.Collections.Immutable.ImmutableArray<T>
+NCode.LiveCollections.CollectionDiff<T>.CollectionDiff(System.Collections.Immutable.ImmutableArray<T> added, System.Collections.Immutable.ImmutableArray<T> removed) -> void
+NCode.LiveCollections.CollectionDiff<T>.IsEmpty.get -> bool
+NCode.LiveCollections.CollectionDiff<T>.Removed.get -> System.Collections.Immutable.ImmutableArray<T>
 NCode.LiveCollections.CollectionProvider<TItem, TCollection>
 NCode.LiveCollections.CollectionProvider<TItem, TCollection>.CollectionProvider(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, bool owns, NCode.LiveCollections.CollectionProviderOptions! options) -> void
 NCode.LiveCollections.CollectionProvider<TItem, TCollection>.CollectionProvider(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, bool owns) -> void
@@ -107,6 +117,7 @@ NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreatePeriodicPolling<T
 NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreatePeriodicPolling<TItem, TState>(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync) -> NCode.LiveCollections.IRefreshableCollectionDataSource<TItem>!
 NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateStatic<T>(System.Collections.Generic.IEnumerable<T>! collection, bool disposeItems = false) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!
 NCode.LiveCollections.DefaultCollectionDataSourceFactory.DefaultCollectionDataSourceFactory() -> void
+NCode.LiveCollections.DefaultCollectionDataSourceFactory.DefaultCollectionDataSourceFactory(System.TimeProvider! timeProvider, System.Diagnostics.Metrics.IMeterFactory! meterFactory) -> void
 NCode.LiveCollections.DefaultCollectionDataSourceFactory.DefaultCollectionDataSourceFactory(System.TimeProvider! timeProvider) -> void
 NCode.LiveCollections.DefaultCollectionProviderFactory
 NCode.LiveCollections.DefaultCollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, bool owns, NCode.LiveCollections.CollectionProviderOptions! options) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!
@@ -116,11 +127,13 @@ NCode.LiveCollections.DefaultCollectionProviderFactory.Create<TItem, TCollection
 NCode.LiveCollections.DefaultCollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources, bool owns) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!
 NCode.LiveCollections.DefaultCollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!
 NCode.LiveCollections.DefaultCollectionProviderFactory.DefaultCollectionProviderFactory() -> void
+NCode.LiveCollections.DefaultCollectionProviderFactory.DefaultCollectionProviderFactory(System.Diagnostics.Metrics.IMeterFactory! meterFactory) -> void
 NCode.LiveCollections.DefaultRegistration
 NCode.LiveCollections.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!)
 NCode.LiveCollections.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddCollectionProvider<TItem, TCollection>(System.Func<System.IServiceProvider!, NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!>! factory) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 NCode.LiveCollections.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddKeyedCollectionProvider<TItem, TCollection>(object? serviceKey, System.Func<System.IServiceProvider!, object?, NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!>! factory) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 NCode.LiveCollections.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddLiveCollections() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+NCode.LiveCollections.LiveCollectionsTelemetry
 NCode.LiveCollections.NullChangeToken
 NCode.LiveCollections.NullChangeToken.ActiveChangeCallbacks.get -> bool
 NCode.LiveCollections.NullChangeToken.HasChanged.get -> bool
@@ -141,6 +154,10 @@ static NCode.LiveCollections.CollectionDataSourceTransformExtensions.WhereItems<
 static NCode.LiveCollections.CollectionDataSourceTransformExtensions.WhereItems<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Func<T, bool>! predicate) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!
 static NCode.LiveCollections.CollectionDataSourceWatchExtensions.OnChange<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Action<System.Collections.Generic.IEnumerable<T>!>! callback) -> System.IDisposable!
 static NCode.LiveCollections.CollectionDataSourceWatchExtensions.WatchAsync<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<System.Collections.Generic.IEnumerable<T>!>!
+static NCode.LiveCollections.CollectionDataSourceWatchExtensions.WatchDiffsAsync<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Collections.Generic.IEqualityComparer<T>! comparer, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<NCode.LiveCollections.CollectionDiff<T>!>!
+static NCode.LiveCollections.CollectionDataSourceWatchExtensions.WatchDiffsAsync<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<NCode.LiveCollections.CollectionDiff<T>!>!
+static NCode.LiveCollections.CollectionDiff.Compute<T>(System.Collections.Generic.IEnumerable<T>! previous, System.Collections.Generic.IEnumerable<T>! current, System.Collections.Generic.IEqualityComparer<T>! comparer) -> NCode.LiveCollections.CollectionDiff<T>!
+static NCode.LiveCollections.CollectionDiff.Compute<T>(System.Collections.Generic.IEnumerable<T>! previous, System.Collections.Generic.IEnumerable<T>! current) -> NCode.LiveCollections.CollectionDiff<T>!
 static NCode.LiveCollections.CollectionProviderWatchExtensions.OnChange<TItem, TCollection>(this NCode.LiveCollections.ICollectionProvider<TItem, TCollection>! provider, System.Action<TCollection>! callback) -> System.IDisposable!
 static NCode.LiveCollections.CollectionProviderWatchExtensions.WatchAsync<TItem, TCollection>(this NCode.LiveCollections.ICollectionProvider<TItem, TCollection>! provider, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<TCollection>!
 static NCode.LiveCollections.DefaultRegistration.AddCollectionProvider<TItem, TCollection>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, System.Func<System.IServiceProvider!, NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!>! factory) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

@@ -17,6 +17,8 @@
 #endregion
 
 using System.Collections.ObjectModel;
+using System.Diagnostics.Metrics;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 using NCode.LiveCollections.DataSources;
@@ -26,6 +28,10 @@ namespace NCode.LiveCollections.Tests;
 
 public class DefaultCollectionDataSourceFactoryTests
 {
+    private const string RefreshDurationName = "ncode.livecollections.polling.refresh.duration";
+    private const string TriggerAttribute = "ncode.livecollections.polling.refresh.trigger";
+    private const string OnDemandTrigger = "on_demand";
+
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
 
     #region Constructor Tests
@@ -42,6 +48,26 @@ public class DefaultCollectionDataSourceFactoryTests
     public void Constructor_WhenTimeProviderIsNull_ThrowsArgumentNullException()
     {
         var exception = Assert.Throws<ArgumentNullException>(() => new DefaultCollectionDataSourceFactory(null!));
+
+        Assert.Equal("timeProvider", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenMeterFactoryIsNull_ThrowsArgumentNullException()
+    {
+        IMeterFactory meterFactory = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => new DefaultCollectionDataSourceFactory(TimeProvider.System, meterFactory));
+
+        Assert.Equal("meterFactory", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WithAMeterFactoryAndANullTimeProvider_ThrowsArgumentNullException()
+    {
+        using var meterFactory = new TestMeterFactory();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => new DefaultCollectionDataSourceFactory(null!, meterFactory));
 
         Assert.Equal("timeProvider", exception.ParamName);
     }
@@ -1194,6 +1220,64 @@ public class DefaultCollectionDataSourceFactoryTests
             Assert.Contains($"item{i}", dataSources[i].Collection);
             dataSources[i].Dispose();
         }
+    }
+
+    #endregion
+
+    #region Metrics and Traces Tests
+
+    [Fact]
+    public async Task CreatePeriodicPolling_WhenMetered_TheSourceRecordsItsRefresh()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = new MetricCollector<double>(meterFactory, LiveCollectionsTelemetry.MeterName, RefreshDurationName);
+        var start = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var time = new FakeTimeProvider(start);
+        var factory = new DefaultCollectionDataSourceFactory(time, meterFactory);
+        string[] initialCollection = ["item1"];
+        var unchanged = RefreshCollectionResultFactory.Unchanged<string>();
+        await using var dataSource = factory.CreatePeriodicPolling<string, object?>(
+            state: null,
+            initialCollection: initialCollection,
+            refreshInterval: BackoffDelays.RefreshInterval,
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(unchanged)
+        );
+
+        await dataSource.RefreshAsync();
+
+        var snapshot = collector.GetMeasurementSnapshot();
+        var measurement = Assert.Single(snapshot);
+        Assert.Equal(OnDemandTrigger, measurement.Tags[TriggerAttribute]);
+    }
+
+    [Fact]
+    public async Task CreatePeriodicPolling_WhenTheOptionsNameAMeterFactory_RecordsToTheOptionsMeterFactory()
+    {
+        using var factoryMeterFactory = new TestMeterFactory();
+        using var optionsMeterFactory = new TestMeterFactory();
+        using var factoryCollector = new MetricCollector<double>(factoryMeterFactory, LiveCollectionsTelemetry.MeterName, RefreshDurationName);
+        using var optionsCollector = new MetricCollector<double>(optionsMeterFactory, LiveCollectionsTelemetry.MeterName, RefreshDurationName);
+        var start = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var time = new FakeTimeProvider(start);
+        var factory = new DefaultCollectionDataSourceFactory(time, factoryMeterFactory);
+        var options = new PeriodicPollingCollectionDataSourceOptions { MeterFactory = optionsMeterFactory };
+        string[] initialCollection = ["item1"];
+        var unchanged = RefreshCollectionResultFactory.Unchanged<string>();
+        await using var dataSource = factory.CreatePeriodicPolling<string, object?>(
+            state: null,
+            initialCollection: initialCollection,
+            refreshInterval: BackoffDelays.RefreshInterval,
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(unchanged),
+            handleExceptionAsync: null,
+            options: options
+        );
+
+        await dataSource.RefreshAsync();
+
+        var factorySnapshot = factoryCollector.GetMeasurementSnapshot();
+        var optionsSnapshot = optionsCollector.GetMeasurementSnapshot();
+        Assert.Empty(factorySnapshot);
+        Assert.Single(optionsSnapshot);
     }
 
     #endregion

@@ -18,6 +18,7 @@
 
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Moq;
 using NCode.LiveCollections.DataSources;
 
@@ -25,6 +26,8 @@ namespace NCode.LiveCollections.Tests;
 
 public class DefaultCollectionProviderFactoryTests
 {
+    private const string RebuildDurationName = "ncode.livecollections.provider.rebuild.duration";
+
     #region Constructor Tests
 
     [Fact]
@@ -33,6 +36,14 @@ public class DefaultCollectionProviderFactoryTests
         var factory = new DefaultCollectionProviderFactory();
 
         Assert.NotNull(factory);
+    }
+
+    [Fact]
+    public void Constructor_WhenMeterFactoryIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new DefaultCollectionProviderFactory(null!));
+
+        Assert.Equal("meterFactory", exception.ParamName);
     }
 
     #endregion
@@ -821,6 +832,88 @@ public class DefaultCollectionProviderFactoryTests
             Assert.Contains($"item{i}", providers[i].Collection);
             await providers[i].DisposeAsync();
         }
+    }
+
+    #endregion
+
+    #region Metrics and Traces Tests
+
+    [Fact]
+    public async Task Create_WhenMetered_TheProviderRecordsItsRebuild()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = new MetricCollector<double>(meterFactory, LiveCollectionsTelemetry.MeterName, RebuildDurationName);
+        var factory = new DefaultCollectionProviderFactory(meterFactory);
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        await using var provider = factory.Create<int, List<int>>(
+            items => items.ToList(),
+            dataSource,
+            owns: true);
+
+        _ = provider.Collection;
+
+        var snapshot = collector.GetMeasurementSnapshot();
+        var measurement = Assert.Single(snapshot);
+        Assert.Empty(measurement.Tags);
+    }
+
+    [Fact]
+    public async Task Create_WhenMeteredWithSeveralDataSources_TheProviderRecordsItsRebuild()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = new MetricCollector<double>(meterFactory, LiveCollectionsTelemetry.MeterName, RebuildDurationName);
+        var factory = new DefaultCollectionProviderFactory(meterFactory);
+        var firstDataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        var secondDataSource = new StaticCollectionDataSource<int>([4, 5, 6]);
+        await using var provider = factory.Create<int, List<int>>(
+            items => items.ToList(),
+            [firstDataSource, secondDataSource],
+            owns: true);
+
+        _ = provider.Collection;
+
+        var snapshot = collector.GetMeasurementSnapshot();
+        Assert.Single(snapshot);
+    }
+
+    [Fact]
+    public async Task Create_WhenTheOptionsNameAMeterFactory_RecordsToTheOptionsMeterFactory()
+    {
+        using var factoryMeterFactory = new TestMeterFactory();
+        using var optionsMeterFactory = new TestMeterFactory();
+        using var factoryCollector = new MetricCollector<double>(factoryMeterFactory, LiveCollectionsTelemetry.MeterName, RebuildDurationName);
+        using var optionsCollector = new MetricCollector<double>(optionsMeterFactory, LiveCollectionsTelemetry.MeterName, RebuildDurationName);
+        var factory = new DefaultCollectionProviderFactory(factoryMeterFactory);
+        var options = new CollectionProviderOptions { MeterFactory = optionsMeterFactory };
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        await using var provider = factory.Create<int, List<int>>(
+            items => items.ToList(),
+            dataSource,
+            owns: true,
+            options);
+
+        _ = provider.Collection;
+
+        var factorySnapshot = factoryCollector.GetMeasurementSnapshot();
+        var optionsSnapshot = optionsCollector.GetMeasurementSnapshot();
+        Assert.Empty(factorySnapshot);
+        Assert.Single(optionsSnapshot);
+    }
+
+    [Fact]
+    public async Task Create_WhenNotMetered_TheProviderStartsNoSpan()
+    {
+        using var spans = new SpanRecorder();
+        var factory = new DefaultCollectionProviderFactory();
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        await using var provider = factory.Create<int, List<int>>(
+            items => items.ToList(),
+            dataSource,
+            owns: true);
+
+        _ = provider.Collection;
+
+        Assert.Empty(spans.Stopped);
     }
 
     #endregion

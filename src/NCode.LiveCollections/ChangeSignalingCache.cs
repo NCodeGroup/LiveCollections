@@ -18,6 +18,7 @@
 #endregion
 
 using Microsoft.Extensions.Primitives;
+using NCode.LiveCollections.Telemetry;
 
 namespace NCode.LiveCollections;
 
@@ -36,13 +37,41 @@ namespace NCode.LiveCollections;
 /// <param name="owner">The object that exposes the value, named by the <see cref="ObjectDisposedException"/> thrown after disposal.</param>
 /// <param name="producers">The change token producers whose signals rebuild the value.</param>
 /// <param name="build">Builds the value. It runs under the lock, and an exception it throws leaves the cache as it was.</param>
+/// <param name="metrics">
+/// Records the duration of each build and traces it, or <see langword="null"/> to record and trace nothing.
+/// </param>
 // the lock, rebuild and cancel-after-unlock order is ADR-1011's pattern
 internal class ChangeSignalingCache<TValue>(
     object owner,
     IReadOnlyCollection<ISupportChangeToken> producers,
-    Func<TValue> build
+    Func<TValue> build,
+    LiveCollectionsMetrics? metrics
 )
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ChangeSignalingCache{TValue}"/> class that records and traces
+    /// nothing.
+    /// </summary>
+    /// <param name="owner">
+    /// The object that exposes the value, named by the <see cref="ObjectDisposedException"/> thrown after disposal.
+    /// </param>
+    /// <param name="producers">The change token producers whose signals rebuild the value.</param>
+    /// <param name="build">
+    /// Builds the value. It runs under the lock, and an exception it throws leaves the cache as it was.
+    /// </param>
+    public ChangeSignalingCache(
+        object owner,
+        IReadOnlyCollection<ISupportChangeToken> producers,
+        Func<TValue> build
+    )
+        : this(owner, producers, build, null) { }
+
+    /// <summary>
+    /// Gets the metrics that record the duration of each build, or <see langword="null"/> when the cache records
+    /// nothing.
+    /// </summary>
+    private LiveCollectionsMetrics? Metrics { get; } = metrics;
+
     /// <summary>
     /// Gets the object that exposes the value.
     /// </summary>
@@ -239,7 +268,30 @@ internal class ChangeSignalingCache<TValue>(
     }
 
     /// <summary>
-    /// Builds the value without caching it. Callers hold <see cref="SyncObj"/>.
+    /// Builds the value without caching it. When the cache has metrics, it records the duration of the build and
+    /// traces it, whether the build returns or throws. Callers hold <see cref="SyncObj"/>.
     /// </summary>
-    private Snapshot Create() => new(Build());
+    private Snapshot Create()
+    {
+        if (Metrics is null)
+        {
+            var value = Build();
+            return new Snapshot(value);
+        }
+
+        var measurement = new RebuildMeasurement(Metrics);
+        TValue built;
+        try
+        {
+            built = Build();
+        }
+        catch (Exception exception)
+        {
+            measurement.Fail(exception);
+            throw;
+        }
+
+        measurement.Succeed();
+        return new Snapshot(built);
+    }
 }

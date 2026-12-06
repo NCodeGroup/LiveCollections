@@ -17,10 +17,12 @@
 #endregion
 
 using System.Collections.ObjectModel;
+using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.LiveCollections.DataSources;
 using NCode.LiveCollections.PeriodicPolling;
+using NCode.LiveCollections.Telemetry;
 
 namespace NCode.LiveCollections;
 
@@ -40,8 +42,8 @@ namespace NCode.LiveCollections;
 ///   <item><description><see cref="PeriodicPollingCollectionDataSource{TItem,TState}"/> for periodic polling from external sources</description></item>
 /// </list>
 /// <para>
-/// This class should be registered as a singleton in dependency injection. It is stateless
-/// and thread-safe.
+/// This class should be registered as a singleton in dependency injection. It holds only
+/// its clock and the meter its polling sources record to, and is thread-safe.
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSourceFactory"/>
@@ -58,6 +60,12 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
     /// factory creates.
     /// </summary>
     private IRandomSource RandomSource { get; }
+
+    /// <summary>
+    /// Gets the metrics that each polling data source this factory creates without a meter factory in its options
+    /// records to, or <see langword="null"/> when this factory records nothing.
+    /// </summary>
+    private LiveCollectionsMetrics? Metrics { get; }
 
     /// <summary>
     /// Initializes a new instance that creates polling data sources on <see cref="TimeProvider.System"/>.
@@ -80,6 +88,29 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
 
     /// <summary>
     /// Initializes a new instance that creates polling data sources whose timers tick on
+    /// <paramref name="timeProvider"/> and that record the duration of each refresh to the meter that
+    /// <paramref name="meterFactory"/> provides, and trace each refresh, unless a source's options name another meter
+    /// factory.
+    /// </summary>
+    /// <param name="timeProvider">The clock the polling timers tick on, and that times the refreshes.</param>
+    /// <param name="meterFactory">The factory that provides the meter the polling sources record to.</param>
+    /// <remarks>
+    /// The dependency injection container picks this constructor when it has an <see cref="IMeterFactory"/>.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="timeProvider"/> or <paramref name="meterFactory"/> is <c>null</c>.
+    /// </exception>
+    public DefaultCollectionDataSourceFactory(TimeProvider timeProvider, IMeterFactory meterFactory)
+        : this(
+            timeProvider,
+            SharedRandomSource.Instance,
+            meterFactory ?? throw new ArgumentNullException(nameof(meterFactory)))
+    {
+        // nothing
+    }
+
+    /// <summary>
+    /// Initializes a new instance that creates polling data sources whose timers tick on
     /// <paramref name="timeProvider"/> and whose backoff draws its jitter from <paramref name="randomSource"/>.
     /// </summary>
     /// <param name="timeProvider">The clock the polling timers tick on.</param>
@@ -91,11 +122,37 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
     /// <paramref name="timeProvider"/> or <paramref name="randomSource"/> is <c>null</c>.
     /// </exception>
     internal DefaultCollectionDataSourceFactory(TimeProvider timeProvider, IRandomSource randomSource)
+        : this(timeProvider, randomSource, meterFactory: null)
+    {
+        // nothing
+    }
+
+    /// <summary>
+    /// Initializes a new instance that creates polling data sources whose timers tick on
+    /// <paramref name="timeProvider"/>, whose backoff draws its jitter from <paramref name="randomSource"/> and that
+    /// record to the meter of <paramref name="meterFactory"/> when it isn't <c>null</c>.
+    /// </summary>
+    /// <param name="timeProvider">The clock the polling timers tick on, and that times the refreshes.</param>
+    /// <param name="randomSource">Supplies the random numbers that spread the waits of a polling backoff.</param>
+    /// <param name="meterFactory">
+    /// The factory that provides the meter the polling sources record to, or <c>null</c> to record nothing.
+    /// </param>
+    /// <remarks>
+    /// This constructor exists so that the public constructors and tests can share one body.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="timeProvider"/> or <paramref name="randomSource"/> is <c>null</c>.
+    /// </exception>
+    internal DefaultCollectionDataSourceFactory(
+        TimeProvider timeProvider,
+        IRandomSource randomSource,
+        IMeterFactory? meterFactory)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(randomSource);
         TimeProvider = timeProvider;
         RandomSource = randomSource;
+        Metrics = meterFactory is null ? null : new LiveCollectionsMetrics(meterFactory, timeProvider);
     }
 
     /// <inheritdoc />
@@ -309,7 +366,8 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
             handleExceptionAsync,
             TimeProvider,
             options,
-            RandomSource
+            RandomSource,
+            Metrics
         );
     }
 }

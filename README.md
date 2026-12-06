@@ -22,7 +22,7 @@
 
 Issues and discussion are welcome, and code is by invitation while the design settles, as [CONTRIBUTING.md](CONTRIBUTING.md) says.
 
-A collection provider gives consumers one collection built from several data sources, and an `IChangeToken` that signals when any of them changes, so the collection is rebuilt only when its data does. Data sources can be static, wrap an `ObservableCollection<T>`, combine other sources, or poll an external system such as an API, a database or a file.
+A collection provider gives consumers one collection built from several data sources, and an `IChangeToken` that signals when any of them changes, so the collection is rebuilt only when its data does. Data sources can be static, wrap an `ObservableCollection<T>`, hold items your code pushes, reload when a change token signals, combine other sources, derive from another source with `Transform`, `SelectItems`, `WhereItems`, `ConcatSources` or `Debounce`, or poll an external system such as an API, a database or a file.
 
 The guides, concepts and API map are at [livecollections.ncode.io](https://livecollections.ncode.io/).
 

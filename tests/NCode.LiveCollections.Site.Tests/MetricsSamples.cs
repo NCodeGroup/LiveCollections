@@ -92,16 +92,30 @@ public sealed class MetricsSamples
         await using var serviceProvider = services.BuildServiceProvider();
 
         // begin-snippet: ListenToSpans
-        var spans = new ConcurrentQueue<string>();
+        var spans = new ConcurrentQueue<Activity>();
 
         using var listener = new ActivityListener
         {
             ShouldListenTo = source => source.Name == LiveCollectionsTelemetry.ActivitySourceName,
             Sample = (ref ActivityCreationOptions<ActivityContext> options) => ActivitySamplingResult.AllData,
-            ActivityStopped = activity => spans.Enqueue(activity.OperationName),
+            ActivityStopped = activity => spans.Enqueue(activity),
         };
         ActivitySource.AddActivityListener(listener);
         // end-snippet
+
+        // The listener hears every span of the source, from every test running in parallel, so the test reads only the
+        // spans of its own trace: it starts a parent activity and builds and reads the provider inside it.
+        const string parentSourceName = "NCode.LiveCollections.Site.Tests.MetricsSamples";
+        using var parentSource = new ActivitySource(parentSourceName);
+        using var parentListener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == parentSourceName,
+            Sample = (ref ActivityCreationOptions<ActivityContext> options) => ActivitySamplingResult.AllData,
+        };
+        ActivitySource.AddActivityListener(parentListener);
+
+        using var parent = parentSource.StartActivity("ListenToSpans");
+        Assert.NotNull(parent);
 
         var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
         var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
@@ -110,6 +124,8 @@ public sealed class MetricsSamples
 
         _ = provider.Collection;
 
-        Assert.Equal([RebuildSpanName], spans);
+        var ownSpans = spans.Where(span => span.TraceId == parent.TraceId);
+        var ownNames = ownSpans.Select(span => span.OperationName);
+        Assert.Equal([RebuildSpanName], ownNames);
     }
 }

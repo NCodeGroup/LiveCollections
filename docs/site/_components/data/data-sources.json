@@ -1,0 +1,274 @@
+{
+  "$comment": "The data sources, combinators and provider of NCode.LiveCollections, for the picker on /start/which-data-source/ (WhichDataSource.astro, DataSourceCard.astro) and the matrix on /reference/behavior/ (BehaviorMatrix.astro): one data file, so the two cannot disagree. `anchor` is the card's anchor on /start/which-data-source/; `guide` the page that explains the outcome, and `guideTitle` that page's title. Every text field of `behavior` is required. Text fields take `code` and [links](/x/).",
+  "questions": [
+    {
+      "id": "goal",
+      "text": "What do you need?",
+      "answers": [
+        { "text": "A live collection of items from one place", "next": "origin" },
+        { "text": "One collection from several sources", "next": "combine" },
+        { "text": "A new source made from one I already have", "next": "derive" }
+      ]
+    },
+    {
+      "id": "origin",
+      "text": "Where do the items come from, and what changes them?",
+      "answers": [
+        { "text": "A fixed set, known at startup, that never changes", "outcome": "static" },
+        { "text": "An `ObservableCollection<T>` my code edits", "outcome": "observable" },
+        { "text": "My own code, which pushes or replaces items from any thread", "outcome": "mutable" },
+        { "text": "A function I call again each time a change token signals, such as a configuration reload", "outcome": "change-token" },
+        { "text": "A remote service or a database with nothing to subscribe to, asked on a schedule", "outcome": "polling" }
+      ]
+    },
+    {
+      "id": "combine",
+      "text": "What should readers get?",
+      "answers": [
+        { "text": "The collection type they need, such as a `List<T>`, rebuilt when any source signals", "outcome": "provider" },
+        { "text": "One source, combined by a function of my own, such as one that removes duplicates", "outcome": "composite" },
+        { "text": "One source, the sources one after another, that I can derive from again", "outcome": "concat" }
+      ]
+    },
+    {
+      "id": "derive",
+      "text": "What should the new source do with the items?",
+      "answers": [
+        { "text": "Map each item to another", "outcome": "select" },
+        { "text": "Keep the items that match", "outcome": "where" },
+        { "text": "Reshape the whole collection, such as sort, group or take the first few", "outcome": "transform" },
+        { "text": "Pass them on once after a burst of changes goes quiet", "outcome": "debounce" }
+      ]
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "static",
+      "anchor": "a-fixed-set",
+      "name": "`CreateStatic`",
+      "kind": "Items from one place",
+      "create": "`dataSourceFactory.CreateStatic(items)`, or `new StaticCollectionDataSource<T>(items)`",
+      "use": "Serve a fixed set of items that never changes, such as reference data loaded at startup.",
+      "watchFor": "It never signals, so `WaitForChangeAsync` on it waits until its cancellation token is cancelled. It disposes its items only with `disposeItems: true`.",
+      "guide": "/guides/combine-data-sources/",
+      "guideTitle": "Combine data sources",
+      "behavior": {
+        "owns": "Never disposes the collection it is given; disposes each item that implements `IDisposable` only with `disposeItems: true`.",
+        "signals": "Never: its token is `NullChangeToken.Singleton`, and disposal doesn't signal it either.",
+        "rebuild": "Neither: it copies the items once, at construction.",
+        "threads": "A snapshot that never changes, safe to read from any thread.",
+        "dispose": "Disposes the items when `disposeItems` is `true`. Then `Collection` throws `ObjectDisposedException`.",
+        "errors": "Construction copies the items, so an enumeration that throws reaches the caller of `CreateStatic`."
+      }
+    },
+    {
+      "id": "observable",
+      "anchor": "an-observable-collection",
+      "name": "`CreateObservable`",
+      "kind": "Items from one place",
+      "create": "`dataSourceFactory.CreateObservable(observableCollection)`, or `new ObservableCollectionDataSource<T>(observableCollection)`",
+      "use": "Follow an `ObservableCollection<T>` your code edits, such as a list a view binds to.",
+      "watchFor": "Each edit is one signal and one rebuild, so a burst of edits is a burst of rebuilds: wrap the source in `Debounce`. Edit the collection from one thread at a time.",
+      "guide": "/guides/combine-data-sources/",
+      "guideTitle": "Combine data sources",
+      "behavior": {
+        "owns": "Never disposes the `ObservableCollection<T>`; disposes each item that implements `IDisposable` only with `disposeItems: true`.",
+        "signals": "Every `CollectionChanged` event of the collection.",
+        "rebuild": "Copies every item into a new snapshot on each change, under its lock, before it signals.",
+        "threads": "Reads are safe from any thread. The `ObservableCollection<T>` is not: edit it from one thread at a time.",
+        "dispose": "Stops listening to `CollectionChanged`, disposes the items when `disposeItems` is `true`, then signals once.",
+        "errors": "An exception from a consumer's change callback is dropped, so an edit of the collection never throws it."
+      }
+    },
+    {
+      "id": "mutable",
+      "anchor": "a-list-you-push",
+      "name": "`CreateMutable`",
+      "kind": "Items from one place",
+      "create": "`dataSourceFactory.CreateMutable<T>()`, or `new MutableCollectionDataSource<T>()`",
+      "use": "Push items from your own code, from any thread, and replace or edit them in one call.",
+      "watchFor": "Each call that changes the items is one signal, so `Add` in a loop rebuilds once per item: use `AddRange`, `Replace` or `Update`. It never disposes an item it drops.",
+      "guide": "/guides/push-or-reload-items/",
+      "guideTitle": "Push or reload items",
+      "behavior": {
+        "owns": "Never disposes its items, which a reader may still hold in an older snapshot.",
+        "signals": "Each call of `Replace`, `Update` or `Add`, and each call of `AddRange`, `Remove` or `Clear` that changes the items: one signal per call.",
+        "rebuild": "Swaps in a new immutable snapshot under its lock on each call that changes the items.",
+        "threads": "Every member is safe from any thread, and `Update`'s function runs under the source's lock.",
+        "dispose": "Drops the items without disposing them, then signals once.",
+        "errors": "An `Update` function or an enumeration that throws reaches the caller and leaves the items as they were."
+      }
+    },
+    {
+      "id": "change-token",
+      "anchor": "a-reload-on-a-change-token",
+      "name": "`CreateChangeToken`",
+      "kind": "Items from one place",
+      "create": "`dataSourceFactory.CreateChangeToken(changeTokenProducer, load)`, or `new ChangeTokenCollectionDataSource<T>(changeTokenProducer, load)`",
+      "use": "Load items with a function, and load them again each time a change token signals, such as a configuration reload.",
+      "watchFor": "Without a `handleException`, the first reload that throws ends reloading. The load runs under the source's lock on the thread that fired the token, so keep it short.",
+      "guide": "/guides/push-or-reload-items/",
+      "guideTitle": "Push or reload items",
+      "behavior": {
+        "owns": "Never disposes its items, which a reader may still hold in an older snapshot.",
+        "signals": "After each reload its producer's token triggers. A signal before the first load only renews the token, and once reloading ends it never signals again.",
+        "rebuild": "Calls `load` again and copies the result into a new snapshot, under its lock.",
+        "threads": "Reads are safe from any thread. A reload runs under the source's lock, on the thread that fired the token.",
+        "dispose": "Stops listening and drops the items, then signals once.",
+        "errors": "The first load's exception reaches the reader. A later reload's goes to `handleException`, and the source keeps its last items; without a handler, or when it throws, reloading ends."
+      }
+    },
+    {
+      "id": "composite",
+      "anchor": "a-composite",
+      "name": "`CreateComposite`",
+      "kind": "Combines sources",
+      "create": "`dataSourceFactory.CreateComposite(dataSources)`, or `new CompositeCollectionDataSource<T>(dataSources)`",
+      "use": "Combine several sources into one source with a function of your own, such as one that removes duplicates.",
+      "watchFor": "It disposes its sources unless `owns` is `false`, so pass `false` for sources a container resolved.",
+      "guide": "/guides/combine-data-sources/",
+      "guideTitle": "Combine data sources",
+      "behavior": {
+        "owns": "Disposes the sources it is given unless `owns` is `false`, and never disposes an extra change token producer.",
+        "signals": "After it rebuilds, when any source or extra change token producer signals.",
+        "rebuild": "Runs `CombineFunc` over every source's whole collection again, concatenation in source order by default.",
+        "threads": "Reads take no lock. Rebuilds run one at a time under its lock, on the thread that signalled.",
+        "dispose": "Disposes the sources it owns, then signals once.",
+        "errors": "A `CombineFunc` or a source that throws on the first read throws to the reader. On a rebuild the exception is dropped, and the composite keeps its last items."
+      }
+    },
+    {
+      "id": "polling",
+      "anchor": "a-polling-source",
+      "name": "`CreatePeriodicPolling`",
+      "kind": "Items from one place",
+      "create": "`dataSourceFactory.CreatePeriodicPolling(state, initialCollection, refreshInterval, refreshCollectionAsync)`, or `new PeriodicPollingCollectionDataSource<TItem, TState>(...)`",
+      "use": "Ask a remote service or a database for the items on a timer, and on demand with `RefreshAsync`, when it offers nothing to subscribe to.",
+      "watchFor": "Without a `handleExceptionAsync`, the first failed refresh ends polling. Return `Unchanged`, or use `ChangedIfDifferent`, when nothing changed, or every refresh rebuilds.",
+      "guide": "/guides/poll-a-remote-source/",
+      "guideTitle": "Poll a remote source",
+      "behavior": {
+        "owns": "Owns neither its state nor its items.",
+        "signals": "A refresh, by the timer or by `RefreshAsync`, that returns `Changed`.",
+        "rebuild": "Neither: it stores the collection a `Changed` result carries, as it is.",
+        "threads": "Reads are safe from any thread, and refreshes run one at a time. Never change a collection after handing it over.",
+        "dispose": "`Dispose` cancels polling and returns without waiting for a running refresh; `DisposeAsync` also waits for the polling loop to end. Then it signals once.",
+        "errors": "A timer refresh's exception goes to the `HandleExceptionCallback`, whose default rethrows and ends polling. A `RefreshAsync` refresh's goes to its caller."
+      }
+    },
+    {
+      "id": "transform",
+      "anchor": "reshape-the-collection",
+      "name": "`Transform`",
+      "kind": "Derives a source",
+      "create": "`source.Transform(items => ...)`",
+      "use": "Reshape the whole collection, such as sort, group or take the first few items.",
+      "watchFor": "The function runs again over every item on each signal, on the thread that signalled, so keep it cheap.",
+      "guide": "/guides/derive-a-data-source/",
+      "guideTitle": "Derive a data source",
+      "behavior": {
+        "owns": "Disposes its source unless `owns` is `false`.",
+        "signals": "After it rebuilds, each time its source signals.",
+        "rebuild": "Runs the function over the source's whole collection again, into an immutable snapshot.",
+        "threads": "Reads take no lock. A rebuild runs under its lock, on the thread that signalled.",
+        "dispose": "Ends its subscription and disposes its source when it owns it, then signals once.",
+        "errors": "A function that throws on the first read throws to the reader. On a rebuild the exception is dropped, and the source keeps its last items."
+      }
+    },
+    {
+      "id": "select",
+      "anchor": "map-each-item",
+      "name": "`SelectItems`",
+      "kind": "Derives a source",
+      "create": "`source.SelectItems(item => ...)`",
+      "use": "Map each item to another, and map again each time the source changes.",
+      "watchFor": "LINQ's `Select` on `Collection` copies the items once and never updates. A selector that throws on a rebuild keeps the last items and says nothing.",
+      "guide": "/guides/derive-a-data-source/",
+      "guideTitle": "Derive a data source",
+      "behavior": {
+        "owns": "Disposes its source unless `owns` is `false`.",
+        "signals": "After it rebuilds, each time its source signals.",
+        "rebuild": "Maps every item of the source again, into an immutable snapshot.",
+        "threads": "Reads take no lock. A rebuild runs under its lock, on the thread that signalled.",
+        "dispose": "Ends its subscription and disposes its source when it owns it, then signals once.",
+        "errors": "A selector that throws on the first read throws to the reader. On a rebuild the exception is dropped, and the source keeps its last items."
+      }
+    },
+    {
+      "id": "where",
+      "anchor": "keep-matching-items",
+      "name": "`WhereItems`",
+      "kind": "Derives a source",
+      "create": "`source.WhereItems(item => ...)`",
+      "use": "Keep the items that match a predicate, and filter again each time the source changes.",
+      "watchFor": "LINQ's `Where` on `Collection` copies the items once and never updates. A predicate that throws on a rebuild keeps the last items and says nothing.",
+      "guide": "/guides/derive-a-data-source/",
+      "guideTitle": "Derive a data source",
+      "behavior": {
+        "owns": "Disposes its source unless `owns` is `false`.",
+        "signals": "After it rebuilds, each time its source signals.",
+        "rebuild": "Tests every item of the source again, into an immutable snapshot.",
+        "threads": "Reads take no lock. A rebuild runs under its lock, on the thread that signalled.",
+        "dispose": "Ends its subscription and disposes its source when it owns it, then signals once.",
+        "errors": "A predicate that throws on the first read throws to the reader. On a rebuild the exception is dropped, and the source keeps its last items."
+      }
+    },
+    {
+      "id": "concat",
+      "anchor": "join-sources-in-order",
+      "name": "`ConcatSources`",
+      "kind": "Combines sources",
+      "create": "`source.ConcatSources(others)`",
+      "use": "Join a source and others, one after another, into one source you can read, feed to a provider or derive from again.",
+      "watchFor": "It disposes every source it joins unless `owns` is `false`.",
+      "guide": "/guides/derive-a-data-source/",
+      "guideTitle": "Derive a data source",
+      "behavior": {
+        "owns": "Disposes every source it joins unless `owns` is `false`.",
+        "signals": "After it rebuilds, when any of its sources signals.",
+        "rebuild": "Concatenates every source's whole collection again, the receiver first.",
+        "threads": "Reads take no lock. Rebuilds run one at a time under its lock, on the thread that signalled.",
+        "dispose": "Disposes the sources it owns, then signals once.",
+        "errors": "A source that throws on the first read throws to the reader. On a rebuild the exception is dropped, and the last items stay."
+      }
+    },
+    {
+      "id": "debounce",
+      "anchor": "once-per-burst",
+      "name": "`Debounce`",
+      "kind": "Derives a source",
+      "create": "`source.Debounce(quietPeriod, timeProvider)`",
+      "use": "Signal once after a burst of changes goes quiet, so a provider over it rebuilds once per burst.",
+      "watchFor": "Readers see the collection from before the burst until the quiet period passes, and a source that never stays quiet that long never signals. `quietPeriod` is from 1 to 4,294,967,294 milliseconds.",
+      "guide": "/guides/react-to-changes/#rebuild-once-per-burst",
+      "guideTitle": "React to changes",
+      "behavior": {
+        "owns": "Disposes its source unless `owns` is `false`.",
+        "signals": "Once, after its source has been quiet for `quietPeriod`.",
+        "rebuild": "Neither: at the end of a quiet period it reads its source's `Collection` once and hands out that snapshot.",
+        "threads": "Reads are safe from any thread. The read of its source and its signal run on the timer's thread.",
+        "dispose": "Drops a pending signal and disposes its source when it owns it, then signals once.",
+        "errors": "A failure of the first read throws to the reader. A read that throws at the end of a quiet period is dropped, and the collection from before stays."
+      }
+    },
+    {
+      "id": "provider",
+      "anchor": "a-provider",
+      "name": "`ICollectionProviderFactory.Create`",
+      "kind": "Builds your collection",
+      "create": "`providerFactory.Create(collectionFactory, dataSources)`, `new CollectionProvider<TItem, TCollection>(...)`, or a registration with `AddCollectionProvider`",
+      "use": "Hand readers the collection type they need, such as a `List<T>` or an `ImmutableArray<T>`, built from one or more sources and rebuilt when any of them signals.",
+      "watchFor": "Each signal is one full rebuild, under the provider's lock on the thread that signalled, so keep the collection factory short. It disposes its sources unless `owns` is `false`.",
+      "guide": "/guides/combine-data-sources/",
+      "guideTitle": "Combine data sources",
+      "behavior": {
+        "owns": "Disposes the data sources it is given unless `owns` is `false`, and never disposes an extra change token producer.",
+        "signals": "After each rebuild, when any data source or extra change token producer signals.",
+        "rebuild": "Calls the collection factory with every source's whole collection: one full rebuild per signal, never a diff.",
+        "threads": "Reads take no lock. The first build and every rebuild run one at a time under its lock, on the thread that signalled.",
+        "dispose": "Disposes its subscriptions and the sources it owns, then signals once. Then `Collection` throws `ObjectDisposedException`.",
+        "errors": "A failure of the first build throws to the reader. A collection factory that throws on a rebuild is dropped, and the provider keeps its previous collection."
+      }
+    }
+  ]
+}

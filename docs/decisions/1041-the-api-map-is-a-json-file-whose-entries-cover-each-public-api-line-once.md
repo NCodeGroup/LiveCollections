@@ -37,8 +37,9 @@ cover every public API line exactly once.
 - The public API is ADR-1012's: each `src/*/PublicAPI.Shipped.txt` plus its `PublicAPI.Unshipped.txt`, minus each line
   the Unshipped file marks with `*REMOVED*`, leaving out empty lines and lines that start with `#`.
 - `build/Assert-ApiMap.ps1` fails on a public API line no entry lists, a listed line that is not in the public API, a
-  line two entries list, an entry whose `group` is not a group, an `id` two entries share, a missing map, and PublicAPI
-  files that hold no line. `build/Test-AssertApiMap.ps1` proves each on a fixture, and `build/gate.ps1` runs both.
+  line two entries list, an entry whose `group` is not a group, an `id` two entries share, a missing map, PublicAPI
+  files that hold no line, and an entry without one of its fields or with an empty one. `build/Test-AssertApiMap.ps1`
+  proves each on a fixture, and `build/gate.ps1` runs both.
 - The table is drawn as one card per row, its head hidden from sight and read by a screen reader, so it fits the
   content column at every width and passes the layout check.
 - `samples` in `docs/site/site.config.json` is `tests/**/*.cs`. The site's samples still live in

@@ -15,10 +15,11 @@
     Reports, in this order: no PublicAPI.Shipped.txt under src/, no public API line in them, or no map file, each of
     which stops the check; each public API line no entry lists, in file order; each line an entry lists that is not in
     the public API, in entry order; each line listed more than once, with the id of each entry that lists it; each
-    entry whose group is not one of the map's groups; each id two or more entries share. Prints
-    "Assert-ApiMap: the API map matches the public API." and exits 0 when none holds; otherwise prints
-    "API map: FAILED." and each problem, and exits 1. build/gate.ps1 runs it, then build/Test-AssertApiMap.ps1, which
-    proves it.
+    entry whose group is not one of the map's groups; each id two or more entries share; each entry that lacks one of
+    id, group, type, member, signatures, summary, page and api, or holds an empty id, group, type, summary or page, or
+    no signature. Prints "Assert-ApiMap: the API map matches the public API." and exits 0 when none holds; otherwise
+    prints "API map: FAILED." and each problem, and exits 1. build/gate.ps1 runs it, then build/Test-AssertApiMap.ps1,
+    which proves it.
 
 .PARAMETER Root
     The folder that holds src/ and docs/site/. Defaults to the repository root; build/Test-AssertApiMap.ps1 points it
@@ -86,9 +87,21 @@ $firstListed = [Collections.Generic.List[string]]::new()
 $entryIds = [Collections.Generic.Dictionary[string, int]]::new([StringComparer]::Ordinal)
 $idOrder = [Collections.Generic.List[string]]::new()
 $badGroups = [Collections.Generic.List[string]]::new()
+$badFields = [Collections.Generic.List[string]]::new()
 foreach ($entry in @($map['entries'])) {
     $id = [string]$entry['id']
     if ($entryIds.ContainsKey($id)) { $entryIds[$id]++ } else { $entryIds[$id] = 1; $idOrder.Add($id) }
+    foreach ($key in 'id', 'group', 'type', 'member', 'signatures', 'summary', 'page', 'api') {
+        if (-not $entry.ContainsKey($key)) { $badFields.Add("API map: entry $id has no '$key'") }
+    }
+    foreach ($key in 'id', 'group', 'type', 'summary', 'page') {
+        if ($entry.ContainsKey($key) -and [string]::IsNullOrWhiteSpace([string]$entry[$key])) {
+            $badFields.Add("API map: entry $id has an empty '$key'")
+        }
+    }
+    if ($entry.ContainsKey('signatures') -and @($entry['signatures'] | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }).Count -eq 0) {
+        $badFields.Add("API map: entry $id has no signature")
+    }
     if (-not $groupIds.Contains([string]$entry['group'])) {
         $badGroups.Add("API map: entry $id names the group '$($entry['group'])', which the map's groups don't list")
     }
@@ -111,6 +124,7 @@ $problems = @(
     $firstListed | Where-Object { $listers[$_].Count -gt 1 } |
         ForEach-Object { "API map: '$_' is listed $($listers[$_].Count) times: $($listers[$_] -join ', ')" }
     $badGroups
+    $badFields
     $idOrder | Where-Object { $entryIds[$_] -gt 1 } | ForEach-Object { "API map: the id $_ names $($entryIds[$_]) entries" }
 )
 if ($problems) {

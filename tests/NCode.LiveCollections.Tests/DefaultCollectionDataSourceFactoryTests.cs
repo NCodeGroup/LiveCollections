@@ -1009,6 +1009,146 @@ public class DefaultCollectionDataSourceFactoryTests
         Assert.Equal("refreshCollectionAsync", exception.ParamName);
     }
 
+    [Fact]
+    public async Task CreatePeriodicPolling_WhenAFailedRefreshHasNoMaxBackoffDelay_RefreshesOnTheNextTick()
+    {
+        var time = new TimerRecordingTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var factory = new DefaultCollectionDataSourceFactory(time);
+        var failure = new InvalidOperationException("Test exception");
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        using var refreshed = new SemaphoreSlim(0);
+        var refreshCount = 0;
+
+        await using var result = factory.CreatePeriodicPolling<int, string>(
+            "state",
+            [1, 2, 3],
+            RefreshInterval,
+            (_, _, _) =>
+            {
+                var count = Interlocked.Increment(ref refreshCount);
+                refreshed.Release();
+                if (count == 1)
+                {
+                    return ValueTask.FromException<RefreshCollectionResult<int>>(failure);
+                }
+
+                return ValueTask.FromResult(unchanged);
+            },
+            (_, _) => ValueTask.CompletedTask);
+
+        time.Advance(RefreshInterval);
+        var firstSignaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(firstSignaled);
+
+        time.Advance(RefreshInterval);
+        var secondSignaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(secondSignaled);
+
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(2, refreshesRun);
+        Assert.Empty(time.DelayDueTimes);
+    }
+
+    [Fact]
+    public async Task CreatePeriodicPolling_WithMaxBackoffDelay_WaitsTheBackoffDelayAfterAFailure()
+    {
+        var time = new TimerRecordingTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var randomSource = new FixedRandomSource(0.5);
+        var factory = new DefaultCollectionDataSourceFactory(time, randomSource);
+        var failure = new InvalidOperationException("Test exception");
+        var options = new PeriodicPollingCollectionDataSourceOptions { MaxBackoffDelay = TimeSpan.FromMinutes(8) };
+
+        await using var result = factory.CreatePeriodicPolling<int, string>(
+            "state",
+            [1, 2, 3],
+            RefreshInterval,
+            (_, _, _) => ValueTask.FromException<RefreshCollectionResult<int>>(failure),
+            (_, _) => ValueTask.CompletedTask,
+            options);
+
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(RefreshInterval);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+
+        TimeSpan[] expected = [TimeSpan.FromSeconds(90)];
+        Assert.Equal(expected, time.DelayDueTimes);
+    }
+
+    [Fact]
+    public void CreatePeriodicPolling_WhenOptionsIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        var refreshInterval = TimeSpan.FromHours(1);
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.CreatePeriodicPolling<int, string>(
+            "state",
+            [],
+            refreshInterval,
+            (_, _, _) => ValueTask.FromResult(unchanged),
+            null,
+            null!));
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreatePeriodicPolling_WhenMaxBackoffDelayIsBelowTwiceTheInterval_ThrowsArgumentOutOfRangeException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        var refreshInterval = TimeSpan.FromHours(1);
+        var belowTwice = TimeSpan.FromHours(2) - TimeSpan.FromTicks(1);
+        var options = new PeriodicPollingCollectionDataSourceOptions { MaxBackoffDelay = belowTwice };
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => factory.CreatePeriodicPolling<int, string>(
+            "state",
+            [],
+            refreshInterval,
+            (_, _, _) => ValueTask.FromResult(unchanged),
+            null,
+            options));
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreatePeriodicPolling_WithOptions_WhenInitialCollectionIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        var refreshInterval = TimeSpan.FromHours(1);
+        var options = new PeriodicPollingCollectionDataSourceOptions();
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.CreatePeriodicPolling(
+            "state",
+            (IReadOnlyCollection<int>)null!,
+            refreshInterval,
+            (_, _, _) => ValueTask.FromResult(unchanged),
+            null,
+            options));
+
+        Assert.Equal("initialCollection", exception.ParamName);
+    }
+
+    [Fact]
+    public void CreatePeriodicPolling_WithOptions_WhenRefreshCollectionAsyncIsNull_ThrowsArgumentNullException()
+    {
+        var factory = new DefaultCollectionDataSourceFactory();
+        var refreshInterval = TimeSpan.FromHours(1);
+        var options = new PeriodicPollingCollectionDataSourceOptions();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => factory.CreatePeriodicPolling<int, string>(
+            "state",
+            [],
+            refreshInterval,
+            null!,
+            null,
+            options));
+
+        Assert.Equal("refreshCollectionAsync", exception.ParamName);
+    }
+
     #endregion
 
     #region Thread Safety Tests

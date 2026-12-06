@@ -1,0 +1,19 @@
+---
+title: Behavior of every data source
+description: "Every data source, combinator and provider side by side: who disposes what, what signals a change, whether it rebuilds, its thread safety, what disposal does and how errors reach you."
+---
+
+import BehaviorMatrix from '@site/components/BehaviorMatrix.astro';
+
+The matrix below and [Which data source?](/start/which-data-source/) are drawn from one data file, so they agree. Each name links its card on that page, and each row ends with the page that explains it.
+
+<BehaviorMatrix />
+
+## Reading the matrix
+
+- *Who disposes what:* `owns` decides whether a provider, a composite or a derived source disposes the sources it is given, and `disposeItems` whether a static or observable source disposes its items. [Data sources and ownership](/concepts/data-sources-and-ownership/#who-disposes-what) has the rules.
+- *What signals a change:* each source hands out an `IChangeToken` that signals once, and a consumer asks for a fresh one after it does. [How a provider rebuilds](/concepts/how-a-provider-rebuilds/#change-tokens) follows one signal.
+- *Rebuild or diff:* nothing applies a diff. A provider, a composite, `ConcatSources`, `Transform`, `SelectItems` and `WhereItems` build their collection again in full on each signal. [A full rebuild](/concepts/how-a-provider-rebuilds/#a-full-rebuild) says what that costs.
+- *Thread safety:* every built-in source and every provider hands out a snapshot that never changes, so reads are safe from any thread, and rebuilds run one at a time. [Reads and the lock](/concepts/how-a-provider-rebuilds/#reads-and-the-lock) explains the lock.
+- *What disposal does:* disposing a provider or a built-in source signals the change token it handed out once, last, and later reads throw `ObjectDisposedException`; the static source's token never signals. [Own and dispose](/guides/own-and-dispose/#hear-when-a-source-is-disposed) shows it.
+- *How errors reach you:* an exception from a consumer's change callback never reaches the source that signalled. A failed refresh or reload goes to its handler, as [periodic polling](/concepts/periodic-polling/#failures) and [keep reloading through a failure](/guides/push-or-reload-items/#keep-reloading-through-a-failure) say.

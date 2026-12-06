@@ -1,0 +1,112 @@
+---
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+// The matrix on /reference/behavior/: every data source, combinator and provider against who disposes what, what
+// signals a change, whether it rebuilds, its thread safety, what disposal does and how errors reach you. It renders the
+// `outcomes` of data-sources.json, in file order, the same data "Which data source?" draws its cards from, so the two
+// cannot disagree. Each row is a card, one per outcome, each fact under its label, so no column is hidden at any
+// width. Usage:
+// <BehaviorMatrix />
+import dataSources from '@site/components/data/data-sources.json';
+import { inline, sitePath } from '@site/components/lib/text';
+
+const rows = dataSources.outcomes.map((outcome) => {
+  const behavior = outcome.behavior as Record<string, string | undefined>;
+  // A key missing from data-sources.json, or misspelled there, is a mistake in the data: it stops the build.
+  const text = (label: string, key: string) => {
+    const value = behavior[key];
+    if (value === undefined) {
+      throw new Error(`[behavior matrix] outcome "${outcome.id}" has no behavior.${key} in docs/site/_components/data/data-sources.json`);
+    }
+    return { label, value };
+  };
+  return {
+    id: outcome.id,
+    anchor: outcome.anchor,
+    name: outcome.name,
+    guide: outcome.guide,
+    guideTitle: outcome.guideTitle,
+    texts: [
+      text('Who disposes what', 'owns'),
+      text('What signals a change', 'signals'),
+      text('Rebuild or diff', 'rebuild'),
+      text('Thread safety', 'threads'),
+      text('What disposal does', 'dispose'),
+      text('How errors reach you', 'errors'),
+    ],
+  };
+});
+const headings = [
+  'Data source',
+  'Who disposes what',
+  'What signals a change',
+  'Rebuild or diff',
+  'Thread safety',
+  'What disposal does',
+  'How errors reach you',
+  'Explained on',
+];
+---
+
+<div class="behavior-matrix not-content">
+  <table class="behavior-matrix__table" aria-label="Behavior of every data source">
+    <thead>
+      <tr>
+        {headings.map((heading) => (
+          <th scope="col" set:html={inline(heading)} />
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => (
+        <tr id={`behavior-${row.id}`} class="behavior-matrix__row">
+          <th scope="row" data-label="Data source">
+            <a href={sitePath(`/start/which-data-source/#${row.anchor}`)} set:html={inline(row.name)} />
+          </th>
+          {row.texts.map((cell) => (
+            <td class="behavior-matrix__text" data-label={cell.label} set:html={inline(cell.value)} />
+          ))}
+          <td data-label="Explained on">
+            <a href={sitePath(row.guide)}>{row.guideTitle}</a>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .behavior-matrix { margin-block: var(--nc-space-5); color: var(--nc-color-text); }
+  .behavior-matrix__table { display: block; width: 100%; font-size: var(--sl-text-sm); line-height: 1.45; }
+  .behavior-matrix__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .behavior-matrix__table tbody { display: grid; gap: var(--nc-space-4); }
+  .behavior-matrix__row {
+    scroll-margin-top: calc(var(--sl-nav-height) + var(--nc-space-5));
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: var(--nc-space-3) var(--nc-space-5);
+    padding: var(--nc-space-4) var(--nc-space-5);
+    border: var(--nc-border-hair) solid var(--nc-color-border);
+    border-radius: var(--nc-radius-panel);
+    background: var(--nc-color-surface);
+  }
+  .behavior-matrix__row:target { border-color: var(--nc-color-primary-text); box-shadow: 0 0 0 1px var(--nc-color-primary-text); }
+  .behavior-matrix__row > :is(th, td) { display: block; padding: 0; border: 0; text-align: start; }
+  .behavior-matrix__row > th { grid-column: 1 / -1; font-size: var(--sl-text-base); font-weight: 600; }
+  .behavior-matrix__row > td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--nc-space-1);
+    font-size: 0.6875rem;
+    font-stretch: var(--nc-type-label-stretch);
+    font-weight: 600;
+    letter-spacing: var(--nc-type-label-tracking);
+    text-transform: uppercase;
+    color: var(--nc-color-text-muted);
+  }
+  .behavior-matrix__table a { color: var(--nc-color-text); text-decoration-color: var(--nc-color-border-strong); text-underline-offset: 0.2em; overflow-wrap: anywhere; }
+  .behavior-matrix__table a:hover { color: var(--nc-color-primary-text); }
+  .behavior-matrix__table a:focus-visible { outline: var(--nc-focus-width) solid var(--nc-color-focus); outline-offset: var(--nc-focus-gap); }
+  .behavior-matrix :global(code) { font-family: var(--nc-font-mono); font-stretch: var(--nc-type-code-stretch); font-size: 0.88em; overflow-wrap: break-word; }
+</style>

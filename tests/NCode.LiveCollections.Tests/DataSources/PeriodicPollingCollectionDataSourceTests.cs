@@ -16,6 +16,8 @@
 
 #endregion
 
+using System.Diagnostics;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Time.Testing;
 using NCode.LiveCollections.DataSources;
 using NCode.LiveCollections.PeriodicPolling;
@@ -25,6 +27,20 @@ namespace NCode.LiveCollections.Tests.DataSources;
 
 public class PeriodicPollingCollectionDataSourceTests
 {
+    private const string RefreshDurationName = "ncode.livecollections.polling.refresh.duration";
+    private const string RefreshSpanName = "ncode.livecollections.polling.refresh";
+    private const string TriggerAttribute = "ncode.livecollections.polling.refresh.trigger";
+    private const string OutcomeAttribute = "ncode.livecollections.polling.refresh.outcome";
+    private const string ErrorTypeAttribute = "error.type";
+    private const string OnDemandTrigger = "on_demand";
+    private const string TimerTrigger = "timer";
+    private const string ChangedOutcome = "changed";
+    private const string UnchangedOutcome = "unchanged";
+    private const string FailedOutcome = "failed";
+    private const string InvalidOperationType = "System.InvalidOperationException";
+
+    private static readonly TimeSpan MeteredInterval = TimeSpan.FromHours(1);
+
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
 
     /// <summary>
@@ -2125,6 +2141,209 @@ public class PeriodicPollingCollectionDataSourceTests
         await dataSource.PollingTask.WaitAsync(Deadline);
 
         Assert.True(dataSource.PollingTask.IsCompletedSuccessfully);
+    }
+
+    #endregion
+
+    #region Metrics and Traces Tests
+
+    private static PeriodicPollingCollectionDataSource<int, string> CreateMeteredDataSource(
+        TestMeterFactory meterFactory,
+        FakeTimeProvider time,
+        RefreshCollectionCallback<int, string> refresh)
+    {
+        var options = new PeriodicPollingCollectionDataSourceOptions { MeterFactory = meterFactory };
+        return new("state", [1, 2, 3], MeteredInterval, refresh, null, time, options);
+    }
+
+    private static MetricCollector<double> CreateRefreshCollector(TestMeterFactory meterFactory) =>
+        new(meterFactory, LiveCollectionsTelemetry.MeterName, RefreshDurationName);
+
+    [Fact]
+    public async Task RefreshAsync_WhenMeteredAndChanged_RecordsTheDurationWithItsTriggerAndOutcome()
+    {
+        const double expectedSeconds = 2;
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRefreshCollector(meterFactory);
+        var time = CreateTimeProvider();
+        var changed = RefreshCollectionResultFactory.Changed([4]);
+        await using var dataSource = CreateMeteredDataSource(
+            meterFactory,
+            time,
+            (_, _, _) =>
+            {
+                time.Advance(TimeSpan.FromSeconds(expectedSeconds));
+                return ValueTask.FromResult(changed);
+            });
+
+        await dataSource.RefreshAsync();
+
+        var snapshot = collector.GetMeasurementSnapshot();
+        var measurement = Assert.Single(snapshot);
+        Assert.Equal(expectedSeconds, measurement.Value);
+        Assert.Equal("s", collector.Instrument?.Unit);
+        Assert.Equal(2, measurement.Tags.Count);
+        Assert.Equal(OnDemandTrigger, measurement.Tags[TriggerAttribute]);
+        Assert.Equal(ChangedOutcome, measurement.Tags[OutcomeAttribute]);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenMeteredAndUnchanged_RecordsUnchanged()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRefreshCollector(meterFactory);
+        var time = CreateTimeProvider();
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        await using var dataSource = CreateMeteredDataSource(
+            meterFactory,
+            time,
+            (_, _, _) => ValueTask.FromResult(unchanged));
+
+        await dataSource.RefreshAsync();
+
+        var snapshot = collector.GetMeasurementSnapshot();
+        var measurement = Assert.Single(snapshot);
+        Assert.Equal(2, measurement.Tags.Count);
+        Assert.Equal(OnDemandTrigger, measurement.Tags[TriggerAttribute]);
+        Assert.Equal(UnchangedOutcome, measurement.Tags[OutcomeAttribute]);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenMeteredRefreshThrows_RecordsFailedWithTheErrorType()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRefreshCollector(meterFactory);
+        var time = CreateTimeProvider();
+        var failure = new InvalidOperationException("refresh failed");
+        await using var dataSource = CreateMeteredDataSource(
+            meterFactory,
+            time,
+            (_, _, _) => ValueTask.FromException<RefreshCollectionResult<int>>(failure));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => dataSource.RefreshAsync().AsTask());
+
+        var snapshot = collector.GetMeasurementSnapshot();
+        var measurement = Assert.Single(snapshot);
+        Assert.Equal(3, measurement.Tags.Count);
+        Assert.Equal(OnDemandTrigger, measurement.Tags[TriggerAttribute]);
+        Assert.Equal(FailedOutcome, measurement.Tags[OutcomeAttribute]);
+        Assert.Equal(InvalidOperationType, measurement.Tags[ErrorTypeAttribute]);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenMeteredAndAConsumerCallbackThrows_RecordsChanged()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRefreshCollector(meterFactory);
+        var time = CreateTimeProvider();
+        var changed = RefreshCollectionResultFactory.Changed([4]);
+        var consumerRan = false;
+        await using var dataSource = CreateMeteredDataSource(
+            meterFactory,
+            time,
+            (_, _, _) => ValueTask.FromResult(changed));
+        using var registration = dataSource.GetChangeToken().RegisterChangeCallback(
+            _ =>
+            {
+                consumerRan = true;
+                throw new InvalidOperationException("consumer");
+            },
+            null);
+
+        await dataSource.RefreshAsync();
+
+        Assert.True(consumerRan);
+        var snapshot = collector.GetMeasurementSnapshot();
+        var measurement = Assert.Single(snapshot);
+        Assert.Equal(ChangedOutcome, measurement.Tags[OutcomeAttribute]);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenMeteredRefreshDisposesTheSource_RecordsNothing()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRefreshCollector(meterFactory);
+        var time = CreateTimeProvider();
+        var changed = RefreshCollectionResultFactory.Changed([4]);
+        var delegateRan = false;
+        PeriodicPollingCollectionDataSource<int, string>? dataSource = null;
+        dataSource = CreateMeteredDataSource(
+            meterFactory,
+            time,
+            (_, _, _) =>
+            {
+                delegateRan = true;
+                dataSource?.Dispose();
+                return ValueTask.FromResult(changed);
+            });
+
+        await dataSource.RefreshAsync();
+        await dataSource.DisposeAsync();
+
+        Assert.True(delegateRan);
+        var snapshot = collector.GetMeasurementSnapshot();
+        Assert.Empty(snapshot);
+    }
+
+    [Fact]
+    public async Task PeriodicRefresh_WhenMetered_RecordsTheTimerTrigger()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = CreateRefreshCollector(meterFactory);
+        var time = CreateTimeProvider();
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        await using var dataSource = CreateMeteredDataSource(
+            meterFactory,
+            time,
+            (_, _, _) => ValueTask.FromResult(unchanged));
+
+        time.Advance(MeteredInterval);
+        await collector.WaitForMeasurementsAsync(1, Deadline);
+
+        var snapshot = collector.GetMeasurementSnapshot();
+        var measurement = Assert.Single(snapshot);
+        Assert.Equal(TimerTrigger, measurement.Tags[TriggerAttribute]);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenMetered_StartsAndStopsOneRefreshSpan()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var spans = new SpanRecorder();
+        var time = CreateTimeProvider();
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        await using var dataSource = CreateMeteredDataSource(
+            meterFactory,
+            time,
+            (_, _, _) => ValueTask.FromResult(unchanged));
+
+        await dataSource.RefreshAsync();
+
+        var span = Assert.Single(spans.Stopped);
+        Assert.Equal(RefreshSpanName, span.OperationName);
+        Assert.Equal(OnDemandTrigger, span.GetTagItem(TriggerAttribute));
+        Assert.Equal(UnchangedOutcome, span.GetTagItem(OutcomeAttribute));
+        Assert.Equal(ActivityStatusCode.Unset, span.Status);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenMeteredRefreshThrows_SetsTheSpanStatusToError()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var spans = new SpanRecorder();
+        var time = CreateTimeProvider();
+        var failure = new InvalidOperationException("refresh failed");
+        await using var dataSource = CreateMeteredDataSource(
+            meterFactory,
+            time,
+            (_, _, _) => ValueTask.FromException<RefreshCollectionResult<int>>(failure));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => dataSource.RefreshAsync().AsTask());
+
+        var span = Assert.Single(spans.Stopped);
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+        Assert.Equal(FailedOutcome, span.GetTagItem(OutcomeAttribute));
+        Assert.Equal(InvalidOperationType, span.GetTagItem(ErrorTypeAttribute));
     }
 
     #endregion

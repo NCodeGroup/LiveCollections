@@ -20,6 +20,7 @@ using System.Runtime.ExceptionServices;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.LiveCollections.PeriodicPolling;
+using NCode.LiveCollections.Telemetry;
 using NCode.Disposables;
 
 namespace NCode.LiveCollections.DataSources;
@@ -75,6 +76,14 @@ namespace NCode.LiveCollections.DataSources;
 /// <see cref="ObjectDisposedException"/> afterwards, in a callback that runs on that signal too, where the exception
 /// is dropped.
 /// </para>
+/// <para>
+/// With a <see cref="PeriodicPollingCollectionDataSourceOptions.MeterFactory"/> in its options, or when it comes from
+/// a factory that has a meter factory, the data source records the duration of each refresh, the timer's and each
+/// <see cref="RefreshAsync"/> call's, with its trigger and outcome, and traces it. A refresh is timed from the start
+/// of the refresh delegate until the change token has signalled, so the wait for a refresh that is already running
+/// isn't measured. An exception from a consumer's change callback leaves the outcome <c>changed</c>. A refresh that
+/// ends once the data source is disposed records nothing, and its span ends with no outcome.
+/// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
@@ -105,6 +114,11 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// </summary>
     private TimeProvider TimeProvider { get; }
 
+    /// <summary>
+    /// Gets the metrics that record the duration of each refresh, or <c>null</c> when the source records and traces
+    /// nothing.
+    /// </summary>
+    private LiveCollectionsMetrics? Metrics { get; }
     /// <summary>
     /// Gets the calculator of the wait after a failed timer refresh, or <c>null</c> when the options set no maximum
     /// backoff delay and the timer keeps its fixed period.
@@ -431,6 +445,63 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         PeriodicPollingCollectionDataSourceOptions options,
         IRandomSource randomSource
     )
+        : this(
+            state,
+            initialCollection,
+            refreshInterval,
+            refreshCollectionAsync,
+            handleExceptionAsync,
+            timeProvider,
+            options,
+            randomSource,
+            defaultMetrics: null
+        )
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PeriodicPollingCollectionDataSource{TItem,TState}"/> class
+    /// that draws the jitter of a backoff from the given source, records its refreshes with the metrics of the factory
+    /// that creates it unless the options name a meter factory, and immediately starts the periodic polling timer.
+    /// </summary>
+    /// <param name="state">The state instance passed to the <paramref name="refreshCollectionAsync"/> delegate.</param>
+    /// <param name="initialCollection">The collection the data source hands out until a refresh changes it.</param>
+    /// <param name="refreshInterval">
+    /// The fixed period of the timer, and the base of the wait after a failed timer refresh when the options set a
+    /// maximum backoff delay.
+    /// </param>
+    /// <param name="refreshCollectionAsync">The delegate invoked on each tick and on each refresh on demand.</param>
+    /// <param name="handleExceptionAsync">
+    /// The delegate invoked when a timer refresh throws, or <c>null</c> to rethrow the exception.
+    /// </param>
+    /// <param name="timeProvider">
+    /// The clock the timer ticks, the backoff waits and the refreshes are timed on, or <c>null</c> for the system's.
+    /// </param>
+    /// <param name="options">The polling source's optional settings.</param>
+    /// <param name="randomSource">Supplies the random numbers that spread the waits of a backoff.</param>
+    /// <param name="defaultMetrics">
+    /// The metrics of the factory that creates the source, which it uses when <paramref name="options"/> names no
+    /// meter factory, or <c>null</c> for none.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="initialCollection"/>, <paramref name="refreshCollectionAsync"/>, <paramref name="options"/> or
+    /// <paramref name="randomSource"/> is <c>null</c>.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The maximum backoff delay of <paramref name="options"/> is less than twice <paramref name="refreshInterval"/>
+    /// or more than 4,294,967,294 milliseconds.
+    /// </exception>
+    internal PeriodicPollingCollectionDataSource(
+        TState state,
+        IReadOnlyCollection<TItem> initialCollection,
+        TimeSpan refreshInterval,
+        RefreshCollectionCallback<TItem, TState> refreshCollectionAsync,
+        HandleExceptionCallback? handleExceptionAsync,
+        TimeProvider? timeProvider,
+        PeriodicPollingCollectionDataSourceOptions options,
+        IRandomSource randomSource,
+        LiveCollectionsMetrics? defaultMetrics
+    )
     {
         ArgumentNullException.ThrowIfNull(initialCollection);
         ArgumentNullException.ThrowIfNull(refreshCollectionAsync);
@@ -447,6 +518,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
 
         RefreshInterval = refreshInterval;
         TimeProvider = timeProvider ?? TimeProvider.System;
+        Metrics = LiveCollectionsMetrics.Resolve(options.MeterFactory, TimeProvider, defaultMetrics);
         Backoff = options.MaxBackoffDelay is { } maxBackoffDelay
             ? new PollingBackoff(refreshInterval, maxBackoffDelay, randomSource)
             : null;
@@ -633,12 +705,13 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         ThrowIfDisposed();
         var pollingToken = PeriodicCancellationSource.Token;
         using var refreshSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, pollingToken);
-        await RefreshOneAtATimeAsync(refreshSource.Token).ConfigureAwait(false);
+        await RefreshOneAtATimeAsync(LiveCollectionsMetrics.OnDemandTrigger, refreshSource.Token).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Waits for the refresh gate, runs one refresh while holding it and then releases it.
     /// </summary>
+    /// <param name="trigger">What started the refresh, which the measurement of the refresh records.</param>
     /// <param name="cancellationToken">
     /// Cancels the wait for the gate, keeps the refresh delegate from starting when it is cancelled by the time the
     /// gate is taken, and is the token the refresh delegate gets.
@@ -646,7 +719,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// <returns>
     /// A <see cref="ValueTask"/> that completes once the refresh has finished and the gate is released.
     /// </returns>
-    private async ValueTask RefreshOneAtATimeAsync(CancellationToken cancellationToken)
+    private async ValueTask RefreshOneAtATimeAsync(string trigger, CancellationToken cancellationToken)
     {
         await RefreshGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -654,7 +727,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
             // the gate can be handed to a wait whose token was cancelled while it waited, so a cancelled call or a
             // disposed data source never starts the refresh delegate
             cancellationToken.ThrowIfCancellationRequested();
-            await InvokeRefreshCollectionAsync(cancellationToken).ConfigureAwait(false);
+            await InvokeRefreshCollectionAsync(trigger, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -684,7 +757,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
 
                 try
                 {
-                    await RefreshOneAtATimeAsync(cancellationToken).ConfigureAwait(false);
+                    await RefreshOneAtATimeAsync(LiveCollectionsMetrics.TimerTrigger, cancellationToken).ConfigureAwait(false);
 
                     if (failureCount > 0)
                     {
@@ -779,13 +852,66 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         oldTimer.Dispose();
     }
 
-    private async ValueTask InvokeRefreshCollectionAsync(CancellationToken cancellationToken)
+    private async ValueTask InvokeRefreshCollectionAsync(string trigger, CancellationToken cancellationToken)
     {
-        var result = await RefreshCollectionAsync(State, CurrentCollection, cancellationToken).ConfigureAwait(false);
+        var measurement = Metrics is null ? null : new RefreshMeasurement(Metrics, trigger);
+
+        RefreshCollectionResult<TItem> result;
+        try
+        {
+            result = await RefreshCollectionAsync(State, CurrentCollection, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            FailRefreshMeasurement(measurement, exception);
+            throw;
+        }
+
         if (result.IsChanged)
         {
             NotifyChange(result.NewCollection);
         }
+
+        CompleteRefreshMeasurement(measurement, result);
+    }
+
+    /// <summary>
+    /// Ends the measurement of a refresh whose delegate threw: it records a failed refresh with the exception's
+    /// type, or records nothing when the data source has been disposed. It does nothing without a measurement.
+    /// </summary>
+    /// <param name="measurement">The measurement of the refresh, or <c>null</c> when the source records nothing.</param>
+    /// <param name="exception">The exception that the refresh delegate threw.</param>
+    private void FailRefreshMeasurement(RefreshMeasurement? measurement, Exception exception)
+    {
+        if (measurement is null) return;
+
+        if (IsDisposed)
+        {
+            measurement.Abandon();
+            return;
+        }
+
+        measurement.Fail(exception);
+    }
+
+    /// <summary>
+    /// Ends the measurement of a refresh that returned a result: it records a changed or unchanged refresh, or
+    /// records nothing when the data source has been disposed. It does nothing without a measurement.
+    /// </summary>
+    /// <param name="measurement">The measurement of the refresh, or <c>null</c> when the source records nothing.</param>
+    /// <param name="result">The result that the refresh delegate returned.</param>
+    private void CompleteRefreshMeasurement(RefreshMeasurement? measurement, RefreshCollectionResult<TItem> result)
+    {
+        if (measurement is null) return;
+
+        if (IsDisposed)
+        {
+            measurement.Abandon();
+            return;
+        }
+
+        var outcome = result.IsChanged ? LiveCollectionsMetrics.ChangedOutcome : LiveCollectionsMetrics.UnchangedOutcome;
+        measurement.Succeed(outcome);
     }
 
     private void NotifyChange(IReadOnlyCollection<TItem> newCollection)

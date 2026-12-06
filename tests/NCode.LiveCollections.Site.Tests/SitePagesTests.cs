@@ -9,6 +9,16 @@ public sealed partial class SitePagesTests
 {
     private const string SolutionFileName = "NCode.LiveCollections.slnx";
 
+    /// <summary>
+    /// The tag that opens the home page's "Find your situation" list, which links every guide.
+    /// </summary>
+    private const string SituationsStart = "<LandingSituations>";
+
+    /// <summary>
+    /// The tag that closes the home page's "Find your situation" list.
+    /// </summary>
+    private const string SituationsEnd = "</LandingSituations>";
+
     private static readonly string BeginMarker = "// begin-" + "snippet: ";
 
     [GeneratedRegex(@"snippet=([A-Za-z0-9][A-Za-z0-9_.-]*)")]
@@ -115,11 +125,13 @@ public sealed partial class SitePagesTests
     }
 
     [Fact]
-    public void HomePage_WhenWritten_LinksEveryGuide()
+    public void HomePage_WhenWritten_ListsEveryGuideUnderFindYourSituation()
     {
         var root = RepositoryRoot();
         var homePath = Path.Combine(root, "docs", "site", "index.mdx");
         var home = File.ReadAllText(homePath);
+        var start = home.IndexOf(SituationsStart, StringComparison.Ordinal);
+        var end = home.IndexOf(SituationsEnd, StringComparison.Ordinal);
         var guidesFolder = Path.Combine(root, "docs", "site", "guides");
         var guides = Directory
             .EnumerateFiles(guidesFolder, "*.mdx", SearchOption.TopDirectoryOnly)
@@ -128,15 +140,18 @@ public sealed partial class SitePagesTests
         var failures = new List<string>();
 
         Assert.NotEmpty(guides);
+        Assert.True(start >= 0 && end > start, $"docs/site/index.mdx has no {SituationsStart} block closed by {SituationsEnd}.");
+
+        var situations = home[start..end];
 
         foreach (var guide in guides)
         {
             var name = Path.GetFileNameWithoutExtension(guide);
             var relative = RelativePath(root, guide);
 
-            if (!home.Contains($"href=\"/guides/{name}/\"", StringComparison.Ordinal))
+            if (!situations.Contains($"](/guides/{name}/)", StringComparison.Ordinal))
             {
-                failures.Add($"docs/site/index.mdx has no link card for {relative}: add one with href=\"/guides/{name}/\".");
+                failures.Add($"docs/site/index.mdx lists no situation for {relative}: add a link to /guides/{name}/ inside {SituationsStart}.");
             }
         }
 

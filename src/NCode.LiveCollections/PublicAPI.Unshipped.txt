@@ -18,6 +18,11 @@ NCode.LiveCollections.CollectionDataSourceWatchExtensions
 NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!)
 NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).OnChange(System.Action<System.Collections.Generic.IEnumerable<T>!>! callback) -> System.IDisposable!
 NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).WatchAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<System.Collections.Generic.IEnumerable<T>!>!
+NCode.LiveCollections.CollectionDiff<T>
+NCode.LiveCollections.CollectionDiff<T>.Added.get -> System.Collections.Immutable.ImmutableArray<T>
+NCode.LiveCollections.CollectionDiff<T>.CollectionDiff(System.Collections.Immutable.ImmutableArray<T> added, System.Collections.Immutable.ImmutableArray<T> removed) -> void
+NCode.LiveCollections.CollectionDiff<T>.IsEmpty.get -> bool
+NCode.LiveCollections.CollectionDiff<T>.Removed.get -> System.Collections.Immutable.ImmutableArray<T>
 NCode.LiveCollections.CollectionProviderWatchExtensions
 NCode.LiveCollections.CollectionProviderWatchExtensions.extension<TItem, TCollection>(NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!)
 NCode.LiveCollections.CollectionProviderWatchExtensions.extension<TItem, TCollection>(NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!).OnChange(System.Action<TCollection>! callback) -> System.IDisposable!

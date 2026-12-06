@@ -1040,6 +1040,22 @@ public class CompositeCollectionDataSourceTests
         Assert.All(results, r => Assert.Same(firstToken, r));
     }
 
+    [Fact]
+    public async Task Collection_WhenTheSourceSignalsFromManyThreads_StillFollowsTheSource()
+    {
+        for (var round = 0; round < ConcurrentWriters.Rounds; round++)
+        {
+            using var source = new MutableCollectionDataSource<int>();
+            using var composite = new CompositeCollectionDataSource<int>([source]) { Owns = false };
+            _ = composite.Collection;
+
+            await ConcurrentWriters.AddFromManyThreadsAsync(source);
+            source.Add(-1);
+
+            Assert.Contains(-1, composite.Collection);
+        }
+    }
+
     #endregion
 
     #region Generic Type Tests

@@ -483,6 +483,22 @@ public class CollectionProviderTests
         Assert.False(token.HasChanged);
     }
 
+    [Fact]
+    public async Task Collection_WhenTheSourceSignalsFromManyThreads_StillFollowsTheSource()
+    {
+        for (var round = 0; round < ConcurrentWriters.Rounds; round++)
+        {
+            using var source = new MutableCollectionDataSource<int>();
+            using var provider = new CollectionProvider<int, List<int>>(items => items.ToList(), source, owns: false);
+            _ = provider.Collection;
+
+            await ConcurrentWriters.AddFromManyThreadsAsync(source);
+            source.Add(-1);
+
+            Assert.Contains(-1, provider.Collection);
+        }
+    }
+
     #endregion
 
     #region Dispose Tests

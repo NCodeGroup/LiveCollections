@@ -11,9 +11,8 @@
     without a line, a map that lists the removed line, a map that lists a line in two entries, a map with an entry in a
     group it doesn't list, a map with two entries of one id and a map with no groups and an entry with an empty group
     each fail and name the problem. A root with no src/ folder, a root with no map and PublicAPI files with no public
-    API line each fail with their message. Prints
-    "Test-AssertApiMap: PASSED" and exits 0 when every case holds, else names each failed case and exits 1. Deletes the
-    fixture either way.
+    API line each fail with their message. Prints "Test-AssertApiMap: PASSED" and exits 0 when every case holds, else
+    names each failed case and exits 1. Deletes the fixture either way.
 
 .EXAMPLE
     ./build/Test-AssertApiMap.ps1

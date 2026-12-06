@@ -1,15 +1,21 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Extensions.Time.Testing;
+using NCode.LiveCollections.DataSources;
 using NCode.LiveCollections.PeriodicPolling;
 
 namespace NCode.LiveCollections.Tests;
 
 public class DefaultRegistrationTests
 {
+    private const string RebuildDurationName = "ncode.livecollections.provider.rebuild.duration";
+    private const string RefreshDurationName = "ncode.livecollections.polling.refresh.duration";
+
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
 
     private static readonly ServiceProviderOptions ValidationOptions = new()
@@ -89,6 +95,52 @@ public class DefaultRegistrationTests
         var signaled = await refreshed.WaitAsync(Deadline);
 
         Assert.True(signaled);
+    }
+
+    [Fact]
+    public async Task AddLiveCollections_WhenAMeterFactoryIsRegistered_ProvidersRecordRebuilds()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = new MetricCollector<double>(meterFactory, LiveCollectionsTelemetry.MeterName, RebuildDurationName);
+        var services = new ServiceCollection();
+        services.AddSingleton<IMeterFactory>(meterFactory);
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider(ValidationOptions);
+        var factory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+        var dataSource = new StaticCollectionDataSource<int>([1, 2, 3]);
+        await using var provider = factory.Create<int, List<int>>(
+            items => items.ToList(),
+            dataSource,
+            owns: true);
+
+        _ = provider.Collection;
+
+        var snapshot = collector.GetMeasurementSnapshot();
+        Assert.Single(snapshot);
+    }
+
+    [Fact]
+    public async Task AddLiveCollections_WhenAMeterFactoryIsRegistered_PollingSourcesRecordRefreshes()
+    {
+        using var meterFactory = new TestMeterFactory();
+        using var collector = new MetricCollector<double>(meterFactory, LiveCollectionsTelemetry.MeterName, RefreshDurationName);
+        var services = new ServiceCollection();
+        services.AddSingleton<IMeterFactory>(meterFactory);
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider(ValidationOptions);
+        var factory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+        var unchanged = RefreshCollectionResultFactory.Unchanged<string>();
+        await using var dataSource = factory.CreatePeriodicPolling<string, object?>(
+            state: null,
+            initialCollection: [],
+            refreshInterval: TimeSpan.FromHours(1),
+            refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(unchanged)
+        );
+
+        await dataSource.RefreshAsync();
+
+        var snapshot = collector.GetMeasurementSnapshot();
+        Assert.Single(snapshot);
     }
 
     #endregion

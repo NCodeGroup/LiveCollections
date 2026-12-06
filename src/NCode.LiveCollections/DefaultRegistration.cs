@@ -57,6 +57,11 @@ public static class DefaultRegistration
         /// This method uses <see cref="ServiceCollectionDescriptorExtensions.TryAddSingleton{TService}(IServiceCollection)"/>
         /// so existing registrations will not be overwritten.
         /// </para>
+        /// <para>
+        /// When the container has an <see cref="System.Diagnostics.Metrics.IMeterFactory"/>, as
+        /// <c>Host.CreateApplicationBuilder</c> registers, both factories record metrics and traces to it. This method
+        /// registers none, so without one nothing is recorded.
+        /// </para>
         /// </remarks>
         /// <example>
         /// <code>

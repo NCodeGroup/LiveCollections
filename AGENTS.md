@@ -13,6 +13,7 @@ For an agent working for someone without write access to this repository. First 
 - @.github/instructions/project-template.instructions.md — the plan-then-execute workflow and base conventions, from the project template. Template updates replace it; never edit it. To change one of its rules, override it below or in a listed file.
 - `.github/instructions/csharp.instructions.md` — C# conventions, from the project template; read it before editing `.cs` files.
 - `.github/instructions/csharp-tests.instructions.md` — C# test conventions, from the project template; read it too before editing a test project's `.cs` files.
+- @.github/instructions/livecollections-csharp.instructions.md — this project's own C# conventions, which its code reviews ask for: the header of a new file, XML documentation, synchronization and what a test proves; read it with the template's C# files before editing `.cs` files. Where it differs from them, it wins.
 - `docs/decisions/` — this project's architecture decision records, and in `project-template/` the template's; read the ones a change touches before deciding otherwise.
 - Project instruction files: add one line for each, `@<path> — what it covers`.
 

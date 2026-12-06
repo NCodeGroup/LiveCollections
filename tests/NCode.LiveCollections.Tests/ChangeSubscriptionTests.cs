@@ -48,6 +48,90 @@ public class ChangeSubscriptionTests
         public void RunCallback() => Callback?.Invoke(State);
     }
 
+    /// <summary>
+    /// A token that reports no change while its callback is registered, runs that callback before
+    /// <see cref="RegisterChangeCallback"/> returns, and reports a change from then on.
+    /// </summary>
+    private sealed class RunsCallbackWhileRegisteringToken : IChangeToken
+    {
+        /// <summary>
+        /// Gets a value indicating whether the token has changed, which is <c>true</c> once its callback has run.
+        /// </summary>
+        public bool HasChanged { get; private set; }
+
+        /// <summary>
+        /// Gets a value indicating that the token calls back, so a subscription registers on it.
+        /// </summary>
+        public bool ActiveChangeCallbacks => true;
+
+        /// <summary>
+        /// Runs the callback at once, as a token does when it signals while its callback is being registered.
+        /// </summary>
+        /// <param name="callback">The callback to run.</param>
+        /// <param name="state">The state to pass to the callback.</param>
+        /// <returns>An empty registration.</returns>
+        public IDisposable RegisterChangeCallback(Action<object?> callback, object? state)
+        {
+            callback(state);
+            HasChanged = true;
+            return new CancellationTokenRegistration();
+        }
+    }
+
+    /// <summary>
+    /// A registration that counts how many times it is disposed.
+    /// </summary>
+    private sealed class RecordingRegistration : IDisposable
+    {
+        /// <summary>
+        /// Gets the number of times <see cref="Dispose"/> has run.
+        /// </summary>
+        public int DisposeCount { get; private set; }
+
+        /// <summary>
+        /// Records a disposal.
+        /// </summary>
+        public void Dispose() => DisposeCount++;
+    }
+
+    /// <summary>
+    /// A token that has not changed and disposes a subscription while a callback is being registered on it.
+    /// </summary>
+    private sealed class DisposesSubscriptionWhileRegisteringToken : IChangeToken
+    {
+        /// <summary>
+        /// Gets the registration that <see cref="RegisterChangeCallback"/> hands out.
+        /// </summary>
+        public RecordingRegistration Registration { get; } = new();
+
+        /// <summary>
+        /// Gets or sets the subscription to dispose while a callback is being registered.
+        /// </summary>
+        public ChangeSubscription? Subscription { get; set; }
+
+        /// <summary>
+        /// Gets a value indicating that the token has not changed.
+        /// </summary>
+        public bool HasChanged => false;
+
+        /// <summary>
+        /// Gets a value indicating that the token calls back, so a subscription registers on it.
+        /// </summary>
+        public bool ActiveChangeCallbacks => true;
+
+        /// <summary>
+        /// Disposes <see cref="Subscription"/>, then hands out <see cref="Registration"/>.
+        /// </summary>
+        /// <param name="callback">The callback to register, which this token never runs.</param>
+        /// <param name="state">The state to pass to the callback.</param>
+        /// <returns>The recording registration.</returns>
+        public IDisposable RegisterChangeCallback(Action<object?> callback, object? state)
+        {
+            Subscription?.Dispose();
+            return Registration;
+        }
+    }
+
     #endregion
 
     #region Start Tests
@@ -79,7 +163,7 @@ public class ChangeSubscriptionTests
     }
 
     [Fact]
-    public void Start_WhenTheTokenChangesWhileRegisteringAndRunsTheCallbackLater_CallsTheConsumerOnce()
+    public void Start_WhenTheTokenChangesWhileRegistering_TheRegisteringThreadClaimsTheSignal()
     {
         var calls = 0;
         var token = new ChangesWhileRegisteringToken();
@@ -90,6 +174,49 @@ public class ChangeSubscriptionTests
         token.RunCallback();
 
         Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public void Start_WhenTheCallbackRunsBeforeTheRegisteringThreadChecks_CallsTheConsumerOnce()
+    {
+        var calls = 0;
+        var producerCalls = 0;
+        var token = new RunsCallbackWhileRegisteringToken();
+        using var subscription = ChangeSubscription.Start(
+            () => ++producerCalls == 1 ? token : NullChangeToken.Singleton,
+            () => calls++
+        );
+
+        Assert.Equal(1, calls);
+        Assert.Equal(2, producerCalls);
+    }
+
+    [Fact]
+    public void Start_WhenTheProducerReturnsNull_NeverCallsTheConsumer()
+    {
+        var calls = 0;
+        using var subscription = ChangeSubscription.Start(() => null, () => calls++);
+
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public void Start_WhenTheProducerReturnsNullAfterASignal_StopsFollowing()
+    {
+        var calls = 0;
+        var producerCalls = 0;
+        using var tokenSource = new CancellationTokenSource();
+        var token = new CancellationChangeToken(tokenSource.Token);
+        using var subscription = ChangeSubscription.Start(
+            () => ++producerCalls == 1 ? token : null,
+            () => calls++
+        );
+
+        var exception = Record.Exception(tokenSource.Cancel);
+
+        Assert.Equal(1, calls);
+        Assert.Equal(2, producerCalls);
+        Assert.Null(exception);
     }
 
     [Fact]
@@ -253,7 +380,8 @@ public class ChangeSubscriptionTests
             }
         );
         var signal = Task.Run(() => source.Add(1));
-        Assert.True(entered.Wait(Deadline));
+        var didEnter = entered.Wait(Deadline);
+        Assert.True(didEnter);
 
         subscription.Dispose();
         release.Set();
@@ -280,7 +408,8 @@ public class ChangeSubscriptionTests
             }
         );
         var signal = Task.Run(() => source.Add(1));
-        Assert.True(entered.Wait(Deadline));
+        var didEnter = entered.Wait(Deadline);
+        Assert.True(didEnter);
 
         subscription.Dispose();
         release.Set();
@@ -289,6 +418,24 @@ public class ChangeSubscriptionTests
 
         Assert.True(released);
         Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public void Dispose_WhileATokenIsBeingRegisteredOn_ReleasesTheRegistration()
+    {
+        var producerCalls = 0;
+        using var tokenSource = new CancellationTokenSource();
+        var first = new CancellationChangeToken(tokenSource.Token);
+        var second = new DisposesSubscriptionWhileRegisteringToken();
+        using var subscription = ChangeSubscription.Start(
+            () => ++producerCalls == 1 ? first : second,
+            () => { }
+        );
+        second.Subscription = subscription;
+
+        tokenSource.Cancel();
+
+        Assert.Equal(1, second.Registration.DisposeCount);
     }
 
     [Fact]

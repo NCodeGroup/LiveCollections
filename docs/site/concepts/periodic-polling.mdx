@@ -1,6 +1,6 @@
 ---
 title: Periodic polling
-description: How a polling source schedules refreshes, refreshes on demand, reports changed or unchanged, handles failures and stops.
+description: How a polling source schedules refreshes, refreshes on demand, reports changed or unchanged, handles failures, backs off after failures and stops.
 sidebar:
   order: 3
 ---
@@ -9,7 +9,7 @@ Some data offers nothing to subscribe to, such as a REST API or a database. A po
 
 ## The timer
 
-The source makes a `PeriodicTimer` in its constructor, on the `TimeProvider` it is given, `TimeProvider.System` by default, and it ticks every `refreshInterval`. The first refresh follows the first tick.
+The source makes a `PeriodicTimer` in its constructor, on the `TimeProvider` it is given, `TimeProvider.System` by default, and it ticks every `refreshInterval` unless a failed refresh [backs it off](#back-off-after-a-failure). The first refresh follows the first tick.
 
 `DefaultCollectionDataSourceFactory` passes the `TimeProvider` it was constructed with, and `AddLiveCollections()` registers `TimeProvider.System` unless the container has a `TimeProvider` already, so a `FakeTimeProvider` registered first drives every polling source, as [poll a remote source](/guides/poll-a-remote-source/#test-code-that-polls) shows.
 
@@ -36,7 +36,7 @@ Only your code knows what equality means, such as an ETag or a version column, s
 
 Each exception a timer refresh throws goes to `HandleExceptionCallback`, as an `ExceptionDispatchInfo`, with the same token.
 
-- A handler that returns keeps the collection, and polling goes on.
+- A handler that returns keeps the collection, and polling goes on, at the next tick, or after a backoff wait.
 - A handler that throws ends polling. The exception is swallowed.
 - With no handler, the default rethrows, so the first failure ends polling.
 - An `OperationCanceledException` for the disposal token ends polling.
@@ -49,6 +49,21 @@ the handler and never ends polling: the source drops it, every other consumer is
 refreshes as usual. A consumer that wants to see its own failures catches them in its callback.
 
 Once polling ends, consumers see no signal and no exception, and the collection stays as last stored. A caller that wants retries passes a handler that logs and returns.
+
+## Back off after a failure
+
+Set `MaxBackoffDelay` on a `PeriodicPollingCollectionDataSourceOptions` and pass it to `CreatePeriodicPolling` or to the `PeriodicPollingCollectionDataSource` constructor, and a source whose handler returns stops calling a failing remote at its full rate.
+
+```cs snippet=PollWithBackoff
+```
+
+- `MaxBackoffDelay` is `null` by default, which keeps the fixed period: the timer ticks every `refreshInterval`, whatever fails.
+- The value must be at least twice `refreshInterval` and at most 4,294,967,294 milliseconds, or the constructor or factory method throws `ArgumentOutOfRangeException`, before any timer exists.
+- After the n-th failed timer refresh in a row, the next refresh waits a random time from half to all of the smaller of `MaxBackoffDelay` and `refreshInterval` doubled n times. The first wait is one to two intervals, and no wait is shorter than the interval. The randomness keeps sources that failed together from calling the remote together.
+- After a refresh succeeds, the ticks restart one interval later, and no tick that fell during the wait counts.
+- Only a handler that returns backs off. A handler that throws ends polling, as before.
+- `RefreshAsync` runs at once, even during a wait. It neither counts as a failure nor resets the backoff.
+- Disposing ends a wait, and `Dispose` doesn't wait for it.
 
 ## Stopping
 

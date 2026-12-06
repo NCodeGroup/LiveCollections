@@ -16,14 +16,14 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `CreateComposite`: combines several data sources into one, which it owns unless `owns` is `false`, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.
   - `CreateMutable`: creates a source your code pushes items into, empty or with a copy of the items given.
   - `CreateObservable`: wraps an observable collection, with an optional `disposeItems` that disposes its items with it.
-  - `CreatePeriodicPolling`: polls a remote source on an interval, and returns a source that also refreshes on demand. See [poll a remote source](/guides/poll-a-remote-source/).
+  - `CreatePeriodicPolling`: polls a remote source on an interval, and returns a source that also refreshes on demand, with an overload that takes `handleExceptionAsync` and one that also takes a `PeriodicPollingCollectionDataSourceOptions`. See [poll a remote source](/guides/poll-a-remote-source/).
   - `CreateStatic`: wraps a fixed collection, with an optional `disposeItems` that disposes its items with it.
 - `DefaultCollectionDataSourceFactory`: the default implementation of the data source factory, sealed.
   - `CreateChangeToken`: loads items from a function and reloads them each time a change token signals, with an optional `handleException` for a failed reload.
   - `CreateComposite`: combines several data sources into one, which it owns unless `owns` is `false`, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.
   - `CreateMutable`: creates a source your code pushes items into, empty or with a copy of the items given.
   - `CreateObservable`: wraps an observable collection, with an optional `disposeItems` that disposes its items with it.
-  - `CreatePeriodicPolling`: polls a remote source on an interval, and returns a source that also refreshes on demand.
+  - `CreatePeriodicPolling`: polls a remote source on an interval, and returns a source that also refreshes on demand, with an overload that takes `handleExceptionAsync` and one that also takes a `PeriodicPollingCollectionDataSourceOptions`.
   - `CreateStatic`: wraps a fixed collection, with an optional `disposeItems` that disposes its items with it.
   - `DefaultCollectionDataSourceFactory`: the constructors, without a clock for `TimeProvider.System`, or with the `TimeProvider` its polling sources tick on.
 - `ICollectionProviderFactory`: creates providers. See [how a provider rebuilds](/concepts/how-a-provider-rebuilds/).
@@ -38,6 +38,9 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `AdditionalChangeTokenProducers`: more change token producers that make the composite rebuild, which it never disposes.
   - `CombineFunc`: the function that combines the sources' items, concatenation in source order when it is `null`.
   - `CompositeCollectionDataSourceOptions`: the parameterless constructor.
+- `PeriodicPollingCollectionDataSourceOptions`: the optional settings of a polling source that `CreatePeriodicPolling` or a `PeriodicPollingCollectionDataSource` constructor makes. See [periodic polling](/concepts/periodic-polling/#back-off-after-a-failure).
+  - `MaxBackoffDelay`: the longest wait after failed timer refreshes in a row, which turns backoff on; `null`, the default, keeps the fixed period.
+  - `PeriodicPollingCollectionDataSourceOptions`: the parameterless constructor.
 
 ## Providers
 
@@ -112,7 +115,7 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `Dispose`: cancels polling without waiting for a running refresh.
   - `DisposeAsync`: stops polling and waits for the polling loop to end.
   - `GetChangeToken`: returns a token that signals the next change.
-  - `PeriodicPollingCollectionDataSource`: the constructor, whose optional `timeProvider` is the clock its timer ticks on.
+  - `PeriodicPollingCollectionDataSource`: the constructors, which take the four required parameters, then `handleExceptionAsync`, then `timeProvider`, the clock its timer ticks on, then a `PeriodicPollingCollectionDataSourceOptions`.
   - `RefreshAsync`: refreshes now, after a refresh already running, and throws a failure to its caller.
 
 ## Derived data sources

@@ -18,11 +18,11 @@ const outcomes = new Map(dataSources.outcomes.map((o) => [o.id, o]));
 const number = new Map(questions.map((q, i) => [q.id, i + 1]));
 for (const q of questions) {
   for (const a of q.answers) {
+    if (!a.next === !a.outcome) throw new Error(`[which data source] an answer of "${q.id}" needs exactly one of next and outcome`);
     if (a.next && !number.has(a.next)) throw new Error(`[which data source] "${q.id}" leads to no question "${a.next}"`);
     if (a.outcome && !outcomes.has(a.outcome)) throw new Error(`[which data source] "${q.id}" leads to no outcome "${a.outcome}"`);
   }
 }
-const plain = (text: string) => text.replace(/`/g, '');
 ---
 
 <form class="picker not-content" data-picker aria-labelledby="which-data-source-picker-title" onsubmit="return false">

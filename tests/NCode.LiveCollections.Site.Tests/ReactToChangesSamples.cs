@@ -148,6 +148,78 @@ public sealed class ReactToChangesSamples
     }
 
     [Fact]
+    public async Task WatchDiffs_WhenTheLoopAddsAndRemovesItems_YieldsEachChange()
+    {
+        var services = new ServiceCollection();
+        services.AddLiveCollections();
+        await using var serviceProvider = services.BuildServiceProvider();
+        var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
+        var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
+
+        var observable = new ObservableCollection<string>(["alpha"]);
+        using var dataSource = dataSourceFactory.CreateObservable(observable);
+        await using var provider = providerFactory.Create(
+            items => items.ToList(),
+            dataSource,
+            owns: false
+        );
+
+        // begin-snippet: WatchDiffs
+        var limit = TimeSpan.FromSeconds(30);
+        using var timeout = new CancellationTokenSource(limit);
+
+        var changes = new List<string>();
+
+        await foreach (var diff in provider.WatchDiffsAsync(timeout.Token))
+        {
+            foreach (var item in diff.Added)
+            {
+                changes.Add($"+{item}");
+            }
+
+            foreach (var item in diff.Removed)
+            {
+                changes.Add($"-{item}");
+            }
+
+            if (changes.Count == 3)
+            {
+                break;
+            }
+
+            if (changes.Count == 1)
+            {
+                observable.Add("beta");
+            }
+            else
+            {
+                observable.RemoveAt(0);
+            }
+        }
+        // end-snippet
+
+        Assert.Equal(["+alpha", "+beta", "-alpha"], changes);
+    }
+
+    [Fact]
+    public void ComputeDiff_WithACaseInsensitiveComparer_ReturnsTheAddedAndRemovedItems()
+    {
+        // begin-snippet: ComputeDiff
+        string[] before = ["alpha", "beta", "beta"];
+        string[] after = ["Beta", "gamma"];
+        var comparer = StringComparer.OrdinalIgnoreCase;
+
+        var diff = CollectionDiff.Compute(before, after, comparer);
+        // end-snippet
+
+        string[] expectedAdded = ["gamma"];
+        string[] expectedRemoved = ["alpha", "beta"];
+
+        Assert.Equal<string>(expectedAdded, diff.Added);
+        Assert.Equal<string>(expectedRemoved, diff.Removed);
+    }
+
+    [Fact]
     public async Task ExtraChangeTokenProducer_WhenTheSettingsChange_RebuildsTheCollection()
     {
         var services = new ServiceCollection();

@@ -150,9 +150,17 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 - `CollectionDataSourceWatchExtensions`: the extension members on `ICollectionDataSource<T>` that react to each change of a data source. See [react to changes](/guides/react-to-changes/#subscribe-with-onchange).
   - `OnChange`: calls the callback with the new collection on each change until the subscription is disposed, and keeps calling it after it throws.
   - `WatchAsync`: yields the current collection, then the latest one after each change, for `await foreach`.
+  - `WatchDiffsAsync`: yields the current items as added, then the items each change added and removed, under the default or a given equality comparer, for `await foreach`.
 - `CollectionProviderWatchExtensions`: the extension members on `ICollectionProvider<TItem, TCollection>` that hand over the provider's own collection type, and win over the data source members on a provider. See [react to changes](/guides/react-to-changes/#watch-with-await-foreach).
   - `OnChange`: calls the callback with the rebuilt collection on each rebuild until the subscription is disposed.
   - `WatchAsync`: yields the current collection, then the latest one after each rebuild, for `await foreach`.
+- `CollectionDiff`: computes which items one collection adds to and removes from another, counting duplicates and ignoring order. See [react to changes](/guides/react-to-changes/#see-what-each-change-added-and-removed).
+  - `Compute`: returns the diff between two collections, under the default or a given equality comparer.
+- `CollectionDiff<T>`: the items a change added and removed, sealed.
+  - `Added`: the items added, in the order of the later collection.
+  - `CollectionDiff`: the constructor, which treats a default array as empty.
+  - `IsEmpty`: whether nothing was added or removed.
+  - `Removed`: the items removed, in the order of the earlier collection.
 
 ## Change tokens
 

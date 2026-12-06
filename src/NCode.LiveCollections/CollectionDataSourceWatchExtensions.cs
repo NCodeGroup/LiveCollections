@@ -12,7 +12,8 @@ namespace NCode.LiveCollections;
 /// <para>
 /// <c>OnChange</c> calls a callback with the data source's collection each time the data source signals a change, until
 /// the result is disposed. <c>WatchAsync</c> yields the current collection and then the latest one after each change,
-/// for <c>await foreach</c>.
+/// for <c>await foreach</c>. <c>WatchDiffsAsync</c> yields the current items as added and then the items that each
+/// change added and removed, for <c>await foreach</c>.
 /// </para>
 /// <para>
 /// Every collection provider is a data source, and a provider has its own members that hand over the provider's
@@ -86,6 +87,83 @@ public static class CollectionDataSourceWatchExtensions
             ArgumentNullException.ThrowIfNull(source);
 
             return ChangeWatch.WatchAsync(source, () => source.Collection, cancellationToken);
+        }
+
+        /// <summary>
+        /// Yields this data source's current items as added, then the items each change added and removed, for
+        /// <c>await foreach</c>. Items are compared with <c>EqualityComparer&lt;T&gt;.Default</c>.
+        /// </summary>
+        /// <param name="cancellationToken">The token that cancels the enumeration.</param>
+        /// <returns>
+        /// A sequence of diffs: the first holds every current item in <c>Added</c>, and each later one holds the items
+        /// that a change added and removed.
+        /// </returns>
+        /// <remarks>
+        /// <para>
+        /// The first diff holds every current item in <c>Added</c> and is yielded even when there are none. Each later
+        /// diff compares two consecutive collections that <c>WatchAsync</c> yields, so changes that arrive while the
+        /// consumer handles a diff become one diff and nothing is queued. A change that adds and removes nothing, such
+        /// as a reorder, yields no diff.
+        /// </para>
+        /// <para>
+        /// Duplicates count and order doesn't, as <c>CollectionDiff.Compute</c> says. The default equality comparer of
+        /// <typeparamref name="T"/> decides whether two items are equal; use the overload with a comparer to choose
+        /// another.
+        /// </para>
+        /// <para>
+        /// The enumeration resumes on the thread pool, never inside the code that signalled. Cancelling
+        /// <paramref name="cancellationToken"/>, or a token passed through <c>WithCancellation</c>, throws
+        /// <see cref="OperationCanceledException"/> from the enumeration. A data source that is disposed while the
+        /// enumeration waits ends it with <see cref="ObjectDisposedException"/>.
+        /// </para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="source"/> is <c>null</c>.</exception>
+        public IAsyncEnumerable<CollectionDiff<T>> WatchDiffsAsync(CancellationToken cancellationToken)
+        {
+            var comparer = EqualityComparer<T>.Default;
+            return source.WatchDiffsAsync(comparer, cancellationToken);
+        }
+
+        /// <summary>
+        /// Yields this data source's current items as added, then the items each change added and removed, for
+        /// <c>await foreach</c>. A comparer decides whether two items are equal.
+        /// </summary>
+        /// <param name="comparer">The comparer that decides whether two items are equal.</param>
+        /// <param name="cancellationToken">The token that cancels the enumeration.</param>
+        /// <returns>
+        /// A sequence of diffs: the first holds every current item in <c>Added</c>, and each later one holds the items
+        /// that a change added and removed.
+        /// </returns>
+        /// <remarks>
+        /// <para>
+        /// The first diff holds every current item in <c>Added</c> and is yielded even when there are none. Each later
+        /// diff compares two consecutive collections that <c>WatchAsync</c> yields, so changes that arrive while the
+        /// consumer handles a diff become one diff and nothing is queued. A change that adds and removes nothing, such
+        /// as a reorder, or one that <paramref name="comparer"/> calls equal, yields no diff.
+        /// </para>
+        /// <para>
+        /// Duplicates count and order doesn't, as <c>CollectionDiff.Compute</c> says. A <c>null</c> item counts like
+        /// any other and is never passed to <paramref name="comparer"/>.
+        /// </para>
+        /// <para>
+        /// The enumeration resumes on the thread pool, never inside the code that signalled. Cancelling
+        /// <paramref name="cancellationToken"/>, or a token passed through <c>WithCancellation</c>, throws
+        /// <see cref="OperationCanceledException"/> from the enumeration. A data source that is disposed while the
+        /// enumeration waits ends it with <see cref="ObjectDisposedException"/>.
+        /// </para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="source"/> or <paramref name="comparer"/> is <c>null</c>.
+        /// </exception>
+        public IAsyncEnumerable<CollectionDiff<T>> WatchDiffsAsync(
+            IEqualityComparer<T> comparer,
+            CancellationToken cancellationToken
+        )
+        {
+            ArgumentNullException.ThrowIfNull(source);
+            ArgumentNullException.ThrowIfNull(comparer);
+
+            return ChangeWatch.WatchDiffsAsync(source, comparer, cancellationToken);
         }
     }
 }

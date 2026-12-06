@@ -20,8 +20,13 @@ namespace NCode.LiveCollections;
 /// a change made while the consumer handles a collection is never missed and a burst of changes during that time
 /// yields the latest collection once.
 /// </para>
+/// <para>
+/// A diff watch consumes a watch of the collections of a data source and yields the items that each collection adds to
+/// and removes from the one before it, so it follows the same rules for tokens, bursts, threads, cancellation and
+/// disposal.
+/// </para>
 /// </remarks>
-// ADR-1032, ADR-1038, ADR-1039
+// ADR-1032, ADR-1033, ADR-1038, ADR-1039
 internal static class ChangeWatch
 {
     /// <summary>
@@ -95,6 +100,43 @@ internal static class ChangeWatch
             yield return collection;
 
             await WaitAsync(token, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Yields the items that the current collection of a data source adds, and then the items that each change adds and
+    /// removes.
+    /// </summary>
+    /// <typeparam name="T">The type of items in the data source.</typeparam>
+    /// <param name="source">The data source whose collections are diffed.</param>
+    /// <param name="comparer">The comparer that decides whether two items are equal.</param>
+    /// <param name="cancellationToken">The token that cancels the watch.</param>
+    /// <returns>
+    /// A sequence that yields the current items as added first, even when there are none, and then one diff for each
+    /// change that adds or removes an item, and that throws <see cref="OperationCanceledException"/> when
+    /// <paramref name="cancellationToken"/> is cancelled.
+    /// </returns>
+    // ADR-1033
+    public static async IAsyncEnumerable<CollectionDiff<T>> WatchDiffsAsync<T>(
+        ICollectionDataSource<T> source,
+        IEqualityComparer<T> comparer,
+        [EnumeratorCancellation] CancellationToken cancellationToken
+    )
+    {
+        IEnumerable<T> previous = [];
+        var isFirst = true;
+
+        var collections = WatchAsync(source, () => source.Collection, cancellationToken);
+        await foreach (var current in collections.ConfigureAwait(false))
+        {
+            var diff = CollectionDiff.Compute(previous, current, comparer);
+            previous = current;
+
+            if (isFirst || !diff.IsEmpty)
+            {
+                isFirst = false;
+                yield return diff;
+            }
         }
     }
 }

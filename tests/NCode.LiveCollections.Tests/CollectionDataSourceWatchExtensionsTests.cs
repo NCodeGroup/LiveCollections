@@ -284,4 +284,303 @@ public class CollectionDataSourceWatchExtensionsTests
     }
 
     #endregion
+
+    #region WatchDiffsAsync Tests
+
+    [Fact]
+    public async Task WatchDiffsAsync_WhenEnumerated_YieldsTheCurrentItemsAsAddedOnly()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var timeout = new CancellationTokenSource(Deadline);
+        await using var enumerator = source.WatchDiffsAsync(timeout.Token).GetAsyncEnumerator();
+
+        var move = enumerator.MoveNextAsync().AsTask();
+
+        var hasMove = await move.WaitAsync(Deadline);
+        Assert.True(hasMove);
+        var diff = enumerator.Current;
+        int[] expectedAdded = [1, 2];
+        Assert.Equal<int>(expectedAdded, diff.Added);
+        Assert.Empty(diff.Removed);
+    }
+
+    [Fact]
+    public async Task WatchDiffsAsync_WhenTheSourceIsEmpty_YieldsAnEmptyDiffFirst()
+    {
+        using var source = new MutableCollectionDataSource<int>();
+        using var timeout = new CancellationTokenSource(Deadline);
+        await using var enumerator = source.WatchDiffsAsync(timeout.Token).GetAsyncEnumerator();
+
+        var move = enumerator.MoveNextAsync().AsTask();
+
+        var hasMove = await move.WaitAsync(Deadline);
+        Assert.True(hasMove);
+        Assert.True(enumerator.Current.IsEmpty);
+    }
+
+    [Fact]
+    public async Task WatchDiffsAsync_WhenTheSourceAddsAnItem_YieldsItAsAdded()
+    {
+        using var source = new MutableCollectionDataSource<int>([1]);
+        using var timeout = new CancellationTokenSource(Deadline);
+        await using var enumerator = source.WatchDiffsAsync(timeout.Token).GetAsyncEnumerator();
+        var first = enumerator.MoveNextAsync().AsTask();
+        var hasFirst = await first.WaitAsync(Deadline);
+        Assert.True(hasFirst);
+        var next = enumerator.MoveNextAsync().AsTask();
+        Assert.False(next.IsCompleted);
+
+        source.Add(2);
+
+        var hasNext = await next.WaitAsync(Deadline);
+        Assert.True(hasNext);
+        var diff = enumerator.Current;
+        int[] expectedAdded = [2];
+        Assert.Equal<int>(expectedAdded, diff.Added);
+        Assert.Empty(diff.Removed);
+    }
+
+    [Fact]
+    public async Task WatchDiffsAsync_WhenTheSourceRemovesAnItem_YieldsItAsRemoved()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var timeout = new CancellationTokenSource(Deadline);
+        await using var enumerator = source.WatchDiffsAsync(timeout.Token).GetAsyncEnumerator();
+        var first = enumerator.MoveNextAsync().AsTask();
+        var hasFirst = await first.WaitAsync(Deadline);
+        Assert.True(hasFirst);
+        var next = enumerator.MoveNextAsync().AsTask();
+        Assert.False(next.IsCompleted);
+
+        source.Remove(1);
+
+        var hasNext = await next.WaitAsync(Deadline);
+        Assert.True(hasNext);
+        var diff = enumerator.Current;
+        int[] expectedRemoved = [1];
+        Assert.Equal<int>(expectedRemoved, diff.Removed);
+        Assert.Empty(diff.Added);
+    }
+
+    [Fact]
+    public async Task WatchDiffsAsync_WhenSignalsArriveDuringTheLoopBody_YieldsOneDiffAcrossThem()
+    {
+        using var source = new MutableCollectionDataSource<int>([1]);
+        using var timeout = new CancellationTokenSource(Deadline);
+        await using var enumerator = source.WatchDiffsAsync(timeout.Token).GetAsyncEnumerator();
+        var first = enumerator.MoveNextAsync().AsTask();
+        var hasFirst = await first.WaitAsync(Deadline);
+        Assert.True(hasFirst);
+        source.Add(2);
+        source.Add(3);
+        source.Remove(1);
+
+        var second = enumerator.MoveNextAsync().AsTask();
+
+        var hasSecond = await second.WaitAsync(Deadline);
+        Assert.True(hasSecond);
+        var diff = enumerator.Current;
+        int[] expectedAdded = [2, 3];
+        int[] expectedRemoved = [1];
+        Assert.Equal<int>(expectedAdded, diff.Added);
+        Assert.Equal<int>(expectedRemoved, diff.Removed);
+        var third = enumerator.MoveNextAsync().AsTask();
+        Assert.False(third.IsCompleted);
+
+        // completes the pending move, because a compiler-generated enumerator throws when it is disposed during one
+        source.Add(4);
+        await third.WaitAsync(Deadline);
+    }
+
+    [Fact]
+    public async Task WatchDiffsAsync_WhenTheSourceIsReordered_YieldsNothingUntilTheNextChange()
+    {
+        using var source = new MutableCollectionDataSource<int>([1, 2]);
+        using var timeout = new CancellationTokenSource(Deadline);
+        await using var enumerator = source.WatchDiffsAsync(timeout.Token).GetAsyncEnumerator();
+        var first = enumerator.MoveNextAsync().AsTask();
+        var hasFirst = await first.WaitAsync(Deadline);
+        Assert.True(hasFirst);
+        source.Replace([2, 1]);
+
+        var next = enumerator.MoveNextAsync().AsTask();
+
+        Assert.False(next.IsCompleted);
+        source.Add(3);
+        var hasNext = await next.WaitAsync(Deadline);
+        Assert.True(hasNext);
+        var diff = enumerator.Current;
+        int[] expectedAdded = [3];
+        Assert.Equal<int>(expectedAdded, diff.Added);
+        Assert.Empty(diff.Removed);
+    }
+
+    [Fact]
+    public async Task WatchDiffsAsync_WithAComparer_SkipsChangesTheComparerCallsEqual()
+    {
+        using var source = new MutableCollectionDataSource<string>(["a"]);
+        using var timeout = new CancellationTokenSource(Deadline);
+        IEqualityComparer<string> comparer = StringComparer.OrdinalIgnoreCase;
+        await using var enumerator = source.WatchDiffsAsync(comparer, timeout.Token).GetAsyncEnumerator();
+        var first = enumerator.MoveNextAsync().AsTask();
+        var hasFirst = await first.WaitAsync(Deadline);
+        Assert.True(hasFirst);
+        source.Replace(["A"]);
+
+        var next = enumerator.MoveNextAsync().AsTask();
+
+        Assert.False(next.IsCompleted);
+        source.Add("b");
+        var hasNext = await next.WaitAsync(Deadline);
+        Assert.True(hasNext);
+        var diff = enumerator.Current;
+        string[] expectedAdded = ["b"];
+        Assert.Equal<string>(expectedAdded, diff.Added);
+        Assert.Empty(diff.Removed);
+    }
+
+    [Fact]
+    public async Task WatchDiffsAsync_WhenTheReceiverIsAProvider_YieldsTheProvidersItems()
+    {
+        using var source = new MutableCollectionDataSource<int>([1]);
+        using var provider = new CollectionProvider<int, List<int>>(items => [.. items], source, owns: false);
+        using var timeout = new CancellationTokenSource(Deadline);
+        await using var enumerator = provider.WatchDiffsAsync(timeout.Token).GetAsyncEnumerator();
+
+        var move = enumerator.MoveNextAsync().AsTask();
+
+        var hasMove = await move.WaitAsync(Deadline);
+        Assert.True(hasMove);
+        var diff = enumerator.Current;
+        int[] expectedAdded = [1];
+        Assert.Equal<int>(expectedAdded, diff.Added);
+        Assert.Empty(diff.Removed);
+    }
+
+    [Fact]
+    public async Task WatchDiffsAsync_WhenTheTokenIsAlreadyCancelled_ThrowsBeforeTheFirstDiff()
+    {
+        using var source = new MutableCollectionDataSource<int>([1]);
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        await using var enumerator = source.WatchDiffsAsync(cancellation.Token).GetAsyncEnumerator();
+
+        var move = enumerator.MoveNextAsync().AsTask();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => move.WaitAsync(Deadline));
+    }
+
+    [Fact]
+    public async Task WatchDiffsAsync_WithAComparerWhenTheTokenIsAlreadyCancelled_ThrowsBeforeTheFirstDiff()
+    {
+        using var source = new MutableCollectionDataSource<int>([1]);
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        IEqualityComparer<int> comparer = EqualityComparer<int>.Default;
+        await using var enumerator = source.WatchDiffsAsync(comparer, cancellation.Token).GetAsyncEnumerator();
+
+        var move = enumerator.MoveNextAsync().AsTask();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => move.WaitAsync(Deadline));
+    }
+
+    [Fact]
+    public async Task WatchDiffsAsync_WhenCancelled_ThrowsOperationCanceledException()
+    {
+        using var source = new MutableCollectionDataSource<int>();
+        using var cancellation = new CancellationTokenSource();
+        await using var enumerator = source.WatchDiffsAsync(cancellation.Token).GetAsyncEnumerator();
+        var first = enumerator.MoveNextAsync().AsTask();
+        var hasFirst = await first.WaitAsync(Deadline);
+        Assert.True(hasFirst);
+        var next = enumerator.MoveNextAsync().AsTask();
+        Assert.False(next.IsCompleted);
+
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => next.WaitAsync(Deadline));
+    }
+
+    [Fact]
+    public async Task WatchDiffsAsync_WhenCancelledThroughWithCancellation_ThrowsOperationCanceledException()
+    {
+        using var source = new MutableCollectionDataSource<int>();
+        using var cancellation = new CancellationTokenSource();
+        var token = cancellation.Token;
+
+        async Task EnumerateAsync(CancellationToken cancellationToken)
+        {
+            var diffs = source.WatchDiffsAsync(CancellationToken.None);
+            var cancellable = diffs.WithCancellation(cancellationToken);
+            await foreach (var diff in cancellable)
+            {
+                Assert.True(diff.IsEmpty);
+                await cancellation.CancelAsync();
+            }
+        }
+
+        var enumeration = EnumerateAsync(token);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => enumeration.WaitAsync(Deadline));
+    }
+
+    [Fact]
+    public async Task WatchDiffsAsync_WhenTheSourceIsDisposedWhileWaiting_ThrowsObjectDisposedException()
+    {
+        var source = new MutableCollectionDataSource<int>();
+        using var timeout = new CancellationTokenSource(Deadline);
+        await using var enumerator = source.WatchDiffsAsync(timeout.Token).GetAsyncEnumerator();
+        var first = enumerator.MoveNextAsync().AsTask();
+        var hasFirst = await first.WaitAsync(Deadline);
+        Assert.True(hasFirst);
+        var next = enumerator.MoveNextAsync().AsTask();
+        Assert.False(next.IsCompleted);
+
+        source.Dispose();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => next.WaitAsync(Deadline));
+    }
+
+    [Fact]
+    public void WatchDiffsAsync_WhenSourceIsNull_ThrowsArgumentNullException()
+    {
+        ICollectionDataSource<int> source = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+        {
+            _ = source.WatchDiffsAsync(CancellationToken.None);
+        });
+
+        Assert.Equal("source", exception.ParamName);
+    }
+
+    [Fact]
+    public void WatchDiffsAsync_WithAComparerWhenSourceIsNull_ThrowsArgumentNullException()
+    {
+        ICollectionDataSource<int> source = null!;
+        IEqualityComparer<int> comparer = EqualityComparer<int>.Default;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+        {
+            _ = source.WatchDiffsAsync(comparer, CancellationToken.None);
+        });
+
+        Assert.Equal("source", exception.ParamName);
+    }
+
+    [Fact]
+    public void WatchDiffsAsync_WhenComparerIsNull_ThrowsArgumentNullException()
+    {
+        using var source = new MutableCollectionDataSource<int>();
+        IEqualityComparer<int> comparer = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+        {
+            _ = source.WatchDiffsAsync(comparer, CancellationToken.None);
+        });
+
+        Assert.Equal("comparer", exception.ParamName);
+    }
+
+    #endregion
 }

@@ -331,7 +331,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// </para>
     /// </remarks>
     /// <exception cref="OperationCanceledException">
-    /// The call was waiting for a refresh that was running when the data source was disposed.
+    /// <paramref name="cancellationToken"/> was cancelled, or the data source was disposed, before the refresh
+    /// delegate started, such as while the call was waiting for a refresh that was running; the call doesn't refresh.
     /// </exception>
     public async ValueTask RefreshAsync(CancellationToken cancellationToken = default)
     {
@@ -345,7 +346,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// Waits for the refresh gate, runs one refresh while holding it and then releases it.
     /// </summary>
     /// <param name="cancellationToken">
-    /// Cancels the wait for the gate, and is the token the refresh delegate gets.
+    /// Cancels the wait for the gate, keeps the refresh delegate from starting when it is cancelled by the time the
+    /// gate is taken, and is the token the refresh delegate gets.
     /// </param>
     /// <returns>
     /// A <see cref="ValueTask"/> that completes once the refresh has finished and the gate is released.
@@ -355,6 +357,9 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         await RefreshGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            // the gate can be handed to a wait whose token was cancelled while it waited, so a cancelled call or a
+            // disposed data source never starts the refresh delegate
+            cancellationToken.ThrowIfCancellationRequested();
             await InvokeRefreshCollectionAsync(cancellationToken).ConfigureAwait(false);
         }
         finally

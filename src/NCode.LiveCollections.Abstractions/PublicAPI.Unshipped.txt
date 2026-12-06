@@ -13,3 +13,7 @@ NCode.LiveCollections.IMutableCollectionDataSource<T>.Replace(System.Collections
 NCode.LiveCollections.IMutableCollectionDataSource<T>.Update(System.Func<System.Collections.Generic.IReadOnlyList<T>!, System.Collections.Generic.IEnumerable<T>!>! update) -> void
 NCode.LiveCollections.IRefreshableCollectionDataSource<T>
 NCode.LiveCollections.IRefreshableCollectionDataSource<T>.RefreshAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions
+NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.MaxBackoffDelay.get -> System.TimeSpan?
+NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.MaxBackoffDelay.init -> void
+NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.PeriodicPollingCollectionDataSourceOptions() -> void

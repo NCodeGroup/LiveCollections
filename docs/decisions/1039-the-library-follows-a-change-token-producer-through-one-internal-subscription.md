@@ -16,9 +16,9 @@ rarer loss comes from a token source disposed right after it is cancelled, as th
 registration that sees the source not cancelled and then disposed gets an empty registration, and its callback never
 runs.
 
-Over a `MutableCollectionDataSource<T>` written by 8 threads at once, a `ChangeToken.OnChange` subscription stopped
-following in about 30 of 50 rounds, and a provider's, a derived source's and a debounced source's, which subscribe
-through it, in 16 to 46 of 50. The provider and the composite
+Over a source written by several threads at once, a `ChangeToken.OnChange` subscription can stop following, and so can
+a provider's, a derived source's and a debounced source's, which subscribe through it; the measurements are in
+[#168](https://github.com/NCodeGroup/LiveCollections/issues/168). The provider and the composite
 ([ADR-1007](1007-a-provider-rebuilds-its-collection-when-any-change-token-it-aggregates-signals.md)), the change-token
 data source
 ([ADR-1029](1029-a-change-token-data-source-loads-on-first-read-and-a-failed-reload-keeps-its-last-snapshot.md)), the

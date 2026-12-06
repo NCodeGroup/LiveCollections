@@ -151,7 +151,10 @@ internal class ChangeSubscription : IDisposable
             // a token that has already changed is not registered on: its signal is handled here at once
             if (!current.HasChanged && !TryRegister(current)) return;
 
-            current = Advance();
+            // the next token is read before the consumer runs, so a signal during the consumer is not missed
+            if (IsDisposed || !TryGetNextToken(out current)) return;
+
+            InvokeConsumer();
         }
     }
 
@@ -182,7 +185,10 @@ internal class ChangeSubscription : IDisposable
                 // the registering thread may have claimed this signal already
                 if (Interlocked.Exchange(ref claimed, 1) != 0) return;
 
-                var next = Advance();
+                // the next token is read before the consumer runs, so a signal during the consumer is not missed
+                if (IsDisposed || !TryGetNextToken(out var next)) return;
+
+                InvokeConsumer();
                 Follow(next);
             },
             null
@@ -219,24 +225,6 @@ internal class ChangeSubscription : IDisposable
 
             return true;
         }
-    }
-
-    /// <summary>
-    /// Reads the producer's next token and calls the consumer.
-    /// </summary>
-    /// <returns>
-    /// The token to follow next, or <c>null</c> when the subscription is disposed or the producer returned
-    /// <c>null</c> or threw.
-    /// </returns>
-    private IChangeToken? Advance()
-    {
-        if (IsDisposed) return null;
-
-        // the next token is read before the consumer runs, so a signal during the consumer is not missed
-        if (!TryGetNextToken(out var next)) return null;
-
-        InvokeConsumer();
-        return next;
     }
 
     /// <summary>

@@ -118,9 +118,11 @@ public sealed partial class SitePagesTests
     public void HomePage_WhenWritten_LinksEveryGuide()
     {
         var root = RepositoryRoot();
-        var home = File.ReadAllText(Path.Combine(root, "docs", "site", "index.mdx"));
+        var homePath = Path.Combine(root, "docs", "site", "index.mdx");
+        var home = File.ReadAllText(homePath);
+        var guidesFolder = Path.Combine(root, "docs", "site", "guides");
         var guides = Directory
-            .EnumerateFiles(Path.Combine(root, "docs", "site", "guides"), "*.mdx", SearchOption.TopDirectoryOnly)
+            .EnumerateFiles(guidesFolder, "*.mdx", SearchOption.TopDirectoryOnly)
             .Order(StringComparer.Ordinal)
             .ToList();
         var failures = new List<string>();
@@ -130,10 +132,11 @@ public sealed partial class SitePagesTests
         foreach (var guide in guides)
         {
             var name = Path.GetFileNameWithoutExtension(guide);
+            var relative = RelativePath(root, guide);
 
             if (!home.Contains($"href=\"/guides/{name}/\"", StringComparison.Ordinal))
             {
-                failures.Add($"docs/site/index.mdx has no link card for {RelativePath(root, guide)}: add one with href=\"/guides/{name}/\".");
+                failures.Add($"docs/site/index.mdx has no link card for {relative}: add one with href=\"/guides/{name}/\".");
             }
         }
 

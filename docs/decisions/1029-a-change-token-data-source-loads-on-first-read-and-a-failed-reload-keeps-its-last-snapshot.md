@@ -1,6 +1,6 @@
 # 1029. A change-token data source loads on first read, and a failed reload keeps its last snapshot
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1039)
 - **Date:** 2026-12-05
 - **Deciders:** @polewskm (maintainer)
 - **Amends:** 1008

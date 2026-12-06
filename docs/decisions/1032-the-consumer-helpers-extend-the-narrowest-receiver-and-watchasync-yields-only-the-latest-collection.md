@@ -1,6 +1,6 @@
 # 1032. The consumer helpers extend the narrowest receiver, and WatchAsync yields only the latest collection
 
-- **Status:** Accepted (amended by 1038)
+- **Status:** Accepted (amended by 1038, 1039)
 - **Date:** 2026-12-05
 - **Deciders:** @polewskm (maintainer)
 

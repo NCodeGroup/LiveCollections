@@ -27,9 +27,10 @@ the design and the way it is built meet them. [architecture.md](architecture.md)
   one finished, and `DisposeAsync` cancels the token the refresh delegate gets, waits for the polling loop to end and
   only then releases the timer, so no refresh runs and no change is signaled once it returns; `Dispose` cancels the
   token and releases the timer without waiting, so a refresh already running finishes on its own and signals nothing.
-  A refresh that throws
-  leaves the collection as it was and passes the exception to `handleExceptionAsync`; polling goes on when the handler
-  returns, and no exception escapes to the thread pool.
+  A refresh that throws leaves the collection as it was and passes the exception to `handleExceptionAsync`; polling goes
+  on when the handler returns. With `MaxBackoffDelay` set, each failed timer refresh in a row waits a randomized delay
+  that doubles up to that cap and is never shorter than the interval, so a remote that is down sees at most one call per
+  wait, and disposal ends the wait. No exception escapes to the thread pool.
 - **R5.** A package can be traced to its source: CI builds the packages deterministically, and its `reproducible-build`
   job builds them twice and compares them
   ([ADR-0154](decisions/project-template/0154-a-library-build-takes-nothing-from-the-clock-and-ci-builds-it-twice.md));
@@ -156,8 +157,10 @@ against the project, and a vulnerability in .NET, a dependency or a GitHub Actio
   unowned sources, by default and with `owns`, and items with and without `disposeItems`; and R4 with
   `DisposeAsync_StopsPeriodicPolling`, `DisposeAsync_CancelsRefreshDelegate`,
   `ChangeNotification_DoesNotFire_WhenDisposedDuringRefresh`, `RefreshException_IsPassedToExceptionHandler`,
-  `RefreshException_ContinuesPolling_WhenHandlerDoesNotRethrow` and
-  `RefreshException_PreservesCollection_WhenExceptionOccurs`.
+  `RefreshException_ContinuesPolling_WhenHandlerDoesNotRethrow`,
+  `RefreshException_PreservesCollection_WhenExceptionOccurs`,
+  `TimerRefresh_WhenFailuresRepeatWithMaxBackoffDelay_GrowsTheDelayToTheCap` and
+  `Dispose_WhenTheTimerIsInBackoff_EndsThePollingLoop`.
   Coverage isn't gated: `.copier-answers.yml` answers `coverage_gate: false`, so `./build/dod.ps1` measures none.
 - **Static analysis:** `.github/workflows/codeql.yml` runs CodeQL's `security-extended` queries on the workflows and
   the C# code on every pull request, and the repository ruleset blocks a pull request that adds a CodeQL alert at

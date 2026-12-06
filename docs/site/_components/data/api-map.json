@@ -1,0 +1,2293 @@
+{
+  "$comment": "The API map on /reference/api-map/, drawn by ApiMap.astro. Every line of the two PublicAPI.Shipped.txt files, and of the two PublicAPI.Unshipped.txt files apart from their *REMOVED* lines, is in exactly one entry's api, which build/Assert-ApiMap.ps1 checks. Text fields take code and [links](/x/).",
+  "groups": [
+    {
+      "id": "registration",
+      "title": "Registration and factories"
+    },
+    {
+      "id": "providers",
+      "title": "Providers"
+    },
+    {
+      "id": "data-sources",
+      "title": "Data sources"
+    },
+    {
+      "id": "derived",
+      "title": "Derived data sources"
+    },
+    {
+      "id": "polling",
+      "title": "Periodic polling"
+    },
+    {
+      "id": "consumers",
+      "title": "Consumer helpers"
+    },
+    {
+      "id": "telemetry",
+      "title": "Metrics and traces"
+    },
+    {
+      "id": "tokens",
+      "title": "Change tokens"
+    }
+  ],
+  "entries": [
+    {
+      "id": "defaultregistration",
+      "group": "registration",
+      "type": "DefaultRegistration",
+      "member": null,
+      "signatures": [
+        "public static class DefaultRegistration",
+        "extension(IServiceCollection serviceCollection)"
+      ],
+      "summary": "Registers the default factories and collection providers in a service collection.",
+      "page": "/start/quick-start/",
+      "api": [
+        "NCode.LiveCollections.DefaultRegistration",
+        "NCode.LiveCollections.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!)"
+      ]
+    },
+    {
+      "id": "defaultregistration-addcollectionprovider",
+      "group": "registration",
+      "type": "DefaultRegistration",
+      "member": "AddCollectionProvider",
+      "signatures": [
+        "public IServiceCollection AddCollectionProvider<TItem, TCollection>(Func<IServiceProvider, ICollectionProvider<TItem, TCollection>> factory)"
+      ],
+      "summary": "Registers a provider that a factory delegate builds as a singleton, which the container disposes, and adds the default factories when they are missing; every call adds a registration, and the last one wins a single resolution.",
+      "page": "/start/quick-start/",
+      "api": [
+        "NCode.LiveCollections.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddCollectionProvider<TItem, TCollection>(System.Func<System.IServiceProvider!, NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!>! factory) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
+        "static NCode.LiveCollections.DefaultRegistration.AddCollectionProvider<TItem, TCollection>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, System.Func<System.IServiceProvider!, NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!>! factory) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "defaultregistration-addkeyedcollectionprovider",
+      "group": "registration",
+      "type": "DefaultRegistration",
+      "member": "AddKeyedCollectionProvider",
+      "signatures": [
+        "public IServiceCollection AddKeyedCollectionProvider<TItem, TCollection>(object? serviceKey, Func<IServiceProvider, object?, ICollectionProvider<TItem, TCollection>> factory)"
+      ],
+      "summary": "Does what `AddCollectionProvider` does under a service key, which the factory delegate also gets.",
+      "page": "/start/quick-start/",
+      "api": [
+        "NCode.LiveCollections.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddKeyedCollectionProvider<TItem, TCollection>(object? serviceKey, System.Func<System.IServiceProvider!, object?, NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!>! factory) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
+        "static NCode.LiveCollections.DefaultRegistration.AddKeyedCollectionProvider<TItem, TCollection>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, object? serviceKey, System.Func<System.IServiceProvider!, object?, NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!>! factory) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "defaultregistration-addlivecollections",
+      "group": "registration",
+      "type": "DefaultRegistration",
+      "member": "AddLiveCollections",
+      "signatures": [
+        "public IServiceCollection AddLiveCollections()"
+      ],
+      "summary": "Adds the default data source factory and provider factory, and `TimeProvider.System` unless a `TimeProvider` is registered; the factories record metrics and traces to an `IMeterFactory` the container has.",
+      "page": "/start/quick-start/",
+      "api": [
+        "NCode.LiveCollections.DefaultRegistration.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!).AddLiveCollections() -> Microsoft.Extensions.DependencyInjection.IServiceCollection!",
+        "static NCode.LiveCollections.DefaultRegistration.AddLiveCollections(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!"
+      ]
+    },
+    {
+      "id": "icollectiondatasourcefactory",
+      "group": "registration",
+      "type": "ICollectionDataSourceFactory",
+      "member": null,
+      "signatures": [
+        "public interface ICollectionDataSourceFactory"
+      ],
+      "summary": "Creates data sources.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.ICollectionDataSourceFactory"
+      ]
+    },
+    {
+      "id": "icollectiondatasourcefactory-createchangetoken",
+      "group": "registration",
+      "type": "ICollectionDataSourceFactory",
+      "member": "CreateChangeToken",
+      "signatures": [
+        "IDisposableCollectionDataSource<T> CreateChangeToken<T>(Func<IChangeToken?> changeTokenProducer, Func<IEnumerable<T>> load, Action<Exception>? handleException = null)"
+      ],
+      "summary": "Loads items from a function and reloads them each time a change token signals, with an optional `handleException` for a failed reload.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.ICollectionDataSourceFactory.CreateChangeToken<T>(System.Func<Microsoft.Extensions.Primitives.IChangeToken?>! changeTokenProducer, System.Func<System.Collections.Generic.IEnumerable<T>!>! load, System.Action<System.Exception!>? handleException = null) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!"
+      ]
+    },
+    {
+      "id": "icollectiondatasourcefactory-createcomposite",
+      "group": "registration",
+      "type": "ICollectionDataSourceFactory",
+      "member": "CreateComposite",
+      "signatures": [
+        "IDisposableCollectionDataSource<T> CreateComposite<T>(IEnumerable<ICollectionDataSource<T>> dataSources)",
+        "IDisposableCollectionDataSource<T> CreateComposite<T>(IEnumerable<ICollectionDataSource<T>> dataSources, bool owns)",
+        "IDisposableCollectionDataSource<T> CreateComposite<T>(IEnumerable<ICollectionDataSource<T>> dataSources, bool owns, CompositeCollectionDataSourceOptions<T> options)"
+      ],
+      "summary": "Combines several data sources into one, which it owns unless `owns` is `false`, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.ICollectionDataSourceFactory.CreateComposite<T>(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources, bool owns, NCode.LiveCollections.CompositeCollectionDataSourceOptions<T>! options) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!",
+        "NCode.LiveCollections.ICollectionDataSourceFactory.CreateComposite<T>(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources, bool owns) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!",
+        "NCode.LiveCollections.ICollectionDataSourceFactory.CreateComposite<T>(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!"
+      ]
+    },
+    {
+      "id": "icollectiondatasourcefactory-createmutable",
+      "group": "registration",
+      "type": "ICollectionDataSourceFactory",
+      "member": "CreateMutable",
+      "signatures": [
+        "IMutableCollectionDataSource<T> CreateMutable<T>()",
+        "IMutableCollectionDataSource<T> CreateMutable<T>(IEnumerable<T> items)"
+      ],
+      "summary": "Creates a source your code pushes items into, empty or with a copy of the items given.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.ICollectionDataSourceFactory.CreateMutable<T>() -> NCode.LiveCollections.IMutableCollectionDataSource<T>!",
+        "NCode.LiveCollections.ICollectionDataSourceFactory.CreateMutable<T>(System.Collections.Generic.IEnumerable<T>! items) -> NCode.LiveCollections.IMutableCollectionDataSource<T>!"
+      ]
+    },
+    {
+      "id": "icollectiondatasourcefactory-createobservable",
+      "group": "registration",
+      "type": "ICollectionDataSourceFactory",
+      "member": "CreateObservable",
+      "signatures": [
+        "IDisposableCollectionDataSource<T> CreateObservable<T>(ObservableCollection<T> observableCollection, bool disposeItems = false)"
+      ],
+      "summary": "Wraps an observable collection, with an optional `disposeItems` that disposes its items with it.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.ICollectionDataSourceFactory.CreateObservable<T>(System.Collections.ObjectModel.ObservableCollection<T>! observableCollection, bool disposeItems = false) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!"
+      ]
+    },
+    {
+      "id": "icollectiondatasourcefactory-createperiodicpolling",
+      "group": "registration",
+      "type": "ICollectionDataSourceFactory",
+      "member": "CreatePeriodicPolling",
+      "signatures": [
+        "IRefreshableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(TState state, IReadOnlyCollection<TItem> initialCollection, TimeSpan refreshInterval, RefreshCollectionCallback<TItem, TState> refreshCollectionAsync)",
+        "IRefreshableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(TState state, IReadOnlyCollection<TItem> initialCollection, TimeSpan refreshInterval, RefreshCollectionCallback<TItem, TState> refreshCollectionAsync, HandleExceptionCallback? handleExceptionAsync)",
+        "IRefreshableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(TState state, IReadOnlyCollection<TItem> initialCollection, TimeSpan refreshInterval, RefreshCollectionCallback<TItem, TState> refreshCollectionAsync, HandleExceptionCallback? handleExceptionAsync, PeriodicPollingCollectionDataSourceOptions options)"
+      ],
+      "summary": "Polls a remote source on an interval, and returns a source that also refreshes on demand, with an overload that takes `handleExceptionAsync` and one that also takes a `PeriodicPollingCollectionDataSourceOptions`.",
+      "page": "/guides/poll-a-remote-source/",
+      "api": [
+        "NCode.LiveCollections.ICollectionDataSourceFactory.CreatePeriodicPolling<TItem, TState>(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback? handleExceptionAsync, NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions! options) -> NCode.LiveCollections.IRefreshableCollectionDataSource<TItem>!",
+        "NCode.LiveCollections.ICollectionDataSourceFactory.CreatePeriodicPolling<TItem, TState>(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback? handleExceptionAsync) -> NCode.LiveCollections.IRefreshableCollectionDataSource<TItem>!",
+        "NCode.LiveCollections.ICollectionDataSourceFactory.CreatePeriodicPolling<TItem, TState>(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync) -> NCode.LiveCollections.IRefreshableCollectionDataSource<TItem>!"
+      ]
+    },
+    {
+      "id": "icollectiondatasourcefactory-createstatic",
+      "group": "registration",
+      "type": "ICollectionDataSourceFactory",
+      "member": "CreateStatic",
+      "signatures": [
+        "IDisposableCollectionDataSource<T> CreateStatic<T>(IEnumerable<T> collection, bool disposeItems = false)"
+      ],
+      "summary": "Wraps a fixed collection, with an optional `disposeItems` that disposes its items with it.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.ICollectionDataSourceFactory.CreateStatic<T>(System.Collections.Generic.IEnumerable<T>! collection, bool disposeItems = false) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!"
+      ]
+    },
+    {
+      "id": "defaultcollectiondatasourcefactory",
+      "group": "registration",
+      "type": "DefaultCollectionDataSourceFactory",
+      "member": null,
+      "signatures": [
+        "public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory"
+      ],
+      "summary": "The default implementation of the data source factory, sealed.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory"
+      ]
+    },
+    {
+      "id": "defaultcollectiondatasourcefactory-createchangetoken",
+      "group": "registration",
+      "type": "DefaultCollectionDataSourceFactory",
+      "member": "CreateChangeToken",
+      "signatures": [
+        "public IDisposableCollectionDataSource<T> CreateChangeToken<T>(Func<IChangeToken?> changeTokenProducer, Func<IEnumerable<T>> load, Action<Exception>? handleException = null)"
+      ],
+      "summary": "Loads items from a function and reloads them each time a change token signals, with an optional `handleException` for a failed reload.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateChangeToken<T>(System.Func<Microsoft.Extensions.Primitives.IChangeToken?>! changeTokenProducer, System.Func<System.Collections.Generic.IEnumerable<T>!>! load, System.Action<System.Exception!>? handleException = null) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!"
+      ]
+    },
+    {
+      "id": "defaultcollectiondatasourcefactory-createcomposite",
+      "group": "registration",
+      "type": "DefaultCollectionDataSourceFactory",
+      "member": "CreateComposite",
+      "signatures": [
+        "public IDisposableCollectionDataSource<T> CreateComposite<T>(IEnumerable<ICollectionDataSource<T>> dataSources)",
+        "public IDisposableCollectionDataSource<T> CreateComposite<T>(IEnumerable<ICollectionDataSource<T>> dataSources, bool owns)",
+        "public IDisposableCollectionDataSource<T> CreateComposite<T>(IEnumerable<ICollectionDataSource<T>> dataSources, bool owns, CompositeCollectionDataSourceOptions<T> options)"
+      ],
+      "summary": "Combines several data sources into one, which it owns unless `owns` is `false`, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateComposite<T>(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources, bool owns, NCode.LiveCollections.CompositeCollectionDataSourceOptions<T>! options) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!",
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateComposite<T>(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources, bool owns) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!",
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateComposite<T>(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!"
+      ]
+    },
+    {
+      "id": "defaultcollectiondatasourcefactory-createmutable",
+      "group": "registration",
+      "type": "DefaultCollectionDataSourceFactory",
+      "member": "CreateMutable",
+      "signatures": [
+        "public IMutableCollectionDataSource<T> CreateMutable<T>()",
+        "public IMutableCollectionDataSource<T> CreateMutable<T>(IEnumerable<T> items)"
+      ],
+      "summary": "Creates a source your code pushes items into, empty or with a copy of the items given.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateMutable<T>() -> NCode.LiveCollections.IMutableCollectionDataSource<T>!",
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateMutable<T>(System.Collections.Generic.IEnumerable<T>! items) -> NCode.LiveCollections.IMutableCollectionDataSource<T>!"
+      ]
+    },
+    {
+      "id": "defaultcollectiondatasourcefactory-createobservable",
+      "group": "registration",
+      "type": "DefaultCollectionDataSourceFactory",
+      "member": "CreateObservable",
+      "signatures": [
+        "public IDisposableCollectionDataSource<T> CreateObservable<T>(ObservableCollection<T> observableCollection, bool disposeItems = false)"
+      ],
+      "summary": "Wraps an observable collection, with an optional `disposeItems` that disposes its items with it.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateObservable<T>(System.Collections.ObjectModel.ObservableCollection<T>! observableCollection, bool disposeItems = false) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!"
+      ]
+    },
+    {
+      "id": "defaultcollectiondatasourcefactory-createperiodicpolling",
+      "group": "registration",
+      "type": "DefaultCollectionDataSourceFactory",
+      "member": "CreatePeriodicPolling",
+      "signatures": [
+        "public IRefreshableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(TState state, IReadOnlyCollection<TItem> initialCollection, TimeSpan refreshInterval, RefreshCollectionCallback<TItem, TState> refreshCollectionAsync)",
+        "public IRefreshableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(TState state, IReadOnlyCollection<TItem> initialCollection, TimeSpan refreshInterval, RefreshCollectionCallback<TItem, TState> refreshCollectionAsync, HandleExceptionCallback? handleExceptionAsync)",
+        "public IRefreshableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(TState state, IReadOnlyCollection<TItem> initialCollection, TimeSpan refreshInterval, RefreshCollectionCallback<TItem, TState> refreshCollectionAsync, HandleExceptionCallback? handleExceptionAsync, PeriodicPollingCollectionDataSourceOptions options)"
+      ],
+      "summary": "Polls a remote source on an interval, and returns a source that also refreshes on demand, with an overload that takes `handleExceptionAsync` and one that also takes a `PeriodicPollingCollectionDataSourceOptions`.",
+      "page": "/guides/poll-a-remote-source/",
+      "api": [
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreatePeriodicPolling<TItem, TState>(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback? handleExceptionAsync, NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions! options) -> NCode.LiveCollections.IRefreshableCollectionDataSource<TItem>!",
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreatePeriodicPolling<TItem, TState>(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback? handleExceptionAsync) -> NCode.LiveCollections.IRefreshableCollectionDataSource<TItem>!",
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreatePeriodicPolling<TItem, TState>(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync) -> NCode.LiveCollections.IRefreshableCollectionDataSource<TItem>!"
+      ]
+    },
+    {
+      "id": "defaultcollectiondatasourcefactory-createstatic",
+      "group": "registration",
+      "type": "DefaultCollectionDataSourceFactory",
+      "member": "CreateStatic",
+      "signatures": [
+        "public IDisposableCollectionDataSource<T> CreateStatic<T>(IEnumerable<T> collection, bool disposeItems = false)"
+      ],
+      "summary": "Wraps a fixed collection, with an optional `disposeItems` that disposes its items with it.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.CreateStatic<T>(System.Collections.Generic.IEnumerable<T>! collection, bool disposeItems = false) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!"
+      ]
+    },
+    {
+      "id": "defaultcollectiondatasourcefactory-ctor",
+      "group": "registration",
+      "type": "DefaultCollectionDataSourceFactory",
+      "member": "DefaultCollectionDataSourceFactory",
+      "signatures": [
+        "public DefaultCollectionDataSourceFactory()",
+        "public DefaultCollectionDataSourceFactory(TimeProvider timeProvider)",
+        "public DefaultCollectionDataSourceFactory(TimeProvider timeProvider, IMeterFactory meterFactory)"
+      ],
+      "summary": "The constructors, without a clock for `TimeProvider.System`, with the `TimeProvider` its polling sources tick on, or with that `TimeProvider` and the `IMeterFactory` its polling sources record to.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.DefaultCollectionDataSourceFactory() -> void",
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.DefaultCollectionDataSourceFactory(System.TimeProvider! timeProvider, System.Diagnostics.Metrics.IMeterFactory! meterFactory) -> void",
+        "NCode.LiveCollections.DefaultCollectionDataSourceFactory.DefaultCollectionDataSourceFactory(System.TimeProvider! timeProvider) -> void"
+      ]
+    },
+    {
+      "id": "icollectionproviderfactory",
+      "group": "registration",
+      "type": "ICollectionProviderFactory",
+      "member": null,
+      "signatures": [
+        "public interface ICollectionProviderFactory"
+      ],
+      "summary": "Creates providers.",
+      "page": "/concepts/how-a-provider-rebuilds/",
+      "api": [
+        "NCode.LiveCollections.ICollectionProviderFactory"
+      ]
+    },
+    {
+      "id": "icollectionproviderfactory-create",
+      "group": "registration",
+      "type": "ICollectionProviderFactory",
+      "member": "Create",
+      "signatures": [
+        "ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(Func<IEnumerable<TItem>, TCollection> collectionFactory, ICollectionDataSource<TItem> dataSource)",
+        "ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(Func<IEnumerable<TItem>, TCollection> collectionFactory, ICollectionDataSource<TItem> dataSource, bool owns)",
+        "ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(Func<IEnumerable<TItem>, TCollection> collectionFactory, IEnumerable<ICollectionDataSource<TItem>> dataSources)",
+        "ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(Func<IEnumerable<TItem>, TCollection> collectionFactory, IEnumerable<ICollectionDataSource<TItem>> dataSources, bool owns)",
+        "ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(Func<IEnumerable<TItem>, TCollection> collectionFactory, ICollectionDataSource<TItem> dataSource, bool owns, CollectionProviderOptions options)",
+        "ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(Func<IEnumerable<TItem>, TCollection> collectionFactory, IEnumerable<ICollectionDataSource<TItem>> dataSources, bool owns, CollectionProviderOptions options)"
+      ],
+      "summary": "Creates a provider from a collection factory and one or more data sources, which it owns unless `owns` is `false`, with an overload that takes `owns` and one that also takes a `CollectionProviderOptions`.",
+      "page": "/concepts/how-a-provider-rebuilds/",
+      "api": [
+        "NCode.LiveCollections.ICollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, bool owns, NCode.LiveCollections.CollectionProviderOptions! options) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!",
+        "NCode.LiveCollections.ICollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, bool owns) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!",
+        "NCode.LiveCollections.ICollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!",
+        "NCode.LiveCollections.ICollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources, bool owns, NCode.LiveCollections.CollectionProviderOptions! options) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!",
+        "NCode.LiveCollections.ICollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources, bool owns) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!",
+        "NCode.LiveCollections.ICollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!"
+      ]
+    },
+    {
+      "id": "defaultcollectionproviderfactory",
+      "group": "registration",
+      "type": "DefaultCollectionProviderFactory",
+      "member": null,
+      "signatures": [
+        "public sealed class DefaultCollectionProviderFactory : ICollectionProviderFactory"
+      ],
+      "summary": "The default implementation of the provider factory, sealed.",
+      "page": "/concepts/how-a-provider-rebuilds/",
+      "api": [
+        "NCode.LiveCollections.DefaultCollectionProviderFactory"
+      ]
+    },
+    {
+      "id": "defaultcollectionproviderfactory-create",
+      "group": "registration",
+      "type": "DefaultCollectionProviderFactory",
+      "member": "Create",
+      "signatures": [
+        "public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(Func<IEnumerable<TItem>, TCollection> collectionFactory, ICollectionDataSource<TItem> dataSource)",
+        "public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(Func<IEnumerable<TItem>, TCollection> collectionFactory, ICollectionDataSource<TItem> dataSource, bool owns)",
+        "public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(Func<IEnumerable<TItem>, TCollection> collectionFactory, IEnumerable<ICollectionDataSource<TItem>> dataSources)",
+        "public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(Func<IEnumerable<TItem>, TCollection> collectionFactory, IEnumerable<ICollectionDataSource<TItem>> dataSources, bool owns)",
+        "public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(Func<IEnumerable<TItem>, TCollection> collectionFactory, ICollectionDataSource<TItem> dataSource, bool owns, CollectionProviderOptions options)",
+        "public ICollectionProvider<TItem, TCollection> Create<TItem, TCollection>(Func<IEnumerable<TItem>, TCollection> collectionFactory, IEnumerable<ICollectionDataSource<TItem>> dataSources, bool owns, CollectionProviderOptions options)"
+      ],
+      "summary": "Creates a provider from a collection factory and one or more data sources, which it owns unless `owns` is `false`, with an overload that takes `owns` and one that also takes a `CollectionProviderOptions`.",
+      "page": "/concepts/how-a-provider-rebuilds/",
+      "api": [
+        "NCode.LiveCollections.DefaultCollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, bool owns, NCode.LiveCollections.CollectionProviderOptions! options) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!",
+        "NCode.LiveCollections.DefaultCollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, bool owns) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!",
+        "NCode.LiveCollections.DefaultCollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!",
+        "NCode.LiveCollections.DefaultCollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources, bool owns, NCode.LiveCollections.CollectionProviderOptions! options) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!",
+        "NCode.LiveCollections.DefaultCollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources, bool owns) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!",
+        "NCode.LiveCollections.DefaultCollectionProviderFactory.Create<TItem, TCollection>(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources) -> NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!"
+      ]
+    },
+    {
+      "id": "defaultcollectionproviderfactory-ctor",
+      "group": "registration",
+      "type": "DefaultCollectionProviderFactory",
+      "member": "DefaultCollectionProviderFactory",
+      "signatures": [
+        "public DefaultCollectionProviderFactory()",
+        "public DefaultCollectionProviderFactory(IMeterFactory meterFactory)"
+      ],
+      "summary": "The constructors, parameterless, or with the `IMeterFactory` its providers record to.",
+      "page": "/concepts/how-a-provider-rebuilds/",
+      "api": [
+        "NCode.LiveCollections.DefaultCollectionProviderFactory.DefaultCollectionProviderFactory() -> void",
+        "NCode.LiveCollections.DefaultCollectionProviderFactory.DefaultCollectionProviderFactory(System.Diagnostics.Metrics.IMeterFactory! meterFactory) -> void"
+      ]
+    },
+    {
+      "id": "collectionprovideroptions",
+      "group": "registration",
+      "type": "CollectionProviderOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class CollectionProviderOptions"
+      ],
+      "summary": "The optional settings of a provider that `Create` or a `CollectionProvider` constructor makes.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.CollectionProviderOptions"
+      ]
+    },
+    {
+      "id": "collectionprovideroptions-additionalchangetokenproducers",
+      "group": "registration",
+      "type": "CollectionProviderOptions",
+      "member": "AdditionalChangeTokenProducers",
+      "signatures": [
+        "public ImmutableArray<ISupportChangeToken> AdditionalChangeTokenProducers { get; init; }"
+      ],
+      "summary": "More change token producers that make the provider rebuild, which it never disposes.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionProviderOptions.AdditionalChangeTokenProducers.get -> System.Collections.Immutable.ImmutableArray<NCode.LiveCollections.ISupportChangeToken!>",
+        "NCode.LiveCollections.CollectionProviderOptions.AdditionalChangeTokenProducers.init -> void"
+      ]
+    },
+    {
+      "id": "collectionprovideroptions-ctor",
+      "group": "registration",
+      "type": "CollectionProviderOptions",
+      "member": "CollectionProviderOptions",
+      "signatures": [
+        "public CollectionProviderOptions()"
+      ],
+      "summary": "The parameterless constructor.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.CollectionProviderOptions.CollectionProviderOptions() -> void"
+      ]
+    },
+    {
+      "id": "collectionprovideroptions-meterfactory",
+      "group": "registration",
+      "type": "CollectionProviderOptions",
+      "member": "MeterFactory",
+      "signatures": [
+        "public IMeterFactory? MeterFactory { get; init; }"
+      ],
+      "summary": "The `IMeterFactory` the provider records each rebuild to; `null`, the default, keeps its factory's.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.CollectionProviderOptions.MeterFactory.get -> System.Diagnostics.Metrics.IMeterFactory?",
+        "NCode.LiveCollections.CollectionProviderOptions.MeterFactory.init -> void"
+      ]
+    },
+    {
+      "id": "compositecollectiondatasourceoptions-t",
+      "group": "registration",
+      "type": "CompositeCollectionDataSourceOptions<T>",
+      "member": null,
+      "signatures": [
+        "public sealed class CompositeCollectionDataSourceOptions<T>"
+      ],
+      "summary": "The optional settings of a composite that `CreateComposite` makes.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.CompositeCollectionDataSourceOptions<T>"
+      ]
+    },
+    {
+      "id": "compositecollectiondatasourceoptions-t-additionalchangetokenproducers",
+      "group": "registration",
+      "type": "CompositeCollectionDataSourceOptions<T>",
+      "member": "AdditionalChangeTokenProducers",
+      "signatures": [
+        "public ImmutableArray<ISupportChangeToken> AdditionalChangeTokenProducers { get; init; }"
+      ],
+      "summary": "More change token producers that make the composite rebuild, which it never disposes.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.CompositeCollectionDataSourceOptions<T>.AdditionalChangeTokenProducers.get -> System.Collections.Immutable.ImmutableArray<NCode.LiveCollections.ISupportChangeToken!>",
+        "NCode.LiveCollections.CompositeCollectionDataSourceOptions<T>.AdditionalChangeTokenProducers.init -> void"
+      ]
+    },
+    {
+      "id": "compositecollectiondatasourceoptions-t-combinefunc",
+      "group": "registration",
+      "type": "CompositeCollectionDataSourceOptions<T>",
+      "member": "CombineFunc",
+      "signatures": [
+        "public Func<IEnumerable<IEnumerable<T>>, IEnumerable<T>>? CombineFunc { get; init; }"
+      ],
+      "summary": "The function that combines the sources' items, concatenation in source order when it is `null`.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.CompositeCollectionDataSourceOptions<T>.CombineFunc.get -> System.Func<System.Collections.Generic.IEnumerable<System.Collections.Generic.IEnumerable<T>!>!, System.Collections.Generic.IEnumerable<T>!>?",
+        "NCode.LiveCollections.CompositeCollectionDataSourceOptions<T>.CombineFunc.init -> void"
+      ]
+    },
+    {
+      "id": "compositecollectiondatasourceoptions-t-ctor",
+      "group": "registration",
+      "type": "CompositeCollectionDataSourceOptions<T>",
+      "member": "CompositeCollectionDataSourceOptions",
+      "signatures": [
+        "public CompositeCollectionDataSourceOptions()"
+      ],
+      "summary": "The parameterless constructor.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.CompositeCollectionDataSourceOptions<T>.CompositeCollectionDataSourceOptions() -> void"
+      ]
+    },
+    {
+      "id": "periodicpollingcollectiondatasourceoptions",
+      "group": "registration",
+      "type": "PeriodicPollingCollectionDataSourceOptions",
+      "member": null,
+      "signatures": [
+        "public sealed class PeriodicPollingCollectionDataSourceOptions"
+      ],
+      "summary": "The optional settings of a polling source that `CreatePeriodicPolling` or a `PeriodicPollingCollectionDataSource` constructor makes.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions"
+      ]
+    },
+    {
+      "id": "periodicpollingcollectiondatasourceoptions-maxbackoffdelay",
+      "group": "registration",
+      "type": "PeriodicPollingCollectionDataSourceOptions",
+      "member": "MaxBackoffDelay",
+      "signatures": [
+        "public TimeSpan? MaxBackoffDelay { get; init; }"
+      ],
+      "summary": "The longest wait after failed timer refreshes in a row, which turns backoff on; `null`, the default, keeps the fixed period.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.MaxBackoffDelay.get -> System.TimeSpan?",
+        "NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.MaxBackoffDelay.init -> void"
+      ]
+    },
+    {
+      "id": "periodicpollingcollectiondatasourceoptions-meterfactory",
+      "group": "registration",
+      "type": "PeriodicPollingCollectionDataSourceOptions",
+      "member": "MeterFactory",
+      "signatures": [
+        "public IMeterFactory? MeterFactory { get; init; }"
+      ],
+      "summary": "The `IMeterFactory` the source records each refresh to; `null`, the default, keeps its factory's.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.MeterFactory.get -> System.Diagnostics.Metrics.IMeterFactory?",
+        "NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.MeterFactory.init -> void"
+      ]
+    },
+    {
+      "id": "periodicpollingcollectiondatasourceoptions-ctor",
+      "group": "registration",
+      "type": "PeriodicPollingCollectionDataSourceOptions",
+      "member": "PeriodicPollingCollectionDataSourceOptions",
+      "signatures": [
+        "public PeriodicPollingCollectionDataSourceOptions()"
+      ],
+      "summary": "The parameterless constructor.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.PeriodicPollingCollectionDataSourceOptions() -> void"
+      ]
+    },
+    {
+      "id": "icollectionprovider-titem-tcollection",
+      "group": "providers",
+      "type": "ICollectionProvider<TItem, TCollection>",
+      "member": null,
+      "signatures": [
+        "public interface ICollectionProvider<out TItem, out TCollection> : IDisposableCollectionDataSource<TItem> where TCollection : IEnumerable<TItem>"
+      ],
+      "summary": "Exposes the current collection and its change token, is itself a disposable data source that can feed another provider, and is disposed synchronously or asynchronously.",
+      "page": "/concepts/how-a-provider-rebuilds/",
+      "api": [
+        "NCode.LiveCollections.ICollectionProvider<TItem, TCollection>"
+      ]
+    },
+    {
+      "id": "icollectionprovider-titem-tcollection-collection",
+      "group": "providers",
+      "type": "ICollectionProvider<TItem, TCollection>",
+      "member": "Collection",
+      "signatures": [
+        "TCollection Collection { get; }"
+      ],
+      "summary": "The current collection, rebuilt when a source changes.",
+      "page": "/concepts/how-a-provider-rebuilds/",
+      "api": [
+        "NCode.LiveCollections.ICollectionProvider<TItem, TCollection>.Collection.get -> TCollection"
+      ]
+    },
+    {
+      "id": "basecollectionprovider-titem-tcollection",
+      "group": "providers",
+      "type": "BaseCollectionProvider<TItem, TCollection>",
+      "member": null,
+      "signatures": [
+        "public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionProvider<TItem, TCollection> where TCollection : IEnumerable<TItem>"
+      ],
+      "summary": "The base class for providers that build their collection from data sources.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>"
+      ]
+    },
+    {
+      "id": "basecollectionprovider-titem-tcollection-ctor",
+      "group": "providers",
+      "type": "BaseCollectionProvider<TItem, TCollection>",
+      "member": "BaseCollectionProvider",
+      "signatures": [
+        "protected BaseCollectionProvider(ICollectionDataSource<TItem> dataSource)",
+        "protected BaseCollectionProvider(ICollectionDataSource<TItem> dataSource, bool owns)",
+        "protected BaseCollectionProvider(IEnumerable<ICollectionDataSource<TItem>> dataSources)",
+        "protected BaseCollectionProvider(IEnumerable<ICollectionDataSource<TItem>> dataSources, bool owns)",
+        "protected BaseCollectionProvider(ICollectionDataSource<TItem> dataSource, IEnumerable<ISupportChangeToken> additionalChangeTokenProducers)",
+        "protected BaseCollectionProvider(ICollectionDataSource<TItem> dataSource, IEnumerable<ISupportChangeToken> additionalChangeTokenProducers, bool owns)",
+        "protected BaseCollectionProvider(IEnumerable<ICollectionDataSource<TItem>> dataSources, IEnumerable<ISupportChangeToken> additionalChangeTokenProducers)",
+        "protected BaseCollectionProvider(IEnumerable<ICollectionDataSource<TItem>> dataSources, IEnumerable<ISupportChangeToken> additionalChangeTokenProducers, bool owns)"
+      ],
+      "summary": "The constructors, which take one or more data sources and optional extra change token producers, each with or without `owns`, which defaults to `true`.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.BaseCollectionProvider(NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, bool owns) -> void",
+        "NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.BaseCollectionProvider(NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ISupportChangeToken!>! additionalChangeTokenProducers, bool owns) -> void",
+        "NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.BaseCollectionProvider(NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ISupportChangeToken!>! additionalChangeTokenProducers) -> void",
+        "NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.BaseCollectionProvider(NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource) -> void",
+        "NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.BaseCollectionProvider(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources, bool owns) -> void",
+        "NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.BaseCollectionProvider(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ISupportChangeToken!>! additionalChangeTokenProducers, bool owns) -> void",
+        "NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.BaseCollectionProvider(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ISupportChangeToken!>! additionalChangeTokenProducers) -> void",
+        "NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.BaseCollectionProvider(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources) -> void"
+      ]
+    },
+    {
+      "id": "basecollectionprovider-titem-tcollection-collection",
+      "group": "providers",
+      "type": "BaseCollectionProvider<TItem, TCollection>",
+      "member": "Collection",
+      "signatures": [
+        "public TCollection Collection { get; }"
+      ],
+      "summary": "The current collection.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.Collection.get -> TCollection"
+      ]
+    },
+    {
+      "id": "basecollectionprovider-titem-tcollection-createcollection",
+      "group": "providers",
+      "type": "BaseCollectionProvider<TItem, TCollection>",
+      "member": "CreateCollection",
+      "signatures": [
+        "protected abstract TCollection CreateCollection(IEnumerable<TItem> items)"
+      ],
+      "summary": "The abstract method that builds the collection from the items.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "abstract NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.CreateCollection(System.Collections.Generic.IEnumerable<TItem>! items) -> TCollection"
+      ]
+    },
+    {
+      "id": "basecollectionprovider-titem-tcollection-dispose",
+      "group": "providers",
+      "type": "BaseCollectionProvider<TItem, TCollection>",
+      "member": "Dispose",
+      "signatures": [
+        "public void Dispose()"
+      ],
+      "summary": "Disposes the provider and the data sources it owns, synchronously.",
+      "page": "/guides/own-and-dispose/",
+      "api": [
+        "NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.Dispose() -> void"
+      ]
+    },
+    {
+      "id": "basecollectionprovider-titem-tcollection-disposeasync",
+      "group": "providers",
+      "type": "BaseCollectionProvider<TItem, TCollection>",
+      "member": "DisposeAsync",
+      "signatures": [
+        "public ValueTask DisposeAsync()"
+      ],
+      "summary": "Disposes the provider and the data sources it owns, asynchronously.",
+      "page": "/guides/own-and-dispose/",
+      "api": [
+        "NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.DisposeAsync() -> System.Threading.Tasks.ValueTask"
+      ]
+    },
+    {
+      "id": "basecollectionprovider-titem-tcollection-disposeasynccore",
+      "group": "providers",
+      "type": "BaseCollectionProvider<TItem, TCollection>",
+      "member": "DisposeAsyncCore",
+      "signatures": [
+        "protected virtual ValueTask DisposeAsyncCore()"
+      ],
+      "summary": "The virtual method a subclass overrides to release its own resources asynchronously.",
+      "page": "/guides/own-and-dispose/",
+      "api": [
+        "virtual NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.DisposeAsyncCore() -> System.Threading.Tasks.ValueTask"
+      ]
+    },
+    {
+      "id": "basecollectionprovider-titem-tcollection-disposecore",
+      "group": "providers",
+      "type": "BaseCollectionProvider<TItem, TCollection>",
+      "member": "DisposeCore",
+      "signatures": [
+        "protected virtual void DisposeCore()"
+      ],
+      "summary": "The virtual method a subclass overrides to release its own resources synchronously.",
+      "page": "/guides/own-and-dispose/",
+      "api": [
+        "virtual NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.DisposeCore() -> void"
+      ]
+    },
+    {
+      "id": "basecollectionprovider-titem-tcollection-getchangetoken",
+      "group": "providers",
+      "type": "BaseCollectionProvider<TItem, TCollection>",
+      "member": "GetChangeToken",
+      "signatures": [
+        "public IChangeToken GetChangeToken()"
+      ],
+      "summary": "Returns a token that signals the next change.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.BaseCollectionProvider<TItem, TCollection>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!"
+      ]
+    },
+    {
+      "id": "collectionprovider-titem-tcollection",
+      "group": "providers",
+      "type": "CollectionProvider<TItem, TCollection>",
+      "member": null,
+      "signatures": [
+        "public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TItem, TCollection> where TCollection : IEnumerable<TItem>"
+      ],
+      "summary": "A sealed provider that builds its collection with a function; to build it another way, derive from `BaseCollectionProvider<TItem, TCollection>`.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.CollectionProvider<TItem, TCollection>"
+      ]
+    },
+    {
+      "id": "collectionprovider-titem-tcollection-ctor",
+      "group": "providers",
+      "type": "CollectionProvider<TItem, TCollection>",
+      "member": "CollectionProvider",
+      "signatures": [
+        "public CollectionProvider(Func<IEnumerable<TItem>, TCollection> collectionFactory, ICollectionDataSource<TItem> dataSource)",
+        "public CollectionProvider(Func<IEnumerable<TItem>, TCollection> collectionFactory, ICollectionDataSource<TItem> dataSource, bool owns)",
+        "public CollectionProvider(Func<IEnumerable<TItem>, TCollection> collectionFactory, IEnumerable<ICollectionDataSource<TItem>> dataSources)",
+        "public CollectionProvider(Func<IEnumerable<TItem>, TCollection> collectionFactory, IEnumerable<ICollectionDataSource<TItem>> dataSources, bool owns)",
+        "public CollectionProvider(Func<IEnumerable<TItem>, TCollection> collectionFactory, ICollectionDataSource<TItem> dataSource, bool owns, CollectionProviderOptions options)",
+        "public CollectionProvider(Func<IEnumerable<TItem>, TCollection> collectionFactory, IEnumerable<ICollectionDataSource<TItem>> dataSources, bool owns, CollectionProviderOptions options)"
+      ],
+      "summary": "The constructors, which take a collection factory and one or more data sources, and `owns` and a `CollectionProviderOptions` as `Create` does.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.CollectionProvider<TItem, TCollection>.CollectionProvider(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, bool owns, NCode.LiveCollections.CollectionProviderOptions! options) -> void",
+        "NCode.LiveCollections.CollectionProvider<TItem, TCollection>.CollectionProvider(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource, bool owns) -> void",
+        "NCode.LiveCollections.CollectionProvider<TItem, TCollection>.CollectionProvider(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, NCode.LiveCollections.ICollectionDataSource<TItem>! dataSource) -> void",
+        "NCode.LiveCollections.CollectionProvider<TItem, TCollection>.CollectionProvider(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources, bool owns, NCode.LiveCollections.CollectionProviderOptions! options) -> void",
+        "NCode.LiveCollections.CollectionProvider<TItem, TCollection>.CollectionProvider(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources, bool owns) -> void",
+        "NCode.LiveCollections.CollectionProvider<TItem, TCollection>.CollectionProvider(System.Func<System.Collections.Generic.IEnumerable<TItem>!, TCollection>! collectionFactory, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<TItem>!>! dataSources) -> void"
+      ]
+    },
+    {
+      "id": "icollectiondatasource-t",
+      "group": "data-sources",
+      "type": "ICollectionDataSource<T>",
+      "member": null,
+      "signatures": [
+        "public interface ICollectionDataSource<out T> : ISupportChangeToken"
+      ],
+      "summary": "Supplies a collection and signals when it changes.",
+      "page": "/guides/implement-a-data-source/",
+      "api": [
+        "NCode.LiveCollections.ICollectionDataSource<T>"
+      ]
+    },
+    {
+      "id": "icollectiondatasource-t-collection",
+      "group": "data-sources",
+      "type": "ICollectionDataSource<T>",
+      "member": "Collection",
+      "signatures": [
+        "IEnumerable<T> Collection { get; }"
+      ],
+      "summary": "The current items.",
+      "page": "/guides/implement-a-data-source/",
+      "api": [
+        "NCode.LiveCollections.ICollectionDataSource<T>.Collection.get -> System.Collections.Generic.IEnumerable<T>!"
+      ]
+    },
+    {
+      "id": "idisposablecollectiondatasource-t",
+      "group": "data-sources",
+      "type": "IDisposableCollectionDataSource<T>",
+      "member": null,
+      "signatures": [
+        "public interface IDisposableCollectionDataSource<out T> : ICollectionDataSource<T>, IDisposable, IAsyncDisposable"
+      ],
+      "summary": "A data source that is disposed synchronously or asynchronously, which every built-in source and every provider is, and every factory method returns.",
+      "page": "/guides/own-and-dispose/",
+      "api": [
+        "NCode.LiveCollections.IDisposableCollectionDataSource<T>"
+      ]
+    },
+    {
+      "id": "imutablecollectiondatasource-t",
+      "group": "data-sources",
+      "type": "IMutableCollectionDataSource<T>",
+      "member": null,
+      "signatures": [
+        "public interface IMutableCollectionDataSource<T> : IDisposableCollectionDataSource<T>"
+      ],
+      "summary": "A disposable data source whose items your code replaces or edits, each call one signal.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.IMutableCollectionDataSource<T>"
+      ]
+    },
+    {
+      "id": "imutablecollectiondatasource-t-add",
+      "group": "data-sources",
+      "type": "IMutableCollectionDataSource<T>",
+      "member": "Add",
+      "signatures": [
+        "void Add(T item)"
+      ],
+      "summary": "Appends one item.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.IMutableCollectionDataSource<T>.Add(T item) -> void"
+      ]
+    },
+    {
+      "id": "imutablecollectiondatasource-t-addrange",
+      "group": "data-sources",
+      "type": "IMutableCollectionDataSource<T>",
+      "member": "AddRange",
+      "signatures": [
+        "void AddRange(IEnumerable<T> items)"
+      ],
+      "summary": "Appends the items, and signals nothing when there are none.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.IMutableCollectionDataSource<T>.AddRange(System.Collections.Generic.IEnumerable<T>! items) -> void"
+      ]
+    },
+    {
+      "id": "imutablecollectiondatasource-t-clear",
+      "group": "data-sources",
+      "type": "IMutableCollectionDataSource<T>",
+      "member": "Clear",
+      "signatures": [
+        "void Clear()"
+      ],
+      "summary": "Removes every item, and signals nothing when there are none.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.IMutableCollectionDataSource<T>.Clear() -> void"
+      ]
+    },
+    {
+      "id": "imutablecollectiondatasource-t-remove",
+      "group": "data-sources",
+      "type": "IMutableCollectionDataSource<T>",
+      "member": "Remove",
+      "signatures": [
+        "void Remove(T item)"
+      ],
+      "summary": "Removes the first equal item, and signals nothing when there is none.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.IMutableCollectionDataSource<T>.Remove(T item) -> void"
+      ]
+    },
+    {
+      "id": "imutablecollectiondatasource-t-replace",
+      "group": "data-sources",
+      "type": "IMutableCollectionDataSource<T>",
+      "member": "Replace",
+      "signatures": [
+        "void Replace(IEnumerable<T> items)"
+      ],
+      "summary": "Swaps in a copy of the items.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.IMutableCollectionDataSource<T>.Replace(System.Collections.Generic.IEnumerable<T>! items) -> void"
+      ]
+    },
+    {
+      "id": "imutablecollectiondatasource-t-update",
+      "group": "data-sources",
+      "type": "IMutableCollectionDataSource<T>",
+      "member": "Update",
+      "signatures": [
+        "void Update(Func<IReadOnlyList<T>, IEnumerable<T>> update)"
+      ],
+      "summary": "Swaps in what a function returns for the current items, running it under the source's lock.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.IMutableCollectionDataSource<T>.Update(System.Func<System.Collections.Generic.IReadOnlyList<T>!, System.Collections.Generic.IEnumerable<T>!>! update) -> void"
+      ]
+    },
+    {
+      "id": "irefreshablecollectiondatasource-t",
+      "group": "data-sources",
+      "type": "IRefreshableCollectionDataSource<T>",
+      "member": null,
+      "signatures": [
+        "public interface IRefreshableCollectionDataSource<out T> : IDisposableCollectionDataSource<T>"
+      ],
+      "summary": "A disposable data source that refreshes on demand, which `CreatePeriodicPolling` returns.",
+      "page": "/guides/poll-a-remote-source/",
+      "api": [
+        "NCode.LiveCollections.IRefreshableCollectionDataSource<T>"
+      ]
+    },
+    {
+      "id": "irefreshablecollectiondatasource-t-refreshasync",
+      "group": "data-sources",
+      "type": "IRefreshableCollectionDataSource<T>",
+      "member": "RefreshAsync",
+      "signatures": [
+        "ValueTask RefreshAsync(CancellationToken cancellationToken = default)"
+      ],
+      "summary": "Refreshes now and completes once the refresh has finished.",
+      "page": "/guides/poll-a-remote-source/",
+      "api": [
+        "NCode.LiveCollections.IRefreshableCollectionDataSource<T>.RefreshAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask"
+      ]
+    },
+    {
+      "id": "staticcollectiondatasource-t",
+      "group": "data-sources",
+      "type": "StaticCollectionDataSource<T>",
+      "member": null,
+      "signatures": [
+        "public sealed class StaticCollectionDataSource<T> : IDisposableCollectionDataSource<T>"
+      ],
+      "summary": "A data source over a fixed collection.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.DataSources.StaticCollectionDataSource<T>"
+      ]
+    },
+    {
+      "id": "staticcollectiondatasource-t-collection",
+      "group": "data-sources",
+      "type": "StaticCollectionDataSource<T>",
+      "member": "Collection",
+      "signatures": [
+        "public IEnumerable<T> Collection { get; }"
+      ],
+      "summary": "The items it was given.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.DataSources.StaticCollectionDataSource<T>.Collection.get -> System.Collections.Generic.IEnumerable<T>!"
+      ]
+    },
+    {
+      "id": "staticcollectiondatasource-t-dispose",
+      "group": "data-sources",
+      "type": "StaticCollectionDataSource<T>",
+      "member": "Dispose",
+      "signatures": [
+        "public void Dispose()"
+      ],
+      "summary": "Disposes the items when `disposeItems` is `true`.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.DataSources.StaticCollectionDataSource<T>.Dispose() -> void"
+      ]
+    },
+    {
+      "id": "staticcollectiondatasource-t-disposeasync",
+      "group": "data-sources",
+      "type": "StaticCollectionDataSource<T>",
+      "member": "DisposeAsync",
+      "signatures": [
+        "public ValueTask DisposeAsync()"
+      ],
+      "summary": "Does what `Dispose` does.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.DataSources.StaticCollectionDataSource<T>.DisposeAsync() -> System.Threading.Tasks.ValueTask"
+      ]
+    },
+    {
+      "id": "staticcollectiondatasource-t-getchangetoken",
+      "group": "data-sources",
+      "type": "StaticCollectionDataSource<T>",
+      "member": "GetChangeToken",
+      "signatures": [
+        "public IChangeToken GetChangeToken()"
+      ],
+      "summary": "Returns a token that never changes.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.DataSources.StaticCollectionDataSource<T>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!"
+      ]
+    },
+    {
+      "id": "staticcollectiondatasource-t-ctor",
+      "group": "data-sources",
+      "type": "StaticCollectionDataSource<T>",
+      "member": "StaticCollectionDataSource",
+      "signatures": [
+        "public StaticCollectionDataSource(IEnumerable<T> collection, bool disposeItems = false)"
+      ],
+      "summary": "The constructor.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.DataSources.StaticCollectionDataSource<T>.StaticCollectionDataSource(System.Collections.Generic.IEnumerable<T>! collection, bool disposeItems = false) -> void"
+      ]
+    },
+    {
+      "id": "observablecollectiondatasource-t",
+      "group": "data-sources",
+      "type": "ObservableCollectionDataSource<T>",
+      "member": null,
+      "signatures": [
+        "public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDataSource<T>"
+      ],
+      "summary": "A data source over an observable collection.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.DataSources.ObservableCollectionDataSource<T>"
+      ]
+    },
+    {
+      "id": "observablecollectiondatasource-t-collection",
+      "group": "data-sources",
+      "type": "ObservableCollectionDataSource<T>",
+      "member": "Collection",
+      "signatures": [
+        "public IEnumerable<T> Collection { get; }"
+      ],
+      "summary": "The current items.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.DataSources.ObservableCollectionDataSource<T>.Collection.get -> System.Collections.Generic.IEnumerable<T>!"
+      ]
+    },
+    {
+      "id": "observablecollectiondatasource-t-dispose",
+      "group": "data-sources",
+      "type": "ObservableCollectionDataSource<T>",
+      "member": "Dispose",
+      "signatures": [
+        "public void Dispose()"
+      ],
+      "summary": "Stops listening, and disposes the items when `disposeItems` is `true`.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.DataSources.ObservableCollectionDataSource<T>.Dispose() -> void"
+      ]
+    },
+    {
+      "id": "observablecollectiondatasource-t-disposeasync",
+      "group": "data-sources",
+      "type": "ObservableCollectionDataSource<T>",
+      "member": "DisposeAsync",
+      "signatures": [
+        "public ValueTask DisposeAsync()"
+      ],
+      "summary": "Does what `Dispose` does.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.DataSources.ObservableCollectionDataSource<T>.DisposeAsync() -> System.Threading.Tasks.ValueTask"
+      ]
+    },
+    {
+      "id": "observablecollectiondatasource-t-getchangetoken",
+      "group": "data-sources",
+      "type": "ObservableCollectionDataSource<T>",
+      "member": "GetChangeToken",
+      "signatures": [
+        "public IChangeToken GetChangeToken()"
+      ],
+      "summary": "Returns a token that signals the next change.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.DataSources.ObservableCollectionDataSource<T>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!"
+      ]
+    },
+    {
+      "id": "observablecollectiondatasource-t-ctor",
+      "group": "data-sources",
+      "type": "ObservableCollectionDataSource<T>",
+      "member": "ObservableCollectionDataSource",
+      "signatures": [
+        "public ObservableCollectionDataSource(ObservableCollection<T> observableCollection, bool disposeItems = false)"
+      ],
+      "summary": "The constructor.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.DataSources.ObservableCollectionDataSource<T>.ObservableCollectionDataSource(System.Collections.ObjectModel.ObservableCollection<T>! observableCollection, bool disposeItems = false) -> void"
+      ]
+    },
+    {
+      "id": "mutablecollectiondatasource-t",
+      "group": "data-sources",
+      "type": "MutableCollectionDataSource<T>",
+      "member": null,
+      "signatures": [
+        "public sealed class MutableCollectionDataSource<T> : IMutableCollectionDataSource<T>"
+      ],
+      "summary": "The mutable source, which never disposes its items.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>"
+      ]
+    },
+    {
+      "id": "mutablecollectiondatasource-t-add",
+      "group": "data-sources",
+      "type": "MutableCollectionDataSource<T>",
+      "member": "Add",
+      "signatures": [
+        "public void Add(T item)"
+      ],
+      "summary": "Appends one item.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Add(T item) -> void"
+      ]
+    },
+    {
+      "id": "mutablecollectiondatasource-t-addrange",
+      "group": "data-sources",
+      "type": "MutableCollectionDataSource<T>",
+      "member": "AddRange",
+      "signatures": [
+        "public void AddRange(IEnumerable<T> items)"
+      ],
+      "summary": "Appends the items, and signals nothing when there are none.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.AddRange(System.Collections.Generic.IEnumerable<T>! items) -> void"
+      ]
+    },
+    {
+      "id": "mutablecollectiondatasource-t-clear",
+      "group": "data-sources",
+      "type": "MutableCollectionDataSource<T>",
+      "member": "Clear",
+      "signatures": [
+        "public void Clear()"
+      ],
+      "summary": "Removes every item, and signals nothing when there are none.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Clear() -> void"
+      ]
+    },
+    {
+      "id": "mutablecollectiondatasource-t-collection",
+      "group": "data-sources",
+      "type": "MutableCollectionDataSource<T>",
+      "member": "Collection",
+      "signatures": [
+        "public IEnumerable<T> Collection { get; }"
+      ],
+      "summary": "The current items.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Collection.get -> System.Collections.Generic.IEnumerable<T>!"
+      ]
+    },
+    {
+      "id": "mutablecollectiondatasource-t-dispose",
+      "group": "data-sources",
+      "type": "MutableCollectionDataSource<T>",
+      "member": "Dispose",
+      "signatures": [
+        "public void Dispose()"
+      ],
+      "summary": "Drops the items.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Dispose() -> void"
+      ]
+    },
+    {
+      "id": "mutablecollectiondatasource-t-disposeasync",
+      "group": "data-sources",
+      "type": "MutableCollectionDataSource<T>",
+      "member": "DisposeAsync",
+      "signatures": [
+        "public ValueTask DisposeAsync()"
+      ],
+      "summary": "Does what `Dispose` does.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.DisposeAsync() -> System.Threading.Tasks.ValueTask"
+      ]
+    },
+    {
+      "id": "mutablecollectiondatasource-t-getchangetoken",
+      "group": "data-sources",
+      "type": "MutableCollectionDataSource<T>",
+      "member": "GetChangeToken",
+      "signatures": [
+        "public IChangeToken GetChangeToken()"
+      ],
+      "summary": "Returns a token that signals the next change.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!"
+      ]
+    },
+    {
+      "id": "mutablecollectiondatasource-t-ctor",
+      "group": "data-sources",
+      "type": "MutableCollectionDataSource<T>",
+      "member": "MutableCollectionDataSource",
+      "signatures": [
+        "public MutableCollectionDataSource()",
+        "public MutableCollectionDataSource(IEnumerable<T> items)"
+      ],
+      "summary": "The constructors, empty or with a copy of the items.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.MutableCollectionDataSource() -> void",
+        "NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.MutableCollectionDataSource(System.Collections.Generic.IEnumerable<T>! items) -> void"
+      ]
+    },
+    {
+      "id": "mutablecollectiondatasource-t-remove",
+      "group": "data-sources",
+      "type": "MutableCollectionDataSource<T>",
+      "member": "Remove",
+      "signatures": [
+        "public void Remove(T item)"
+      ],
+      "summary": "Removes the first equal item, and signals nothing when there is none.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Remove(T item) -> void"
+      ]
+    },
+    {
+      "id": "mutablecollectiondatasource-t-replace",
+      "group": "data-sources",
+      "type": "MutableCollectionDataSource<T>",
+      "member": "Replace",
+      "signatures": [
+        "public void Replace(IEnumerable<T> items)"
+      ],
+      "summary": "Swaps in a copy of the items.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Replace(System.Collections.Generic.IEnumerable<T>! items) -> void"
+      ]
+    },
+    {
+      "id": "mutablecollectiondatasource-t-update",
+      "group": "data-sources",
+      "type": "MutableCollectionDataSource<T>",
+      "member": "Update",
+      "signatures": [
+        "public void Update(Func<IReadOnlyList<T>, IEnumerable<T>> update)"
+      ],
+      "summary": "Swaps in what a function returns for the current items, running it under the source's lock.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.MutableCollectionDataSource<T>.Update(System.Func<System.Collections.Generic.IReadOnlyList<T>!, System.Collections.Generic.IEnumerable<T>!>! update) -> void"
+      ]
+    },
+    {
+      "id": "changetokencollectiondatasource-t",
+      "group": "data-sources",
+      "type": "ChangeTokenCollectionDataSource<T>",
+      "member": null,
+      "signatures": [
+        "public sealed class ChangeTokenCollectionDataSource<T> : IDisposableCollectionDataSource<T>"
+      ],
+      "summary": "A data source that loads its items on first read and reloads them each time its producer's change token signals.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>"
+      ]
+    },
+    {
+      "id": "changetokencollectiondatasource-t-ctor",
+      "group": "data-sources",
+      "type": "ChangeTokenCollectionDataSource<T>",
+      "member": "ChangeTokenCollectionDataSource",
+      "signatures": [
+        "public ChangeTokenCollectionDataSource(Func<IChangeToken?> changeTokenProducer, Func<IEnumerable<T>> load, Action<Exception>? handleException = null)"
+      ],
+      "summary": "The constructor, with an optional `handleException` for a failed reload.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.ChangeTokenCollectionDataSource(System.Func<Microsoft.Extensions.Primitives.IChangeToken?>! changeTokenProducer, System.Func<System.Collections.Generic.IEnumerable<T>!>! load, System.Action<System.Exception!>? handleException = null) -> void"
+      ]
+    },
+    {
+      "id": "changetokencollectiondatasource-t-collection",
+      "group": "data-sources",
+      "type": "ChangeTokenCollectionDataSource<T>",
+      "member": "Collection",
+      "signatures": [
+        "public IEnumerable<T> Collection { get; }"
+      ],
+      "summary": "The last loaded items, loaded on the first read.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.Collection.get -> System.Collections.Generic.IEnumerable<T>!"
+      ]
+    },
+    {
+      "id": "changetokencollectiondatasource-t-dispose",
+      "group": "data-sources",
+      "type": "ChangeTokenCollectionDataSource<T>",
+      "member": "Dispose",
+      "signatures": [
+        "public void Dispose()"
+      ],
+      "summary": "Stops listening and drops the items.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.Dispose() -> void"
+      ]
+    },
+    {
+      "id": "changetokencollectiondatasource-t-disposeasync",
+      "group": "data-sources",
+      "type": "ChangeTokenCollectionDataSource<T>",
+      "member": "DisposeAsync",
+      "signatures": [
+        "public ValueTask DisposeAsync()"
+      ],
+      "summary": "Does what `Dispose` does.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.DisposeAsync() -> System.Threading.Tasks.ValueTask"
+      ]
+    },
+    {
+      "id": "changetokencollectiondatasource-t-getchangetoken",
+      "group": "data-sources",
+      "type": "ChangeTokenCollectionDataSource<T>",
+      "member": "GetChangeToken",
+      "signatures": [
+        "public IChangeToken GetChangeToken()"
+      ],
+      "summary": "Returns a token that signals after the next reload.",
+      "page": "/guides/push-or-reload-items/",
+      "api": [
+        "NCode.LiveCollections.DataSources.ChangeTokenCollectionDataSource<T>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!"
+      ]
+    },
+    {
+      "id": "compositecollectiondatasource-t",
+      "group": "data-sources",
+      "type": "CompositeCollectionDataSource<T>",
+      "member": null,
+      "signatures": [
+        "public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionDataSource<T>"
+      ],
+      "summary": "A data source that combines several data sources.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>"
+      ]
+    },
+    {
+      "id": "compositecollectiondatasource-t-collection",
+      "group": "data-sources",
+      "type": "CompositeCollectionDataSource<T>",
+      "member": "Collection",
+      "signatures": [
+        "public IEnumerable<T> Collection { get; }"
+      ],
+      "summary": "The combined items.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.Collection.get -> System.Collections.Generic.IEnumerable<T>!"
+      ]
+    },
+    {
+      "id": "compositecollectiondatasource-t-combinefunc",
+      "group": "data-sources",
+      "type": "CompositeCollectionDataSource<T>",
+      "member": "CombineFunc",
+      "signatures": [
+        "public Func<IEnumerable<IEnumerable<T>>, IEnumerable<T>> CombineFunc { get; init; }"
+      ],
+      "summary": "The function that combines the sources' items.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.CombineFunc.get -> System.Func<System.Collections.Generic.IEnumerable<System.Collections.Generic.IEnumerable<T>!>!, System.Collections.Generic.IEnumerable<T>!>!",
+        "NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.CombineFunc.init -> void"
+      ]
+    },
+    {
+      "id": "compositecollectiondatasource-t-ctor",
+      "group": "data-sources",
+      "type": "CompositeCollectionDataSource<T>",
+      "member": "CompositeCollectionDataSource",
+      "signatures": [
+        "public CompositeCollectionDataSource(IEnumerable<ICollectionDataSource<T>> dataSources)",
+        "public CompositeCollectionDataSource(IEnumerable<ICollectionDataSource<T>> dataSources, IEnumerable<ISupportChangeToken> additionalChangeTokenProducers)"
+      ],
+      "summary": "The constructors.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.CompositeCollectionDataSource(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ISupportChangeToken!>! additionalChangeTokenProducers) -> void",
+        "NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.CompositeCollectionDataSource(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! dataSources) -> void"
+      ]
+    },
+    {
+      "id": "compositecollectiondatasource-t-dispose",
+      "group": "data-sources",
+      "type": "CompositeCollectionDataSource<T>",
+      "member": "Dispose",
+      "signatures": [
+        "public void Dispose()"
+      ],
+      "summary": "Disposes the sources it owns, synchronously.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.Dispose() -> void"
+      ]
+    },
+    {
+      "id": "compositecollectiondatasource-t-disposeasync",
+      "group": "data-sources",
+      "type": "CompositeCollectionDataSource<T>",
+      "member": "DisposeAsync",
+      "signatures": [
+        "public ValueTask DisposeAsync()"
+      ],
+      "summary": "Disposes the sources it owns, asynchronously.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.DisposeAsync() -> System.Threading.Tasks.ValueTask"
+      ]
+    },
+    {
+      "id": "compositecollectiondatasource-t-getchangetoken",
+      "group": "data-sources",
+      "type": "CompositeCollectionDataSource<T>",
+      "member": "GetChangeToken",
+      "signatures": [
+        "public IChangeToken GetChangeToken()"
+      ],
+      "summary": "Returns a token that signals when any source changes.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!"
+      ]
+    },
+    {
+      "id": "compositecollectiondatasource-t-owns",
+      "group": "data-sources",
+      "type": "CompositeCollectionDataSource<T>",
+      "member": "Owns",
+      "signatures": [
+        "public bool Owns { get; init; }"
+      ],
+      "summary": "Whether the composite disposes its sources, `true` by default.",
+      "page": "/guides/combine-data-sources/",
+      "api": [
+        "NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.Owns.get -> bool",
+        "NCode.LiveCollections.DataSources.CompositeCollectionDataSource<T>.Owns.init -> void"
+      ]
+    },
+    {
+      "id": "periodicpollingcollectiondatasource-titem-tstate",
+      "group": "data-sources",
+      "type": "PeriodicPollingCollectionDataSource<TItem, TState>",
+      "member": null,
+      "signatures": [
+        "public sealed class PeriodicPollingCollectionDataSource<TItem, TState> : IRefreshableCollectionDataSource<TItem>"
+      ],
+      "summary": "A data source that refreshes its items on an interval.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>"
+      ]
+    },
+    {
+      "id": "periodicpollingcollectiondatasource-titem-tstate-collection",
+      "group": "data-sources",
+      "type": "PeriodicPollingCollectionDataSource<TItem, TState>",
+      "member": "Collection",
+      "signatures": [
+        "public IEnumerable<TItem> Collection { get; }"
+      ],
+      "summary": "The current items.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.Collection.get -> System.Collections.Generic.IEnumerable<TItem>!"
+      ]
+    },
+    {
+      "id": "periodicpollingcollectiondatasource-titem-tstate-dispose",
+      "group": "data-sources",
+      "type": "PeriodicPollingCollectionDataSource<TItem, TState>",
+      "member": "Dispose",
+      "signatures": [
+        "public void Dispose()"
+      ],
+      "summary": "Cancels polling without waiting for a running refresh.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.Dispose() -> void"
+      ]
+    },
+    {
+      "id": "periodicpollingcollectiondatasource-titem-tstate-disposeasync",
+      "group": "data-sources",
+      "type": "PeriodicPollingCollectionDataSource<TItem, TState>",
+      "member": "DisposeAsync",
+      "signatures": [
+        "public ValueTask DisposeAsync()"
+      ],
+      "summary": "Stops polling and waits for the polling loop to end.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.DisposeAsync() -> System.Threading.Tasks.ValueTask"
+      ]
+    },
+    {
+      "id": "periodicpollingcollectiondatasource-titem-tstate-getchangetoken",
+      "group": "data-sources",
+      "type": "PeriodicPollingCollectionDataSource<TItem, TState>",
+      "member": "GetChangeToken",
+      "signatures": [
+        "public IChangeToken GetChangeToken()"
+      ],
+      "summary": "Returns a token that signals the next change.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!"
+      ]
+    },
+    {
+      "id": "periodicpollingcollectiondatasource-titem-tstate-ctor",
+      "group": "data-sources",
+      "type": "PeriodicPollingCollectionDataSource<TItem, TState>",
+      "member": "PeriodicPollingCollectionDataSource",
+      "signatures": [
+        "public PeriodicPollingCollectionDataSource(TState state, IReadOnlyCollection<TItem> initialCollection, TimeSpan refreshInterval, RefreshCollectionCallback<TItem, TState> refreshCollectionAsync)",
+        "public PeriodicPollingCollectionDataSource(TState state, IReadOnlyCollection<TItem> initialCollection, TimeSpan refreshInterval, RefreshCollectionCallback<TItem, TState> refreshCollectionAsync, HandleExceptionCallback? handleExceptionAsync)",
+        "public PeriodicPollingCollectionDataSource(TState state, IReadOnlyCollection<TItem> initialCollection, TimeSpan refreshInterval, RefreshCollectionCallback<TItem, TState> refreshCollectionAsync, HandleExceptionCallback? handleExceptionAsync, TimeProvider? timeProvider)",
+        "public PeriodicPollingCollectionDataSource(TState state, IReadOnlyCollection<TItem> initialCollection, TimeSpan refreshInterval, RefreshCollectionCallback<TItem, TState> refreshCollectionAsync, HandleExceptionCallback? handleExceptionAsync, TimeProvider? timeProvider, PeriodicPollingCollectionDataSourceOptions options)"
+      ],
+      "summary": "The constructors, which take the four required parameters, then `handleExceptionAsync`, then `timeProvider`, the clock its timer ticks on, then a `PeriodicPollingCollectionDataSourceOptions`.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.PeriodicPollingCollectionDataSource(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback? handleExceptionAsync, System.TimeProvider? timeProvider, NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions! options) -> void",
+        "NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.PeriodicPollingCollectionDataSource(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback? handleExceptionAsync, System.TimeProvider? timeProvider) -> void",
+        "NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.PeriodicPollingCollectionDataSource(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync, NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback? handleExceptionAsync) -> void",
+        "NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.PeriodicPollingCollectionDataSource(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! initialCollection, System.TimeSpan refreshInterval, NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>! refreshCollectionAsync) -> void"
+      ]
+    },
+    {
+      "id": "periodicpollingcollectiondatasource-titem-tstate-refreshasync",
+      "group": "data-sources",
+      "type": "PeriodicPollingCollectionDataSource<TItem, TState>",
+      "member": "RefreshAsync",
+      "signatures": [
+        "public ValueTask RefreshAsync(CancellationToken cancellationToken = default)"
+      ],
+      "summary": "Refreshes now, after a refresh already running, and throws a failure to its caller.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.DataSources.PeriodicPollingCollectionDataSource<TItem, TState>.RefreshAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask"
+      ]
+    },
+    {
+      "id": "collectiondatasourcedebounceextensions",
+      "group": "derived",
+      "type": "CollectionDataSourceDebounceExtensions",
+      "member": null,
+      "signatures": [
+        "public static class CollectionDataSourceDebounceExtensions",
+        "extension<T>(ICollectionDataSource<T> source)"
+      ],
+      "summary": "The extension members on `ICollectionDataSource<T>` that debounce any data source or provider, each an `IDisposableCollectionDataSource<T>` that owns its source unless `owns` is `false`.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionDataSourceDebounceExtensions",
+        "NCode.LiveCollections.CollectionDataSourceDebounceExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!)"
+      ]
+    },
+    {
+      "id": "collectiondatasourcedebounceextensions-debounce",
+      "group": "derived",
+      "type": "CollectionDataSourceDebounceExtensions",
+      "member": "Debounce",
+      "signatures": [
+        "public IDisposableCollectionDataSource<T> Debounce(TimeSpan quietPeriod, TimeProvider timeProvider)",
+        "public IDisposableCollectionDataSource<T> Debounce(TimeSpan quietPeriod, TimeProvider timeProvider, bool owns)"
+      ],
+      "summary": "Signals once after the source has been quiet for `quietPeriod`, timed on the `TimeProvider` it is given, and hands out the source's latest snapshot.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionDataSourceDebounceExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).Debounce(System.TimeSpan quietPeriod, System.TimeProvider! timeProvider, bool owns) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!",
+        "NCode.LiveCollections.CollectionDataSourceDebounceExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).Debounce(System.TimeSpan quietPeriod, System.TimeProvider! timeProvider) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!",
+        "static NCode.LiveCollections.CollectionDataSourceDebounceExtensions.Debounce<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.TimeSpan quietPeriod, System.TimeProvider! timeProvider, bool owns) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!",
+        "static NCode.LiveCollections.CollectionDataSourceDebounceExtensions.Debounce<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.TimeSpan quietPeriod, System.TimeProvider! timeProvider) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!"
+      ]
+    },
+    {
+      "id": "collectiondatasourcetransformextensions",
+      "group": "derived",
+      "type": "CollectionDataSourceTransformExtensions",
+      "member": null,
+      "signatures": [
+        "public static class CollectionDataSourceTransformExtensions",
+        "extension<T>(ICollectionDataSource<T> source)"
+      ],
+      "summary": "The extension members on `ICollectionDataSource<T>` that derive a live data source from any data source or provider, each an `IDisposableCollectionDataSource<T>` that owns its source unless `owns` is `false`.",
+      "page": "/guides/derive-a-data-source/",
+      "api": [
+        "NCode.LiveCollections.CollectionDataSourceTransformExtensions",
+        "NCode.LiveCollections.CollectionDataSourceTransformExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!)"
+      ]
+    },
+    {
+      "id": "collectiondatasourcetransformextensions-concatsources",
+      "group": "derived",
+      "type": "CollectionDataSourceTransformExtensions",
+      "member": "ConcatSources",
+      "signatures": [
+        "public IDisposableCollectionDataSource<T> ConcatSources(IEnumerable<ICollectionDataSource<T>> others)",
+        "public IDisposableCollectionDataSource<T> ConcatSources(IEnumerable<ICollectionDataSource<T>> others, bool owns)"
+      ],
+      "summary": "Concatenates the source and the others, in order, and signals when any of them does.",
+      "page": "/guides/derive-a-data-source/",
+      "api": [
+        "NCode.LiveCollections.CollectionDataSourceTransformExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).ConcatSources(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! others, bool owns) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!",
+        "NCode.LiveCollections.CollectionDataSourceTransformExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).ConcatSources(System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! others) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!",
+        "static NCode.LiveCollections.CollectionDataSourceTransformExtensions.ConcatSources<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! others, bool owns) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!",
+        "static NCode.LiveCollections.CollectionDataSourceTransformExtensions.ConcatSources<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Collections.Generic.IEnumerable<NCode.LiveCollections.ICollectionDataSource<T>!>! others) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!"
+      ]
+    },
+    {
+      "id": "collectiondatasourcetransformextensions-selectitems",
+      "group": "derived",
+      "type": "CollectionDataSourceTransformExtensions",
+      "member": "SelectItems",
+      "signatures": [
+        "public IDisposableCollectionDataSource<TResult> SelectItems<TResult>(Func<T, TResult> selector)",
+        "public IDisposableCollectionDataSource<TResult> SelectItems<TResult>(Func<T, TResult> selector, bool owns)"
+      ],
+      "summary": "Maps each item.",
+      "page": "/guides/derive-a-data-source/",
+      "api": [
+        "NCode.LiveCollections.CollectionDataSourceTransformExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).SelectItems<TResult>(System.Func<T, TResult>! selector, bool owns) -> NCode.LiveCollections.IDisposableCollectionDataSource<TResult>!",
+        "NCode.LiveCollections.CollectionDataSourceTransformExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).SelectItems<TResult>(System.Func<T, TResult>! selector) -> NCode.LiveCollections.IDisposableCollectionDataSource<TResult>!",
+        "static NCode.LiveCollections.CollectionDataSourceTransformExtensions.SelectItems<T, TResult>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Func<T, TResult>! selector, bool owns) -> NCode.LiveCollections.IDisposableCollectionDataSource<TResult>!",
+        "static NCode.LiveCollections.CollectionDataSourceTransformExtensions.SelectItems<T, TResult>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Func<T, TResult>! selector) -> NCode.LiveCollections.IDisposableCollectionDataSource<TResult>!"
+      ]
+    },
+    {
+      "id": "collectiondatasourcetransformextensions-transform",
+      "group": "derived",
+      "type": "CollectionDataSourceTransformExtensions",
+      "member": "Transform",
+      "signatures": [
+        "public IDisposableCollectionDataSource<TResult> Transform<TResult>(Func<IEnumerable<T>, IEnumerable<TResult>> transform)",
+        "public IDisposableCollectionDataSource<TResult> Transform<TResult>(Func<IEnumerable<T>, IEnumerable<TResult>> transform, bool owns)"
+      ],
+      "summary": "Derives the items from the whole collection.",
+      "page": "/guides/derive-a-data-source/",
+      "api": [
+        "NCode.LiveCollections.CollectionDataSourceTransformExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).Transform<TResult>(System.Func<System.Collections.Generic.IEnumerable<T>!, System.Collections.Generic.IEnumerable<TResult>!>! transform, bool owns) -> NCode.LiveCollections.IDisposableCollectionDataSource<TResult>!",
+        "NCode.LiveCollections.CollectionDataSourceTransformExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).Transform<TResult>(System.Func<System.Collections.Generic.IEnumerable<T>!, System.Collections.Generic.IEnumerable<TResult>!>! transform) -> NCode.LiveCollections.IDisposableCollectionDataSource<TResult>!",
+        "static NCode.LiveCollections.CollectionDataSourceTransformExtensions.Transform<T, TResult>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Func<System.Collections.Generic.IEnumerable<T>!, System.Collections.Generic.IEnumerable<TResult>!>! transform, bool owns) -> NCode.LiveCollections.IDisposableCollectionDataSource<TResult>!",
+        "static NCode.LiveCollections.CollectionDataSourceTransformExtensions.Transform<T, TResult>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Func<System.Collections.Generic.IEnumerable<T>!, System.Collections.Generic.IEnumerable<TResult>!>! transform) -> NCode.LiveCollections.IDisposableCollectionDataSource<TResult>!"
+      ]
+    },
+    {
+      "id": "collectiondatasourcetransformextensions-whereitems",
+      "group": "derived",
+      "type": "CollectionDataSourceTransformExtensions",
+      "member": "WhereItems",
+      "signatures": [
+        "public IDisposableCollectionDataSource<T> WhereItems(Func<T, bool> predicate)",
+        "public IDisposableCollectionDataSource<T> WhereItems(Func<T, bool> predicate, bool owns)"
+      ],
+      "summary": "Keeps the items that match.",
+      "page": "/guides/derive-a-data-source/",
+      "api": [
+        "NCode.LiveCollections.CollectionDataSourceTransformExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).WhereItems(System.Func<T, bool>! predicate, bool owns) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!",
+        "NCode.LiveCollections.CollectionDataSourceTransformExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).WhereItems(System.Func<T, bool>! predicate) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!",
+        "static NCode.LiveCollections.CollectionDataSourceTransformExtensions.WhereItems<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Func<T, bool>! predicate, bool owns) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!",
+        "static NCode.LiveCollections.CollectionDataSourceTransformExtensions.WhereItems<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Func<T, bool>! predicate) -> NCode.LiveCollections.IDisposableCollectionDataSource<T>!"
+      ]
+    },
+    {
+      "id": "refreshcollectioncallback-titem-tstate",
+      "group": "polling",
+      "type": "RefreshCollectionCallback<TItem, TState>",
+      "member": null,
+      "signatures": [
+        "public delegate ValueTask<RefreshCollectionResult<TItem>> RefreshCollectionCallback<TItem, in TState>(TState state, IReadOnlyCollection<TItem> current, CancellationToken cancellationToken)"
+      ],
+      "summary": "The delegate a polling source calls to refresh.",
+      "page": "/guides/poll-a-remote-source/",
+      "api": [
+        "NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>",
+        "virtual NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback<TItem, TState>.Invoke(TState state, System.Collections.Generic.IReadOnlyCollection<TItem>! current, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>>"
+      ]
+    },
+    {
+      "id": "handleexceptioncallback",
+      "group": "polling",
+      "type": "HandleExceptionCallback",
+      "member": null,
+      "signatures": [
+        "public delegate ValueTask HandleExceptionCallback(ExceptionDispatchInfo exception, CancellationToken cancellationToken)"
+      ],
+      "summary": "The delegate a polling source calls when a refresh throws.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback",
+        "virtual NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback.Invoke(System.Runtime.ExceptionServices.ExceptionDispatchInfo! exception, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask"
+      ]
+    },
+    {
+      "id": "refreshcollectionresult-titem",
+      "group": "polling",
+      "type": "RefreshCollectionResult<TItem>",
+      "member": null,
+      "signatures": [
+        "public readonly struct RefreshCollectionResult<TItem>"
+      ],
+      "summary": "The outcome of one refresh.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>"
+      ]
+    },
+    {
+      "id": "refreshcollectionresult-titem-ischanged",
+      "group": "polling",
+      "type": "RefreshCollectionResult<TItem>",
+      "member": "IsChanged",
+      "signatures": [
+        "public bool IsChanged { get; }"
+      ],
+      "summary": "Whether the refresh produced a new collection.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>.IsChanged.get -> bool"
+      ]
+    },
+    {
+      "id": "refreshcollectionresult-titem-isunchanged",
+      "group": "polling",
+      "type": "RefreshCollectionResult<TItem>",
+      "member": "IsUnchanged",
+      "signatures": [
+        "public bool IsUnchanged { get; }"
+      ],
+      "summary": "Whether the refresh left the collection as it was.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>.IsUnchanged.get -> bool"
+      ]
+    },
+    {
+      "id": "refreshcollectionresult-titem-newcollection",
+      "group": "polling",
+      "type": "RefreshCollectionResult<TItem>",
+      "member": "NewCollection",
+      "signatures": [
+        "public IReadOnlyCollection<TItem>? NewCollection { get; }"
+      ],
+      "summary": "The new collection, when there is one.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>.NewCollection.get -> System.Collections.Generic.IReadOnlyCollection<TItem>?"
+      ]
+    },
+    {
+      "id": "refreshcollectionresult-titem-ctor",
+      "group": "polling",
+      "type": "RefreshCollectionResult<TItem>",
+      "member": "RefreshCollectionResult",
+      "signatures": [
+        "public RefreshCollectionResult()",
+        "public RefreshCollectionResult(IReadOnlyCollection<TItem> newCollection)"
+      ],
+      "summary": "The constructors.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>.RefreshCollectionResult() -> void",
+        "NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>.RefreshCollectionResult(System.Collections.Generic.IReadOnlyCollection<TItem>! newCollection) -> void"
+      ]
+    },
+    {
+      "id": "refreshcollectionresultfactory",
+      "group": "polling",
+      "type": "RefreshCollectionResultFactory",
+      "member": null,
+      "signatures": [
+        "public static class RefreshCollectionResultFactory"
+      ],
+      "summary": "Creates refresh results.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "NCode.LiveCollections.PeriodicPolling.RefreshCollectionResultFactory"
+      ]
+    },
+    {
+      "id": "refreshcollectionresultfactory-changed",
+      "group": "polling",
+      "type": "RefreshCollectionResultFactory",
+      "member": "Changed",
+      "signatures": [
+        "public static RefreshCollectionResult<TItem> Changed<TItem>(IReadOnlyCollection<TItem> newCollection)"
+      ],
+      "summary": "A result that carries a new collection.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "static NCode.LiveCollections.PeriodicPolling.RefreshCollectionResultFactory.Changed<TItem>(System.Collections.Generic.IReadOnlyCollection<TItem>! newCollection) -> NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>"
+      ]
+    },
+    {
+      "id": "refreshcollectionresultfactory-unchanged",
+      "group": "polling",
+      "type": "RefreshCollectionResultFactory",
+      "member": "Unchanged",
+      "signatures": [
+        "public static RefreshCollectionResult<TItem> Unchanged<TItem>()"
+      ],
+      "summary": "A result that leaves the collection as it was.",
+      "page": "/concepts/periodic-polling/",
+      "api": [
+        "static NCode.LiveCollections.PeriodicPolling.RefreshCollectionResultFactory.Unchanged<TItem>() -> NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>"
+      ]
+    },
+    {
+      "id": "refreshcollectionresults",
+      "group": "polling",
+      "type": "RefreshCollectionResults",
+      "member": null,
+      "signatures": [
+        "public static class RefreshCollectionResults"
+      ],
+      "summary": "Compares a poll's items with the current ones.",
+      "page": "/guides/poll-a-remote-source/",
+      "api": [
+        "NCode.LiveCollections.PeriodicPolling.RefreshCollectionResults"
+      ]
+    },
+    {
+      "id": "refreshcollectionresults-changedifdifferent",
+      "group": "polling",
+      "type": "RefreshCollectionResults",
+      "member": "ChangedIfDifferent",
+      "signatures": [
+        "public static RefreshCollectionResult<TItem> ChangedIfDifferent<TItem>(IReadOnlyCollection<TItem> current, IReadOnlyCollection<TItem> next)",
+        "public static RefreshCollectionResult<TItem> ChangedIfDifferent<TItem>(IReadOnlyCollection<TItem> current, IReadOnlyCollection<TItem> next, IEqualityComparer<TItem> comparer)"
+      ],
+      "summary": "`Unchanged` when both hold equal items in the same order, under the default or a given comparer, and `Changed` otherwise.",
+      "page": "/guides/poll-a-remote-source/",
+      "api": [
+        "static NCode.LiveCollections.PeriodicPolling.RefreshCollectionResults.ChangedIfDifferent<TItem>(System.Collections.Generic.IReadOnlyCollection<TItem>! current, System.Collections.Generic.IReadOnlyCollection<TItem>! next, System.Collections.Generic.IEqualityComparer<TItem>! comparer) -> NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>",
+        "static NCode.LiveCollections.PeriodicPolling.RefreshCollectionResults.ChangedIfDifferent<TItem>(System.Collections.Generic.IReadOnlyCollection<TItem>! current, System.Collections.Generic.IReadOnlyCollection<TItem>! next) -> NCode.LiveCollections.PeriodicPolling.RefreshCollectionResult<TItem>"
+      ]
+    },
+    {
+      "id": "supportchangetokenextensions",
+      "group": "consumers",
+      "type": "SupportChangeTokenExtensions",
+      "member": null,
+      "signatures": [
+        "public static class SupportChangeTokenExtensions",
+        "extension(ISupportChangeToken source)"
+      ],
+      "summary": "The extension member on `ISupportChangeToken` that waits for the next change of any data source or provider.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.SupportChangeTokenExtensions",
+        "NCode.LiveCollections.SupportChangeTokenExtensions.extension(NCode.LiveCollections.ISupportChangeToken!)"
+      ]
+    },
+    {
+      "id": "supportchangetokenextensions-waitforchangeasync",
+      "group": "consumers",
+      "type": "SupportChangeTokenExtensions",
+      "member": "WaitForChangeAsync",
+      "signatures": [
+        "public ValueTask WaitForChangeAsync(CancellationToken cancellationToken = default)"
+      ],
+      "summary": "Completes on the next signal, at once when the token has already changed or the source is disposed while it waits, and throws `OperationCanceledException` when its token is cancelled.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.SupportChangeTokenExtensions.extension(NCode.LiveCollections.ISupportChangeToken!).WaitForChangeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask",
+        "static NCode.LiveCollections.SupportChangeTokenExtensions.WaitForChangeAsync(this NCode.LiveCollections.ISupportChangeToken! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask"
+      ]
+    },
+    {
+      "id": "collectiondatasourcewatchextensions",
+      "group": "consumers",
+      "type": "CollectionDataSourceWatchExtensions",
+      "member": null,
+      "signatures": [
+        "public static class CollectionDataSourceWatchExtensions",
+        "extension<T>(ICollectionDataSource<T> source)"
+      ],
+      "summary": "The extension members on `ICollectionDataSource<T>` that react to each change of a data source.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionDataSourceWatchExtensions",
+        "NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!)"
+      ]
+    },
+    {
+      "id": "collectiondatasourcewatchextensions-onchange",
+      "group": "consumers",
+      "type": "CollectionDataSourceWatchExtensions",
+      "member": "OnChange",
+      "signatures": [
+        "public IDisposable OnChange(Action<IEnumerable<T>> callback)"
+      ],
+      "summary": "Calls the callback with the new collection on each change until the subscription is disposed, and keeps calling it after it throws.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).OnChange(System.Action<System.Collections.Generic.IEnumerable<T>!>! callback) -> System.IDisposable!",
+        "static NCode.LiveCollections.CollectionDataSourceWatchExtensions.OnChange<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Action<System.Collections.Generic.IEnumerable<T>!>! callback) -> System.IDisposable!"
+      ]
+    },
+    {
+      "id": "collectiondatasourcewatchextensions-watchasync",
+      "group": "consumers",
+      "type": "CollectionDataSourceWatchExtensions",
+      "member": "WatchAsync",
+      "signatures": [
+        "public IAsyncEnumerable<IEnumerable<T>> WatchAsync(CancellationToken cancellationToken = default)"
+      ],
+      "summary": "Yields the current collection, then the latest one after each change, for `await foreach`.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).WatchAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<System.Collections.Generic.IEnumerable<T>!>!",
+        "static NCode.LiveCollections.CollectionDataSourceWatchExtensions.WatchAsync<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<System.Collections.Generic.IEnumerable<T>!>!"
+      ]
+    },
+    {
+      "id": "collectiondatasourcewatchextensions-watchdiffsasync",
+      "group": "consumers",
+      "type": "CollectionDataSourceWatchExtensions",
+      "member": "WatchDiffsAsync",
+      "signatures": [
+        "public IAsyncEnumerable<CollectionDiff<T>> WatchDiffsAsync(CancellationToken cancellationToken)",
+        "public IAsyncEnumerable<CollectionDiff<T>> WatchDiffsAsync(IEqualityComparer<T> comparer, CancellationToken cancellationToken)"
+      ],
+      "summary": "Yields the current items as added, then the items each change added and removed, under the default or a given equality comparer, for `await foreach`.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).WatchDiffsAsync(System.Collections.Generic.IEqualityComparer<T>! comparer, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<NCode.LiveCollections.CollectionDiff<T>!>!",
+        "NCode.LiveCollections.CollectionDataSourceWatchExtensions.extension<T>(NCode.LiveCollections.ICollectionDataSource<T>!).WatchDiffsAsync(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<NCode.LiveCollections.CollectionDiff<T>!>!",
+        "static NCode.LiveCollections.CollectionDataSourceWatchExtensions.WatchDiffsAsync<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Collections.Generic.IEqualityComparer<T>! comparer, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<NCode.LiveCollections.CollectionDiff<T>!>!",
+        "static NCode.LiveCollections.CollectionDataSourceWatchExtensions.WatchDiffsAsync<T>(this NCode.LiveCollections.ICollectionDataSource<T>! source, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<NCode.LiveCollections.CollectionDiff<T>!>!"
+      ]
+    },
+    {
+      "id": "collectionproviderwatchextensions",
+      "group": "consumers",
+      "type": "CollectionProviderWatchExtensions",
+      "member": null,
+      "signatures": [
+        "public static class CollectionProviderWatchExtensions",
+        "extension<TItem, TCollection>(ICollectionProvider<TItem, TCollection> provider)"
+      ],
+      "summary": "The extension members on `ICollectionProvider<TItem, TCollection>` that hand over the provider's own collection type, and win over the data source members on a provider.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionProviderWatchExtensions",
+        "NCode.LiveCollections.CollectionProviderWatchExtensions.extension<TItem, TCollection>(NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!)"
+      ]
+    },
+    {
+      "id": "collectionproviderwatchextensions-onchange",
+      "group": "consumers",
+      "type": "CollectionProviderWatchExtensions",
+      "member": "OnChange",
+      "signatures": [
+        "public IDisposable OnChange(Action<TCollection> callback)"
+      ],
+      "summary": "Calls the callback with the rebuilt collection on each rebuild until the subscription is disposed.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionProviderWatchExtensions.extension<TItem, TCollection>(NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!).OnChange(System.Action<TCollection>! callback) -> System.IDisposable!",
+        "static NCode.LiveCollections.CollectionProviderWatchExtensions.OnChange<TItem, TCollection>(this NCode.LiveCollections.ICollectionProvider<TItem, TCollection>! provider, System.Action<TCollection>! callback) -> System.IDisposable!"
+      ]
+    },
+    {
+      "id": "collectionproviderwatchextensions-watchasync",
+      "group": "consumers",
+      "type": "CollectionProviderWatchExtensions",
+      "member": "WatchAsync",
+      "signatures": [
+        "public IAsyncEnumerable<TCollection> WatchAsync(CancellationToken cancellationToken = default)"
+      ],
+      "summary": "Yields the current collection, then the latest one after each rebuild, for `await foreach`.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionProviderWatchExtensions.extension<TItem, TCollection>(NCode.LiveCollections.ICollectionProvider<TItem, TCollection>!).WatchAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<TCollection>!",
+        "static NCode.LiveCollections.CollectionProviderWatchExtensions.WatchAsync<TItem, TCollection>(this NCode.LiveCollections.ICollectionProvider<TItem, TCollection>! provider, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<TCollection>!"
+      ]
+    },
+    {
+      "id": "collectiondiff",
+      "group": "consumers",
+      "type": "CollectionDiff",
+      "member": null,
+      "signatures": [
+        "public static class CollectionDiff"
+      ],
+      "summary": "Computes which items one collection adds to and removes from another, counting duplicates and ignoring order.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionDiff"
+      ]
+    },
+    {
+      "id": "collectiondiff-compute",
+      "group": "consumers",
+      "type": "CollectionDiff",
+      "member": "Compute",
+      "signatures": [
+        "public static CollectionDiff<T> Compute<T>(IEnumerable<T> previous, IEnumerable<T> current)",
+        "public static CollectionDiff<T> Compute<T>(IEnumerable<T> previous, IEnumerable<T> current, IEqualityComparer<T> comparer)"
+      ],
+      "summary": "Returns the diff between two collections, under the default or a given equality comparer.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "static NCode.LiveCollections.CollectionDiff.Compute<T>(System.Collections.Generic.IEnumerable<T>! previous, System.Collections.Generic.IEnumerable<T>! current, System.Collections.Generic.IEqualityComparer<T>! comparer) -> NCode.LiveCollections.CollectionDiff<T>!",
+        "static NCode.LiveCollections.CollectionDiff.Compute<T>(System.Collections.Generic.IEnumerable<T>! previous, System.Collections.Generic.IEnumerable<T>! current) -> NCode.LiveCollections.CollectionDiff<T>!"
+      ]
+    },
+    {
+      "id": "collectiondiff-t",
+      "group": "consumers",
+      "type": "CollectionDiff<T>",
+      "member": null,
+      "signatures": [
+        "public sealed class CollectionDiff<T>"
+      ],
+      "summary": "The items a change added and removed, sealed.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionDiff<T>"
+      ]
+    },
+    {
+      "id": "collectiondiff-t-added",
+      "group": "consumers",
+      "type": "CollectionDiff<T>",
+      "member": "Added",
+      "signatures": [
+        "public ImmutableArray<T> Added { get; }"
+      ],
+      "summary": "The items added, in the order of the later collection.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionDiff<T>.Added.get -> System.Collections.Immutable.ImmutableArray<T>"
+      ]
+    },
+    {
+      "id": "collectiondiff-t-ctor",
+      "group": "consumers",
+      "type": "CollectionDiff<T>",
+      "member": "CollectionDiff",
+      "signatures": [
+        "public CollectionDiff(ImmutableArray<T> added, ImmutableArray<T> removed)"
+      ],
+      "summary": "The constructor, which treats a default array as empty.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionDiff<T>.CollectionDiff(System.Collections.Immutable.ImmutableArray<T> added, System.Collections.Immutable.ImmutableArray<T> removed) -> void"
+      ]
+    },
+    {
+      "id": "collectiondiff-t-isempty",
+      "group": "consumers",
+      "type": "CollectionDiff<T>",
+      "member": "IsEmpty",
+      "signatures": [
+        "public bool IsEmpty { get; }"
+      ],
+      "summary": "Whether nothing was added or removed.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionDiff<T>.IsEmpty.get -> bool"
+      ]
+    },
+    {
+      "id": "collectiondiff-t-removed",
+      "group": "consumers",
+      "type": "CollectionDiff<T>",
+      "member": "Removed",
+      "signatures": [
+        "public ImmutableArray<T> Removed { get; }"
+      ],
+      "summary": "The items removed, in the order of the earlier collection.",
+      "page": "/guides/react-to-changes/",
+      "api": [
+        "NCode.LiveCollections.CollectionDiff<T>.Removed.get -> System.Collections.Immutable.ImmutableArray<T>"
+      ]
+    },
+    {
+      "id": "livecollectionstelemetry",
+      "group": "telemetry",
+      "type": "LiveCollectionsTelemetry",
+      "member": null,
+      "signatures": [
+        "public static class LiveCollectionsTelemetry"
+      ],
+      "summary": "The names a host subscribes to for the library's metrics and traces, listed in the [metrics catalog](https://github.com/NCodeGroup/LiveCollections/blob/main/docs/metrics.md).",
+      "page": "/guides/collect-metrics-and-traces/",
+      "api": [
+        "NCode.LiveCollections.LiveCollectionsTelemetry"
+      ]
+    },
+    {
+      "id": "livecollectionstelemetry-activitysourcename",
+      "group": "telemetry",
+      "type": "LiveCollectionsTelemetry",
+      "member": "ActivitySourceName",
+      "signatures": [
+        "public const string ActivitySourceName = \"NCode.LiveCollections\""
+      ],
+      "summary": "`NCode.LiveCollections`, the source of the rebuild and refresh spans.",
+      "page": "/guides/collect-metrics-and-traces/",
+      "api": [
+        "const NCode.LiveCollections.LiveCollectionsTelemetry.ActivitySourceName = \"NCode.LiveCollections\" -> string!"
+      ]
+    },
+    {
+      "id": "livecollectionstelemetry-metername",
+      "group": "telemetry",
+      "type": "LiveCollectionsTelemetry",
+      "member": "MeterName",
+      "signatures": [
+        "public const string MeterName = \"NCode.LiveCollections\""
+      ],
+      "summary": "`NCode.LiveCollections`, the meter of the rebuild and refresh duration histograms.",
+      "page": "/guides/collect-metrics-and-traces/",
+      "api": [
+        "const NCode.LiveCollections.LiveCollectionsTelemetry.MeterName = \"NCode.LiveCollections\" -> string!"
+      ]
+    },
+    {
+      "id": "isupportchangetoken",
+      "group": "tokens",
+      "type": "ISupportChangeToken",
+      "member": null,
+      "signatures": [
+        "public interface ISupportChangeToken"
+      ],
+      "summary": "Anything that can hand out a change token.",
+      "page": "/guides/implement-a-data-source/",
+      "api": [
+        "NCode.LiveCollections.ISupportChangeToken"
+      ]
+    },
+    {
+      "id": "isupportchangetoken-getchangetoken",
+      "group": "tokens",
+      "type": "ISupportChangeToken",
+      "member": "GetChangeToken",
+      "signatures": [
+        "IChangeToken GetChangeToken()"
+      ],
+      "summary": "Returns a token that signals the next change.",
+      "page": "/guides/implement-a-data-source/",
+      "api": [
+        "NCode.LiveCollections.ISupportChangeToken.GetChangeToken() -> Microsoft.Extensions.Primitives.IChangeToken!"
+      ]
+    },
+    {
+      "id": "nullchangetoken",
+      "group": "tokens",
+      "type": "NullChangeToken",
+      "member": null,
+      "signatures": [
+        "public sealed class NullChangeToken : IChangeToken"
+      ],
+      "summary": "The token that never changes, which has no public constructor.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.NullChangeToken"
+      ]
+    },
+    {
+      "id": "nullchangetoken-activechangecallbacks",
+      "group": "tokens",
+      "type": "NullChangeToken",
+      "member": "ActiveChangeCallbacks",
+      "signatures": [
+        "public bool ActiveChangeCallbacks { get; }"
+      ],
+      "summary": "Always false.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.NullChangeToken.ActiveChangeCallbacks.get -> bool"
+      ]
+    },
+    {
+      "id": "nullchangetoken-haschanged",
+      "group": "tokens",
+      "type": "NullChangeToken",
+      "member": "HasChanged",
+      "signatures": [
+        "public bool HasChanged { get; }"
+      ],
+      "summary": "Always false.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.NullChangeToken.HasChanged.get -> bool"
+      ]
+    },
+    {
+      "id": "nullchangetoken-registerchangecallback",
+      "group": "tokens",
+      "type": "NullChangeToken",
+      "member": "RegisterChangeCallback",
+      "signatures": [
+        "public IDisposable RegisterChangeCallback(Action<object> callback, object? state)"
+      ],
+      "summary": "Registers nothing and returns a disposable that does nothing.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "NCode.LiveCollections.NullChangeToken.RegisterChangeCallback(System.Action<object!>! callback, object? state) -> System.IDisposable!"
+      ]
+    },
+    {
+      "id": "nullchangetoken-singleton",
+      "group": "tokens",
+      "type": "NullChangeToken",
+      "member": "Singleton",
+      "signatures": [
+        "public static IChangeToken Singleton { get; }"
+      ],
+      "summary": "The one instance, typed as `IChangeToken`.",
+      "page": "/concepts/data-sources-and-ownership/",
+      "api": [
+        "static NCode.LiveCollections.NullChangeToken.Singleton.get -> Microsoft.Extensions.Primitives.IChangeToken!"
+      ]
+    }
+  ]
+}

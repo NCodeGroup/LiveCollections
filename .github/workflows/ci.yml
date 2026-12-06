@@ -57,9 +57,9 @@ jobs:
       - name: Check the README layout
         run: ./.template/Test-Readme.ps1
       # The gate checks that each readme sample matches its test, that every relative link in the Markdown resolves, as
-      # the Markdown checks job below does, that the site's API map matches the public API and that the site's version
-      # label matches version.json's major version, then runs the Definition of Done, which builds, tests and, for a
-      # library, packs, as build/gate.ps1 and build/dod.ps1 say (ADR-1006, ADR-1012).
+      # the Markdown checks job below does, and that the site's API map matches the public API, then runs the Definition
+      # of Done, which builds, tests and, for a library, packs, as build/gate.ps1 and build/dod.ps1 say (ADR-1006,
+      # ADR-1012, ADR-1041).
       - name: Definition of Done
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
         run: ./build/gate.ps1

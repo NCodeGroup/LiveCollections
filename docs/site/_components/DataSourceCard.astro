@@ -1,0 +1,114 @@
+---
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+//
+// One outcome of "Which data source?": the data source, combinator or provider, what it is for, how to create it,
+// what to watch for, and links to its guide and its row of the behavior matrix, from
+// docs/site/_components/data/data-sources.json. `id` is the card's anchor there, written as a literal so the link
+// check sees it. The card holds no code: each guide it links shows a compiled sample.
+// Usage:
+//   <DataSourceCard id="a-fixed-set" outcome="static" />
+import dataSources from '@site/components/data/data-sources.json';
+import { inline, sitePath } from '@site/components/lib/text';
+
+interface Props {
+  id: string;
+  outcome: string;
+}
+const { id, outcome } = Astro.props;
+const card = dataSources.outcomes.find((o) => o.id === outcome);
+if (!card) throw new Error(`[which data source] no outcome "${outcome}" in docs/site/_components/data/data-sources.json`);
+if (card.anchor !== id) throw new Error(`[which data source] <DataSourceCard outcome="${outcome}"> needs id="${card.anchor}"`);
+---
+
+<article class:list={['dcard', 'not-content']} id={id} data-outcome={card.id} aria-labelledby={`${id}-title`}>
+  <header class="dcard__head">
+    <span class="dcard__group">{card.kind}</span>
+    <h3 class="dcard__title" id={`${id}-title`} set:html={inline(card.name)} />
+    <p class="dcard__use" set:html={inline(card.use)} />
+  </header>
+  <dl class="dcard__facts">
+    <div>
+      <dt>Create it</dt>
+      <dd set:html={inline(card.create)} />
+    </div>
+    <div>
+      <dt>Watch for</dt>
+      <dd set:html={inline(card.watchFor)} />
+    </div>
+  </dl>
+  <p class="dcard__links">
+    <a class="dcard__guide" href={sitePath(card.guide)}>{card.guideTitle}</a>
+    <a href={`${sitePath('/reference/behavior/')}#behavior-${card.id}`}>Its behavior</a>
+  </p>
+</article>
+
+<style>
+  .dcard {
+    scroll-margin-top: calc(var(--sl-nav-height) + var(--nc-space-5));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nc-space-4);
+    margin-block: var(--nc-space-5);
+    padding: var(--nc-space-5);
+    border: var(--nc-border-hair) solid var(--nc-color-border);
+    border-radius: var(--nc-radius-panel);
+    background: var(--nc-color-surface);
+    box-shadow: var(--nc-elevation-flush);
+    color: var(--nc-color-text);
+  }
+  .dcard:target,
+  .dcard.is-chosen {
+    border-color: var(--nc-color-primary-text);
+    box-shadow: 0 0 0 1px var(--nc-color-primary-text);
+  }
+  .dcard__head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--nc-space-2); }
+  .dcard__group {
+    font-size: 0.6875rem;
+    font-stretch: var(--nc-type-label-stretch);
+    font-weight: 600;
+    letter-spacing: var(--nc-type-label-tracking);
+    text-transform: uppercase;
+    color: var(--nc-color-text-muted);
+  }
+  .dcard__title {
+    margin: 0;
+    color: var(--nc-color-text);
+    font-size: var(--sl-text-xl);
+    font-stretch: var(--nc-type-heading-stretch);
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .dcard__title :global(code) { font-family: var(--nc-font-mono); font-stretch: var(--nc-type-code-stretch); font-size: 0.82em; overflow-wrap: anywhere; }
+  .dcard__use { margin: 0; color: var(--nc-color-text-secondary); }
+  .dcard__facts { display: grid; gap: var(--nc-space-3); margin: 0; }
+  .dcard__facts > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--nc-space-4); }
+  .dcard__facts dt {
+    padding-top: 0.1875rem;
+    font-size: 0.6875rem;
+    font-stretch: var(--nc-type-label-stretch);
+    font-weight: 600;
+    letter-spacing: var(--nc-type-label-tracking);
+    text-transform: uppercase;
+    color: var(--nc-color-text-muted);
+  }
+  .dcard__facts dd { margin: 0; font-size: var(--sl-text-sm); line-height: 1.5; overflow-wrap: anywhere; }
+  .dcard :global(code) { font-family: var(--nc-font-mono); font-stretch: var(--nc-type-code-stretch); }
+  .dcard__facts :global(code),
+  .dcard__use :global(code) {
+    padding: 0.06em 0.3em;
+    border: var(--nc-border-hair) solid var(--nc-color-border);
+    border-radius: var(--nc-radius-plate);
+    background: var(--nc-color-surface-sunken);
+    font-size: 0.88em;
+  }
+  .dcard__links { display: flex; flex-wrap: wrap; gap: var(--nc-space-2) var(--nc-space-5); margin: 0; font-size: var(--sl-text-xs); }
+  .dcard__links a { color: var(--nc-color-primary-text); text-underline-offset: 0.2em; overflow-wrap: anywhere; }
+  .dcard__guide { font-weight: 600; }
+  .dcard__links a::after { content: ' \2192'; }
+  @media (max-width: 40rem) {
+    .dcard { padding: var(--nc-space-4); }
+    .dcard__facts > div { grid-template-columns: minmax(0, 1fr); gap: var(--nc-space-1); }
+  }
+</style>

@@ -3,58 +3,163 @@ title: NCode.LiveCollections
 description: A .NET library that combines several data sources into one collection and rebuilds it whenever their IChangeTokens signal.
 tableOfContents: false
 hero:
-  title: One collection, always current.
-  tagline: Combine, derive and watch collections that rebuild whenever a source's change token signals.
+  title: >-
+    <span class="landing-eyebrow" aria-hidden="true"><span>NCode.LiveCollections</span><span>a .NET library from NCode
+    Group</span><span>Apache-2.0</span></span>One collection, always current.
+  tagline: >-
+    <p>Items live in several places: a fixed list, an <code>ObservableCollection&lt;T&gt;</code>, a configuration
+    reload, a remote service. NCode.LiveCollections combines them into one collection and rebuilds it whenever a
+    source's change token signals, and every sample on this site is a test.</p>
+    <p class="landing-limit">It never patches a collection: each change is one full rebuild. It does no I/O of its own:
+    a polling source calls your code on a timer.</p>
+  image:
+    html: >-
+      <figure class="landing-stack not-content" aria-label="A drawing: the quick start's observable source signals,
+      and its provider rebuilds its collection, then calls OnChange."><div class="landing-stack__lamps"
+      aria-hidden="true"><span class="ncode-status"><span class="ncode-lamp ncode-lamp--on"></span>Rebuilt</span><span
+      class="ncode-status"><span class="ncode-lamp ncode-lamp--on"></span>Signalled</span><span
+      class="ncode-readout">1 source</span></div><div class="landing-stack__screen" aria-hidden="true"><div
+      class="landing-stack__head"><span>provider</span><span>Collection</span></div><ol
+      class="landing-stack__rows"><li class="ls-row"><span class="ls-row__n">1</span><code>Add("beta")</code><span
+      class="ls-row__log">source signals</span></li><li class="ls-row"><span
+      class="ls-row__n">2</span><code>items.ToList()</code><span class="ls-row__log">alpha, beta</span></li><li
+      class="ls-row ls-row--cursor"><span class="ls-row__n">3</span><code>OnChange</code><span
+      class="ls-row__log">callback runs</span></li></ol></div><figcaption>The quick start's provider as its source
+      changes: adding an item signals the observable source, the provider rebuilds its collection, then its own token
+      signals and <code>OnChange</code> runs. A drawing of the order, not a trace of a real process.</figcaption></figure>
   actions:
-    - text: Get started
-      link: /quick-start/
+    - text: Quick start
+      link: /start/quick-start/
       icon: right-arrow
       variant: primary
-    - text: View on GitHub
-      link: https://github.com/NCodeGroup/LiveCollections
-      icon: external
+    - text: Which data source?
+      link: /start/which-data-source/
       variant: secondary
 ---
 
-import { Card, CardGrid, LinkCard } from '@ncodegroup/docs/components';
+import { Card, CardGrid } from '@ncodegroup/docs/components';
+import LandingHero from '@site/components/LandingHero.astro';
+import LandingSituations from '@site/components/LandingSituations.astro';
 
 ```sh
 dotnet add package NCode.LiveCollections
 ```
 
-<CardGrid>
-  <Card title="Several sources." icon="star">
-    Static, observable, mutable, change-token, composite and polling sources combine into one provider, and every provider is a data source too. Start with the [quick start](/quick-start/).
-  </Card>
-  <Card title="Rebuilt on change." icon="rocket">
-    Any source's `IChangeToken` triggers one full rebuild, then the provider's own token signals. Reads take no lock and never see a half-built collection.
-  </Card>
-  <Card title="Watch each change." icon="magnifier">
-    `OnChange`, `WaitForChangeAsync` and `WatchAsync` follow a provider's changes, and `WatchDiffsAsync` yields a `CollectionDiff<T>` with what each change added and removed.
-  </Card>
-  <Card title="Derive and debounce." icon="puzzle">
-    `Transform`, `SelectItems`, `WhereItems` and `ConcatSources` derive a live source from another, and `Debounce` signals once after a burst.
-  </Card>
-  <Card title="Push, reload or poll." icon="random">
-    Push items into a mutable source, reload them when a change token signals, or poll a remote service, refresh it on demand and back off after failures.
-  </Card>
-  <Card title="Registered and measured." icon="analytics">
-    `AddCollectionProvider` registers a provider the container disposes, and an `IMeterFactory` turns on metrics and traces for each rebuild and refresh.
-  </Card>
-</CardGrid>
+<LandingHero />
 
-## Where to go next
+<div class="landing-badges">
+
+[![NuGet version](https://img.shields.io/nuget/v/NCode.LiveCollections?logo=nuget)](https://www.nuget.org/packages/NCode.LiveCollections/)
+[![NuGet downloads](https://img.shields.io/nuget/dt/NCode.LiveCollections?logo=nuget)](https://www.nuget.org/packages/NCode.LiveCollections/)
+[![CI](https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml?query=branch%3Amain)
+[![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FLiveCollections%2Fmain%2Fsrc%2FNCode.LiveCollections%2FNCode.LiveCollections.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.LiveCollections#supportedframeworks-body-tab)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/NCodeGroup/LiveCollections/badge)](https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/LiveCollections)
+[![License](https://img.shields.io/github/license/NCodeGroup/LiveCollections)](https://github.com/NCodeGroup/LiveCollections/blob/main/LICENSE.txt)
+
+</div>
 
 <CardGrid>
-  <LinkCard title="Quick start" description="Install the package and watch a collection rebuild." href="/quick-start/" />
-  <LinkCard title="Combine data sources" description="Merge static, observable and polling sources into one provider." href="/guides/combine-data-sources/" />
-  <LinkCard title="React to changes" description="Subscribe with OnChange, wait or watch with await foreach, and see what each change added and removed." href="/guides/react-to-changes/" />
-  <LinkCard title="Poll a remote source" description="Refresh a collection from a remote source on a schedule or on demand, and back off after failures." href="/guides/poll-a-remote-source/" />
-  <LinkCard title="Own and dispose" description="Who disposes a data source, and when." href="/guides/own-and-dispose/" />
-  <LinkCard title="Implement a data source" description="Write your own data source for a provider." href="/guides/implement-a-data-source/" />
-  <LinkCard title="Push or reload items" description="Push a list from your code, or reload it when a change token signals." href="/guides/push-or-reload-items/" />
-  <LinkCard title="Derive a data source" description="Map, filter, reshape or join live sources with Transform, SelectItems, WhereItems and ConcatSources." href="/guides/derive-a-data-source/" />
-  <LinkCard title="Collect metrics and traces" description="Time rebuilds and refreshes, and trace them, through an IMeterFactory." href="/guides/collect-metrics-and-traces/" />
-  <LinkCard title="How a provider rebuilds" description="What happens between a change signal and the new collection." href="/concepts/how-a-provider-rebuilds/" />
-  <LinkCard title="API map" description="Every public type and member, in one list." href="/reference/api-map/" />
+<Card title="You have a task">
+
+Each guide is one situation, its code and its pitfalls.
+
+[Find your situation](#find-your-situation)
+
+</Card>
+<Card title="You are choosing a type">
+
+[Which data source?](/start/which-data-source/)
+
+[Behavior of every data source](/reference/behavior/)
+
+</Card>
+<Card title="You want the rules">
+
+[How a provider rebuilds](/concepts/how-a-provider-rebuilds/)
+
+[Data sources and ownership](/concepts/data-sources-and-ownership/)
+
+[Periodic polling](/concepts/periodic-polling/)
+
+</Card>
 </CardGrid>
+
+## At a glance
+
+Two static sources and an observable one feed one provider, which concatenates their items in source order. Adding an item to the observable collection signals its source, and the provider rebuilds.
+
+```cs snippet=CombineDataSources
+```
+
+The drawing above is the [quick start](/start/quick-start/), with one source; [combine data sources](/guides/combine-data-sources/) explains this sample.
+
+## What it does. What it does not.
+
+<CardGrid>
+<Card title="It does">
+
+- Rebuild one collection whenever any of its sources' change tokens signals, then signal its own.
+  [ADR-1007](https://github.com/NCodeGroup/LiveCollections/blob/main/docs/decisions/1007-a-provider-rebuilds-its-collection-when-any-change-token-it-aggregates-signals.md)
+- Hand every reader a snapshot that never changes, safe to read from any thread, with no lock on a read.
+  [ADR-1025](https://github.com/NCodeGroup/LiveCollections/blob/main/docs/decisions/1025-every-built-in-source-and-provider-hands-out-a-snapshot-that-is-safe-to-read-from-any-thread.md)
+- Treat every provider as a data source, so one provider feeds another.
+  [ADR-1023](https://github.com/NCodeGroup/LiveCollections/blob/main/docs/decisions/1023-every-collection-provider-is-a-data-source-asdatasource-is-removed-and-the-breaking-stories-ship-together-as-4-0-0.md)
+- Derive live sources with `Transform`, `SelectItems`, `WhereItems` and `ConcatSources`, and rebuild once per burst
+  with `Debounce`. [Derive a data source](/guides/derive-a-data-source/)
+- Poll a remote source on a timer or on demand, and back off after failures.
+  [Periodic polling](/concepts/periodic-polling/)
+- Dispose the sources a provider or a composite is given, unless `owns` is `false`.
+  [ADR-1027](https://github.com/NCodeGroup/LiveCollections/blob/main/docs/decisions/1027-owns-means-the-data-sources-a-provider-or-composite-is-given-and-defaults-to-true-and-disposeitems-disposes-a-sources-items.md)
+- Time and trace each rebuild and refresh once it is given an `IMeterFactory`.
+  [Collect metrics and traces](/guides/collect-metrics-and-traces/)
+
+</Card>
+<Card title="It does not">
+
+- Patch a collection. Each signal is one full rebuild, so a burst of edits is a burst of rebuilds unless you
+  `Debounce` it. [How a provider rebuilds](/concepts/how-a-provider-rebuilds/)
+- Build a collection no one has read. The first read builds it.
+- Dispose an extra change token producer, or the items of a mutable, change-token or polling source.
+- Hand a consumer's exception to the code that signalled: a change callback that throws is dropped.
+  [ADR-1019](https://github.com/NCodeGroup/LiveCollections/blob/main/docs/decisions/1019-the-observable-source-the-composite-and-the-provider-drop-a-consumers-callback-exception.md)
+- Retry a failed poll without a handler: the first failure ends polling.
+- Make an `ObservableCollection<T>` safe to edit from several threads at once.
+
+</Card>
+</CardGrid>
+
+## Find your situation
+
+Each guide is one situation, its code and its pitfalls.
+
+<LandingSituations>
+- **I have items, and I need to…**
+  - [combine several sources into one collection](/guides/combine-data-sources/)
+  - [push or reload a list from my code](/guides/push-or-reload-items/)
+  - [poll a service that offers nothing to subscribe to](/guides/poll-a-remote-source/)
+  - [write a data source of my own](/guides/implement-a-data-source/)
+- **I read a live collection, and I need to…**
+  - [react each time it changes](/guides/react-to-changes/)
+  - [map, filter or join live sources](/guides/derive-a-data-source/)
+  - [rebuild once per burst of edits](/guides/react-to-changes/#rebuild-once-per-burst)
+- **I run it in production, and I need to…**
+  - [know who disposes what](/guides/own-and-dispose/)
+  - [time and trace rebuilds and refreshes](/guides/collect-metrics-and-traces/)
+  - [see every data source side by side](/reference/behavior/)
+</LandingSituations>
+
+Not sure which data source you need? [Which data source?](/start/which-data-source/) asks a few questions and names one.
+
+## In the package
+
+- Two packages. `NCode.LiveCollections` holds the factories, the built-in data sources, the providers and the
+  helpers, and depends on `NCode.LiveCollections.Abstractions`, `Microsoft.Extensions.DependencyInjection.Abstractions`
+  and `NCode.Disposables`. `NCode.LiveCollections.Abstractions` holds the interfaces and options, and depends on
+  `Microsoft.Extensions.Primitives` alone.
+- The target framework is the one the project files declare, which the badge shows and
+  [nuget.org](https://www.nuget.org/packages/NCode.LiveCollections#supportedframeworks-body-tab) lists.
+- Every C# sample on this site is a test the pull request build compiles and runs.
+- The reasons behind the design are on record in
+  [docs/decisions](https://github.com/NCodeGroup/LiveCollections/tree/main/docs/decisions).
+- Apache License 2.0, copyright NCode Group. A vulnerability is reported privately, as the
+  [security policy](https://github.com/NCodeGroup/LiveCollections/blob/main/SECURITY.md) says.

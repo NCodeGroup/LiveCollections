@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace NCode.LiveCollections.Site.Tests;
@@ -8,6 +9,16 @@ namespace NCode.LiveCollections.Site.Tests;
 public sealed partial class SitePagesTests
 {
     private const string SolutionFileName = "NCode.LiveCollections.slnx";
+
+    /// <summary>
+    /// The tag that opens the home page's "Find your situation" list, which links every guide.
+    /// </summary>
+    private const string SituationsStart = "<LandingSituations>";
+
+    /// <summary>
+    /// The tag that closes the home page's "Find your situation" list.
+    /// </summary>
+    private const string SituationsEnd = "</LandingSituations>";
 
     private static readonly string BeginMarker = "// begin-" + "snippet: ";
 
@@ -115,11 +126,13 @@ public sealed partial class SitePagesTests
     }
 
     [Fact]
-    public void HomePage_WhenWritten_LinksEveryGuide()
+    public void HomePage_WhenWritten_ListsEveryGuideUnderFindYourSituation()
     {
         var root = RepositoryRoot();
         var homePath = Path.Combine(root, "docs", "site", "index.mdx");
         var home = File.ReadAllText(homePath);
+        var start = home.IndexOf(SituationsStart, StringComparison.Ordinal);
+        var end = home.IndexOf(SituationsEnd, StringComparison.Ordinal);
         var guidesFolder = Path.Combine(root, "docs", "site", "guides");
         var guides = Directory
             .EnumerateFiles(guidesFolder, "*.mdx", SearchOption.TopDirectoryOnly)
@@ -128,15 +141,18 @@ public sealed partial class SitePagesTests
         var failures = new List<string>();
 
         Assert.NotEmpty(guides);
+        Assert.True(start >= 0 && end > start, $"docs/site/index.mdx has no {SituationsStart} block closed by {SituationsEnd}.");
+
+        var situations = home[start..end];
 
         foreach (var guide in guides)
         {
             var name = Path.GetFileNameWithoutExtension(guide);
             var relative = RelativePath(root, guide);
 
-            if (!home.Contains($"href=\"/guides/{name}/\"", StringComparison.Ordinal))
+            if (!situations.Contains($"](/guides/{name}/)", StringComparison.Ordinal))
             {
-                failures.Add($"docs/site/index.mdx has no link card for {relative}: add one with href=\"/guides/{name}/\".");
+                failures.Add($"docs/site/index.mdx lists no situation for {relative}: add a link to /guides/{name}/ inside {SituationsStart}.");
             }
         }
 
@@ -192,6 +208,63 @@ public sealed partial class SitePagesTests
         Assert.True(failures.Count == 0, message);
     }
 
+    [Fact]
+    public void DataSources_WhenWritten_LinkAnExistingGuideAndNameThePublicApi()
+    {
+        var root = RepositoryRoot();
+        var siteRoot = Path.Combine(root, "docs", "site");
+        var dataPath = Path.Combine(siteRoot, "_components", "data", "data-sources.json");
+        var dataText = File.ReadAllText(dataPath);
+        var data = JsonNode.Parse(dataText);
+        var outcomes = data?["outcomes"]?.AsArray();
+        var publicApi = PublicApiLines(root);
+        var failures = new List<string>();
+
+        Assert.NotNull(outcomes);
+        Assert.NotEmpty(outcomes);
+        Assert.NotEmpty(publicApi);
+
+        foreach (var outcome in outcomes)
+        {
+            var id = outcome?["id"]?.GetValue<string>() ?? string.Empty;
+            var guide = outcome?["guide"]?.GetValue<string>() ?? string.Empty;
+            var name = outcome?["name"]?.GetValue<string>() ?? string.Empty;
+            var member = name.Replace("`", string.Empty, StringComparison.Ordinal);
+            var hashIndex = guide.IndexOf('#', StringComparison.Ordinal);
+            var path = hashIndex < 0 ? guide : guide[..hashIndex];
+            var fragment = hashIndex < 0 ? string.Empty : guide[(hashIndex + 1)..];
+            var relative = path.Trim('/');
+            var guideFile = Path.Combine(siteRoot, relative + ".mdx");
+
+            if (!path.StartsWith("/guides/", StringComparison.Ordinal) || !File.Exists(guideFile))
+            {
+                failures.Add($"data-sources.json: outcome {id} links '{guide}', which names no page under docs/site/guides/.");
+            }
+            else if (fragment.Length > 0)
+            {
+                var slugs = HeadingSlugs(guideFile);
+
+                if (!slugs.Contains(fragment))
+                {
+                    failures.Add($"data-sources.json: outcome {id} links '{guide}', whose page has no heading #{fragment}.");
+                }
+            }
+
+            var callSuffix = $".{member}(";
+            var genericSuffix = $".{member}<";
+            var named = publicApi.Any(line =>
+                line.Contains(callSuffix, StringComparison.Ordinal) || line.Contains(genericSuffix, StringComparison.Ordinal));
+
+            if (member.Length == 0 || !named)
+            {
+                failures.Add($"data-sources.json: outcome {id} names '{name}', which no line of the public API declares.");
+            }
+        }
+
+        var message = string.Join(Environment.NewLine, failures);
+        Assert.True(failures.Count == 0, message);
+    }
+
     private static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -218,6 +291,54 @@ public sealed partial class SitePagesTests
 
     private static string RelativePath(string root, string path) =>
         Path.GetRelativePath(root, path).Replace('\\', '/');
+
+    /// <summary>
+    /// Returns the lines of every package's PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt under src/, without
+    /// empty lines, comment lines and the lines an Unshipped file marks *REMOVED*.
+    /// </summary>
+    /// <returns>The lines, in file order.</returns>
+    private static List<string> PublicApiLines(string root)
+    {
+        var sourceRoot = Path.Combine(root, "src");
+        var lines = new List<string>();
+
+        foreach (var file in Directory.EnumerateFiles(sourceRoot, "PublicAPI.*.txt", SearchOption.AllDirectories))
+        {
+            var fileLines = File.ReadAllLines(file);
+            var apiLines = fileLines.Where(line => line.Length > 0 && !line.StartsWith('#') && !line.StartsWith("*REMOVED*", StringComparison.Ordinal));
+            lines.AddRange(apiLines);
+        }
+
+        return lines;
+    }
+
+    /// <summary>
+    /// Returns the anchors of a page's headings as the site writes them: each heading's text in lower case, without
+    /// any character but letters, digits, spaces and hyphens, and with each space written as a hyphen.
+    /// </summary>
+    /// <returns>The anchors, compared ordinally.</returns>
+    private static HashSet<string> HeadingSlugs(string page)
+    {
+        var slugs = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var line in File.ReadAllLines(page))
+        {
+            if (!line.StartsWith('#'))
+            {
+                continue;
+            }
+
+            var text = line.TrimStart('#').Trim();
+            var kept = text
+                .Where(character => char.IsLetterOrDigit(character) || character is ' ' or '-')
+                .Select(char.ToLowerInvariant)
+                .ToArray();
+            var slug = new string(kept).Replace(' ', '-');
+            slugs.Add(slug);
+        }
+
+        return slugs;
+    }
 
     private static List<string> PageFiles(string root)
     {

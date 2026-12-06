@@ -32,7 +32,7 @@ A static or observable source is given a collection, which it never disposes, an
 
 ## Dispose synchronously or asynchronously
 
-Every provider and every built-in source is both `IDisposable` and `IAsyncDisposable`, and every factory method returns a type that says so, `IDisposableCollectionDataSource<T>` for sources. So a provider in a DI container disposes the same way whichever way the container is disposed, and `using var serviceProvider = services.BuildServiceProvider();` in a console app or a test works. A provider registered with `AddCollectionProvider` or `AddKeyedCollectionProvider` belongs to the container, which builds it and disposes it, as the [quick start](/quick-start/) shows.
+Every provider and every built-in source is both `IDisposable` and `IAsyncDisposable`, and every factory method returns a type that says so, `IDisposableCollectionDataSource<T>` for sources. So a provider in a DI container disposes the same way whichever way the container is disposed, and `using var serviceProvider = services.BuildServiceProvider();` in a console app or a test works. A provider registered with `AddCollectionProvider` or `AddKeyedCollectionProvider` belongs to the container, which builds it and disposes it, as the [quick start](/start/quick-start/) shows.
 
 ```cs snippet=DisposeSynchronously
 ```

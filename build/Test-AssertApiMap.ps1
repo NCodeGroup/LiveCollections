@@ -6,13 +6,14 @@
     Prove that build/Assert-ApiMap.ps1 fails when the API map and the public API differ.
 
 .DESCRIPTION
-    Builds a fixture in a temporary folder, a PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt, with a removed member,
-    and an API map, and runs build/Assert-ApiMap.ps1 against it: the matching map passes, and a map without a member, a
-    map without a constant, a map with a removed member, a map with a member the API lacks and a map without a type
-    each fail and name the entry. A member line inside a fenced block is ignored, also when the fence holds a shorter
-    fence of its own. A root with no src/ folder, an API line the check can't reduce and a member with no type above it
-    each fail with their message. Prints "Test-AssertApiMap: PASSED" and exits 0 when every case holds, else names each
-    failed case and exits 1. Deletes the fixture either way.
+    Builds a fixture in a temporary folder, a PublicAPI.Shipped.txt and a PublicAPI.Unshipped.txt that adds a line and
+    removes one, and an api-map.json, and runs build/Assert-ApiMap.ps1 against it: the matching map passes, and a map
+    without a line, a map that lists the removed line, a map that lists a line in two entries, a map with an entry in a
+    group it doesn't list, a map with two entries of one id, a map with no groups and an entry with an empty group and
+    an entry without member and with an empty summary each fail and name the problem. A root with no src/ folder, a
+    root with no map and PublicAPI files with no public API line each fail with their message. Prints
+    "Test-AssertApiMap: PASSED" and exits 0 when every case holds, else names each failed case and exits 1. Deletes the
+    fixture either way.
 
 .EXAMPLE
     ./build/Test-AssertApiMap.ps1
@@ -23,7 +24,9 @@ $ErrorActionPreference = 'Stop'
 $assert = Join-Path $PSScriptRoot 'Assert-ApiMap.ps1'
 $fixture = Join-Path ([IO.Path]::GetTempPath()) "assert-apimap-$([guid]::NewGuid().ToString('N'))"
 $source = Join-Path $fixture 'src/Lib'
-$map = Join-Path $fixture 'docs/site/reference/api-map.mdx'
+$shipped = Join-Path $source 'PublicAPI.Shipped.txt'
+$unshipped = Join-Path $source 'PublicAPI.Unshipped.txt'
+$map = Join-Path $fixture 'docs/site/_components/data/api-map.json'
 $failures = @()
 
 function Invoke-Assert([string]$Root = $fixture) {
@@ -31,90 +34,98 @@ function Invoke-Assert([string]$Root = $fixture) {
     [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = ($output -join "`n") }
 }
 
-function Set-Map([string[]]$Lines) {
-    Set-Content -LiteralPath $map -Value (($Lines -join "`n") + "`n") -NoNewline
+function New-Entry([string]$Id, [string]$Group, [string[]]$Api) {
+    [ordered]@{ id = $Id; group = $Group; type = 'Widget'; member = $null; signatures = @('public sealed class Widget'); summary = 'A widget.'; page = '/guides/widgets/'; api = @($Api) }
 }
 
-$head = @('---', 'title: API map', '---', '', 'Intro.', '')
-$widget = @('- `Widget`: a widget.', '  - `Widget`: constructor', '  - `Size`: size', '  - `Limit`: limit', '  - `NewName`: renamed')
-$gadget = @('- `Gadget<T>`: a gadget.')
+function Set-Map([object[]]$Entries) {
+    $data = [ordered]@{ groups = @([ordered]@{ id = 'widgets'; title = 'Widgets' }); entries = @($Entries) }
+    Set-Content -LiteralPath $map -Value ($data | ConvertTo-Json -Depth 5)
+}
 
-$empty = Join-Path $fixture 'empty'
-$unshipped = Join-Path $source 'PublicAPI.Unshipped.txt'
-$unshippedLines = @(
-    '#nullable enable',
-    'NCode.LiveCollections.Widget.NewName() -> void',
-    '*REMOVED*NCode.LiveCollections.Widget.OldName() -> void'
+$widget = 'NCode.LiveCollections.Widget'
+$ctor = 'NCode.LiveCollections.Widget.Widget() -> void'
+$size = 'NCode.LiveCollections.Widget.Size.get -> int'
+$newName = 'NCode.LiveCollections.Widget.NewName() -> void'
+$oldName = 'NCode.LiveCollections.Widget.OldName() -> void'
+$matching = @(
+    (New-Entry 'widget' 'widgets' @($widget, $ctor)),
+    (New-Entry 'widget-size' 'widgets' @($size)),
+    (New-Entry 'widget-newname' 'widgets' @($newName))
 )
 
-New-Item -ItemType Directory -Path $source, (Split-Path -Parent $map), (Join-Path $empty 'docs/site/reference') | Out-Null
+New-Item -ItemType Directory -Path $source, (Split-Path -Parent $map) | Out-Null
 try {
-    Set-Content -LiteralPath (Join-Path $source 'PublicAPI.Shipped.txt') -Value @(
-        '#nullable enable',
-        'NCode.LiveCollections.Widget',
-        'NCode.LiveCollections.Widget.Widget() -> void',
-        'NCode.LiveCollections.Widget.Size.get -> int',
-        'const NCode.LiveCollections.Widget.Limit = 5 -> int',
-        'NCode.LiveCollections.Widget.OldName() -> void',
-        'NCode.LiveCollections.DataSources.Gadget<T>'
-    )
-    Set-Content -LiteralPath $unshipped -Value $unshippedLines
+    Set-Content -LiteralPath $shipped -Value @('#nullable enable', $widget, $ctor, $size, $oldName)
+    Set-Content -LiteralPath $unshipped -Value @('#nullable enable', $newName, "*REMOVED*$oldName")
 
-    Set-Map ($head + $widget + $gadget + @('', '```text', '  - `Fenced`', '```'))
+    Set-Map $matching
     $result = Invoke-Assert
     if ($result.ExitCode -ne 0) { $failures += "A map that matches the API passes: exit $($result.ExitCode)`n$($result.Output)" }
 
-    Set-Map ($head + @($widget | Where-Object { $_ -notmatch 'NewName' }) + $gadget)
+    Set-Map @($matching[0], $matching[1])
     $result = Invoke-Assert
-    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('Missing from the API map: Widget.NewName')) {
-        $failures += "A map without NewName fails and names it: exit $($result.ExitCode)`n$($result.Output)"
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains("API map: no entry for '$newName'")) {
+        $failures += "A map without the unshipped NewName fails and names it: exit $($result.ExitCode)`n$($result.Output)"
     }
 
-    Set-Map ($head + @($widget | Where-Object { $_ -notmatch 'Limit' }) + $gadget)
+    Set-Map ($matching + @(New-Entry 'widget-oldname' 'widgets' @($oldName)))
     $result = Invoke-Assert
-    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('Missing from the API map: Widget.Limit')) {
-        $failures += "A map without the constant Limit fails and names it without its value: exit $($result.ExitCode)`n$($result.Output)"
-    }
-
-    Set-Map ($head + $widget + @('  - `OldName`: removed') + $gadget)
-    $result = Invoke-Assert
-    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('Not in the public API: Widget.OldName')) {
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains("API map: '$oldName' (entry widget-oldname) is not in the public API")) {
         $failures += "A map with the removed OldName fails and names it: exit $($result.ExitCode)`n$($result.Output)"
     }
 
-    Set-Map ($head + $widget + $gadget + @('- `Ghost`: not in the API.'))
+    Set-Map ($matching + @(New-Entry 'widget-size-again' 'widgets' @($size)))
     $result = Invoke-Assert
-    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('Not in the public API: Ghost')) {
-        $failures += "A map with Ghost fails and names it: exit $($result.ExitCode)`n$($result.Output)"
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains("API map: '$size' is listed 2 times: widget-size, widget-size-again")) {
+        $failures += "A map that lists Size twice fails and names both entries: exit $($result.ExitCode)`n$($result.Output)"
     }
 
-    Set-Map ($head + $widget)
+    Set-Map @($matching[0], $matching[1], (New-Entry 'widget-newname' 'gadgets' @($newName)))
     $result = Invoke-Assert
-    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('Missing from the API map: Gadget<T>')) {
-        $failures += "A map without Gadget<T> fails and names it: exit $($result.ExitCode)`n$($result.Output)"
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains("API map: entry widget-newname names the group 'gadgets', which the map's groups don't list")) {
+        $failures += "An entry in an unlisted group fails and names it: exit $($result.ExitCode)`n$($result.Output)"
     }
 
-    Set-Map ($head + $widget + $gadget + @('', '````md', '```text', '  - `Fenced`', '```', '  - `AlsoFenced`', '````', '', '~~~', '```', '  - `Tilde`', '~~~'))
+    Set-Map @($matching[0], $matching[1], (New-Entry 'widget-size' 'widgets' @($newName)))
     $result = Invoke-Assert
-    if ($result.ExitCode -ne 0) { $failures += "Member lines inside nested and mixed fences are ignored: exit $($result.ExitCode)`n$($result.Output)" }
-
-    Set-Map ($head + @('  - `Size`: size') + $widget + $gadget)
-    $result = Invoke-Assert
-    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('a member has no type above it')) {
-        $failures += "A member before any type fails and says so: exit $($result.ExitCode)`n$($result.Output)"
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('API map: the id widget-size names 2 entries')) {
+        $failures += "Two entries with one id fail and name it: exit $($result.ExitCode)`n$($result.Output)"
     }
 
-    Set-Map ($head + $widget + $gadget)
-    Set-Content -LiteralPath $unshipped -Value ($unshippedLines + 'NCode.LiveCollections.Widget.this[int index].get -> int')
+    Set-Content -LiteralPath $map -Value ([ordered]@{ entries = @((New-Entry 'widget' '' @($widget, $ctor)), (New-Entry 'widget-size' '' @($size)), (New-Entry 'widget-newname' '' @($newName))) } | ConvertTo-Json -Depth 5)
     $result = Invoke-Assert
-    Set-Content -LiteralPath $unshipped -Value $unshippedLines
-    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('Unrecognized public API line: NCode.LiveCollections.Widget.this[int index].get -> int')) {
-        $failures += "An API line the check can't reduce fails and names it: exit $($result.ExitCode)`n$($result.Output)"
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains("API map: entry widget names the group '', which the map's groups don't list")) {
+        $failures += "A map with no groups fails an entry with an empty group: exit $($result.ExitCode)`n$($result.Output)"
     }
 
-    Set-Content -LiteralPath (Join-Path $empty 'docs/site/reference/api-map.mdx') -Value ($head -join "`n")
+    $bare = New-Entry 'widget-size' 'widgets' @($size)
+    $bare.Remove('member')
+    $bare['summary'] = ''
+    Set-Map @($matching[0], $bare, $matching[2])
+    $result = Invoke-Assert
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains("API map: entry widget-size has no 'member'") -or -not $result.Output.Contains("API map: entry widget-size has an empty 'summary'")) {
+        $failures += "An entry without member and with an empty summary fails and names both: exit $($result.ExitCode)`n$($result.Output)"
+    }
+
+    Remove-Item -LiteralPath $map
+    $result = Invoke-Assert
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('API map: docs/site/_components/data/api-map.json does not exist')) {
+        $failures += "A root without the map fails and says so: exit $($result.ExitCode)`n$($result.Output)"
+    }
+
+    Set-Map $matching
+    Set-Content -LiteralPath $shipped -Value @('#nullable enable')
+    Set-Content -LiteralPath $unshipped -Value @('#nullable enable')
+    $result = Invoke-Assert
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('hold no public API line')) {
+        $failures += "PublicAPI files without a public API line fail and say so: exit $($result.ExitCode)`n$($result.Output)"
+    }
+
+    $empty = Join-Path $fixture 'empty'
+    New-Item -ItemType Directory -Path $empty | Out-Null
     $result = Invoke-Assert -Root $empty
-    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('No PublicAPI.Shipped.txt found')) {
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('API map: no PublicAPI.Shipped.txt found')) {
         $failures += "A root without src/ fails and says so: exit $($result.ExitCode)`n$($result.Output)"
     }
 }

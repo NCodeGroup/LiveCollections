@@ -1,0 +1,71 @@
+---
+title: Which data source?
+description: Answer at most two questions about where your items come from and what you do with them, and get the data source, combinator or provider to use, how to create it and what to watch for.
+---
+
+import DataSourceCard from '@site/components/DataSourceCard.astro';
+import WhichDataSource from '@site/components/WhichDataSource.astro';
+
+Pick the data source for where your items come from and what you do with them. Answer the questions, and the card for your data source is marked below, with how to create it, what to watch for and the guide that goes further. The answers stay in the page's address, so you can paste a choice into a pull request.
+
+## Answer at most two questions
+
+<WhichDataSource />
+
+## The same decision, as a list
+
+1. What do you need?
+   - A live collection of items from one place: go to step 2.
+   - One collection from several sources: go to step 3.
+   - A new source made from one you already have: go to step 4.
+2. Where do the items come from, and what changes them?
+   - A fixed set, known at startup, that never changes: [a fixed set](#a-fixed-set).
+   - An `ObservableCollection<T>` your code edits: [an observable collection](#an-observable-collection).
+   - Your own code, which pushes or replaces items from any thread: [a list you push](#a-list-you-push).
+   - A function the source calls again each time a change token signals, such as a configuration reload: [a reload on a change token](#a-reload-on-a-change-token).
+   - A remote service or a database with nothing to subscribe to, asked on a schedule: [a polling source](#a-polling-source).
+3. What should readers get?
+   - The collection type they need, such as a `List<T>`, rebuilt when any source signals: [a provider](#a-provider).
+   - One source, combined by a function of your own, such as one that removes duplicates: [a composite](#a-composite).
+   - One source, the sources one after another, that you can derive from again: [join sources in order](#join-sources-in-order).
+4. What should the new source do with the items?
+   - Map each item to another: [map each item](#map-each-item).
+   - Keep the items that match: [keep matching items](#keep-matching-items).
+   - Reshape the whole collection, such as sort, group or take the first few: [reshape the collection](#reshape-the-collection).
+   - Pass them on once after a burst of changes goes quiet: [once per burst](#once-per-burst).
+
+Every source hands its readers a snapshot, and a provider turns any of them into the collection type your readers need, so most answers end in a provider over the source they name.
+
+## Items from one place
+
+<DataSourceCard id="a-fixed-set" outcome="static" />
+
+<DataSourceCard id="an-observable-collection" outcome="observable" />
+
+<DataSourceCard id="a-list-you-push" outcome="mutable" />
+
+<DataSourceCard id="a-reload-on-a-change-token" outcome="change-token" />
+
+<DataSourceCard id="a-polling-source" outcome="polling" />
+
+## Combines sources
+
+<DataSourceCard id="a-composite" outcome="composite" />
+
+<DataSourceCard id="join-sources-in-order" outcome="concat" />
+
+## Derives a source
+
+<DataSourceCard id="map-each-item" outcome="select" />
+
+<DataSourceCard id="keep-matching-items" outcome="where" />
+
+<DataSourceCard id="reshape-the-collection" outcome="transform" />
+
+<DataSourceCard id="once-per-burst" outcome="debounce" />
+
+## Builds your collection
+
+<DataSourceCard id="a-provider" outcome="provider" />
+
+Every data source, side by side: [behavior of every data source](/reference/behavior/).

@@ -78,7 +78,7 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// </example>
 /// </remarks>
 /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
-/// <seealso cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}"/>
+/// <seealso cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}(TState,IReadOnlyCollection{TItem},TimeSpan,NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback{TItem,TState},NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback)"/>
 /// <seealso cref="ExceptionDispatchInfo"/>
 [PublicAPI]
 public delegate ValueTask HandleExceptionCallback(

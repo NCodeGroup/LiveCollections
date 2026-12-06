@@ -13,7 +13,7 @@ namespace NCode.LiveCollections;
 /// <remarks>
 /// <see cref="RefreshAsync"/> refreshes the items at once rather than at the next scheduled refresh, such as right
 /// after the caller wrote to the remote that the items come from, so the caller reads its own write.
-/// <see cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}"/> returns this interface.
+/// <see cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}(TState,IReadOnlyCollection{TItem},TimeSpan,NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback{TItem,TState},NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback)"/> returns this interface.
 /// </remarks>
 /// <seealso cref="IDisposableCollectionDataSource{T}"/>
 [PublicAPI]

@@ -27,5 +27,5 @@ public static class LiveCollectionsTelemetry
     /// The name of the activity source whose spans mirror the provider rebuilds and the polling refreshes that the
     /// histograms measure.
     /// </summary>
-    public const string ActivitySourceName = "NCode.LiveCollections";
+    public const string ActivitySourceName = MeterName;
 }

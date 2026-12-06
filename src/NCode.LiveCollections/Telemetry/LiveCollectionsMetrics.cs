@@ -7,8 +7,9 @@ using System.Diagnostics.Metrics;
 namespace NCode.LiveCollections.Telemetry;
 
 /// <summary>
-/// Holds the histograms that record how long each provider rebuild and each polling refresh takes, and the names of
-/// the instruments, spans and attributes they and the measurements use. One instance belongs to one meter factory.
+/// Records how long each provider rebuild and each polling refresh takes, and holds the names of the instruments,
+/// spans and attributes that the measurements use. The instruments belong to one meter factory and are shared by every
+/// instance that uses it; each instance keeps its own clock.
 /// </summary>
 internal class LiveCollectionsMetrics
 {
@@ -79,27 +80,11 @@ internal class LiveCollectionsMetrics
     internal static ActivitySource ActivitySource { get; } = new(LiveCollectionsTelemetry.ActivitySourceName);
 
     /// <summary>
-    /// Gets the advice that gives the rebuild histogram bucket boundaries, in seconds, fit for in-memory rebuilds.
+    /// Initializes a new instance of the <see cref="LiveCollectionsMetrics"/> class over the instruments that the
+    /// meter factory shares among every instance made for it. The meter belongs to the factory and is never disposed
+    /// here.
     /// </summary>
-    private static InstrumentAdvice<double> RebuildAdvice { get; } = new()
-    {
-        HistogramBucketBoundaries = [0.0001, 0.0005, 0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1],
-    };
-
-    /// <summary>
-    /// Gets the advice that gives the refresh histogram bucket boundaries, in seconds, fit for refreshes that read
-    /// from a store or the network.
-    /// </summary>
-    private static InstrumentAdvice<double> RefreshAdvice { get; } = new()
-    {
-        HistogramBucketBoundaries = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30],
-    };
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="LiveCollectionsMetrics"/> class and creates its histograms on the
-    /// meter that the factory hands out. The meter belongs to the factory and is never disposed here.
-    /// </summary>
-    /// <param name="meterFactory">The factory that provides the meter.</param>
+    /// <param name="meterFactory">The factory that provides the meter and the instruments.</param>
     /// <param name="timeProvider">The clock that the measurements of the instance read.</param>
     public LiveCollectionsMetrics(IMeterFactory meterFactory, TimeProvider timeProvider)
     {
@@ -107,25 +92,7 @@ internal class LiveCollectionsMetrics
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         TimeProvider = timeProvider;
-
-        var options = new MeterOptions(LiveCollectionsTelemetry.MeterName);
-        var meter = meterFactory.Create(options);
-
-        const string rebuildDescription = "The duration of each build of a collection provider's collection.";
-        RebuildDuration = meter.CreateHistogram<double>(
-            RebuildDurationName,
-            "s",
-            rebuildDescription,
-            tags: null,
-            advice: RebuildAdvice);
-
-        const string refreshDescription = "The duration of each refresh of a polling data source.";
-        RefreshDuration = meter.CreateHistogram<double>(
-            RefreshDurationName,
-            "s",
-            refreshDescription,
-            tags: null,
-            advice: RefreshAdvice);
+        Instruments = LiveCollectionsInstruments.For(meterFactory);
     }
 
     /// <summary>
@@ -134,14 +101,9 @@ internal class LiveCollectionsMetrics
     public TimeProvider TimeProvider { get; }
 
     /// <summary>
-    /// Gets the histogram of rebuild durations, in seconds.
+    /// Gets the instruments of the meter factory, which every instance made for that factory shares.
     /// </summary>
-    private Histogram<double> RebuildDuration { get; }
-
-    /// <summary>
-    /// Gets the histogram of refresh durations, in seconds.
-    /// </summary>
-    private Histogram<double> RefreshDuration { get; }
+    private LiveCollectionsInstruments Instruments { get; }
 
     /// <summary>
     /// Creates the metrics for a meter factory, or falls back to the metrics the caller already has.
@@ -188,7 +150,7 @@ internal class LiveCollectionsMetrics
         }
 
         var seconds = duration.TotalSeconds;
-        RebuildDuration.Record(seconds, tags);
+        Instruments.RebuildDuration.Record(seconds, tags);
     }
 
     /// <summary>
@@ -215,6 +177,6 @@ internal class LiveCollectionsMetrics
         }
 
         var seconds = duration.TotalSeconds;
-        RefreshDuration.Record(seconds, tags);
+        Instruments.RefreshDuration.Record(seconds, tags);
     }
 }

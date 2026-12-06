@@ -10,7 +10,10 @@
 [ADR-1032](1032-the-consumer-helpers-extend-the-narrowest-receiver-and-watchasync-yields-only-the-latest-collection.md)
 gives `OnChange` two receivers: `ICollectionDataSource<T>` with an `Action<IEnumerable<T>>` callback, and
 `ICollectionProvider<TItem, TCollection>` with an `Action<TCollection>` callback. It says the provider member wins on a
-provider, with no CS0121.
+provider, with no CS0121. The two members are in
+[CollectionDataSourceWatchExtensions.cs](../../src/NCode.LiveCollections/CollectionDataSourceWatchExtensions.cs) and
+[CollectionProviderWatchExtensions.cs](../../src/NCode.LiveCollections/CollectionProviderWatchExtensions.cs), added with
+the other consumer helpers by [#99](https://github.com/NCodeGroup/LiveCollections/issues/99).
 
 That holds for a lambda, for a delegate value and for `WatchAsync`. A method group whose parameter is
 `IEnumerable<TItem>`, such as `provider.OnChange(Handle)`, converts to both callback types, because a method that takes

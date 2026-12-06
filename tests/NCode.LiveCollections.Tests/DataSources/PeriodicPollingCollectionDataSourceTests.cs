@@ -19,25 +19,13 @@
 using Microsoft.Extensions.Time.Testing;
 using NCode.LiveCollections.DataSources;
 using NCode.LiveCollections.PeriodicPolling;
+using static NCode.LiveCollections.Tests.BackoffDelays;
 
 namespace NCode.LiveCollections.Tests.DataSources;
 
 public class PeriodicPollingCollectionDataSourceTests
 {
-    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
-
-    /// <summary>
-    /// The longest backoff the backoff tests allow; with a random value of one half, the waits after one to four
-    /// failures in a row are <see cref="FirstBackoffDelay"/>, <see cref="SecondBackoffDelay"/> and then
-    /// <see cref="CappedBackoffDelay"/> twice.
-    /// </summary>
-    private static readonly TimeSpan MaxBackoffDelay = TimeSpan.FromMinutes(8);
-
-    /// <summary>
-    /// The wait after the first failure of the backoff tests: three halves of an interval.
-    /// </summary>
-    private static readonly TimeSpan FirstBackoffDelay = TimeSpan.FromSeconds(90);
 
     /// <summary>
     /// The wait after the second failure of the backoff tests: three quarters of four intervals.
@@ -131,11 +119,14 @@ public class PeriodicPollingCollectionDataSourceTests
     [Fact]
     public void Constructor_WhenOptionsIsNull_ThrowsArgumentNullException()
     {
+        var refreshInterval = TimeSpan.FromHours(1);
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+
         var exception = Assert.Throws<ArgumentNullException>(() => new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [],
-            TimeSpan.FromHours(1),
-            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
+            refreshInterval,
+            (_, _, _) => ValueTask.FromResult(unchanged),
             null,
             null,
             null!));
@@ -147,14 +138,16 @@ public class PeriodicPollingCollectionDataSourceTests
     public void Constructor_WhenMaxBackoffDelayIsBelowTwiceTheInterval_ThrowsArgumentOutOfRangeException()
     {
         var refreshInterval = TimeSpan.FromHours(1);
-        var belowTwice = TimeSpan.FromHours(2) - TimeSpan.FromTicks(1);
+        var twice = TimeSpan.FromHours(2);
+        var belowTwice = twice - TimeSpan.FromTicks(1);
         var options = new PeriodicPollingCollectionDataSourceOptions { MaxBackoffDelay = belowTwice };
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
 
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [],
             refreshInterval,
-            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
+            (_, _, _) => ValueTask.FromResult(unchanged),
             null,
             null,
             options));
@@ -168,12 +161,13 @@ public class PeriodicPollingCollectionDataSourceTests
         var refreshInterval = TimeSpan.FromHours(1);
         var tooLong = TimeSpan.FromMilliseconds(4_294_967_295);
         var options = new PeriodicPollingCollectionDataSourceOptions { MaxBackoffDelay = tooLong };
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
 
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             [],
             refreshInterval,
-            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
+            (_, _, _) => ValueTask.FromResult(unchanged),
             null,
             null,
             options));
@@ -188,12 +182,34 @@ public class PeriodicPollingCollectionDataSourceTests
         var refreshInterval = TimeSpan.FromHours(1);
         var twice = TimeSpan.FromHours(2);
         var options = new PeriodicPollingCollectionDataSourceOptions { MaxBackoffDelay = twice };
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
 
         await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
             "state",
             initialCollection,
             refreshInterval,
-            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
+            (_, _, _) => ValueTask.FromResult(unchanged),
+            null,
+            null,
+            options);
+
+        Assert.Equal(initialCollection, dataSource.Collection);
+    }
+
+    [Fact]
+    public async Task Constructor_WhenMaxBackoffDelayIsTheLongestTimerPeriod_CreatesDataSource()
+    {
+        int[] initialCollection = [1, 2, 3];
+        var refreshInterval = TimeSpan.FromHours(1);
+        var longest = TimeSpan.FromMilliseconds(4_294_967_294);
+        var options = new PeriodicPollingCollectionDataSourceOptions { MaxBackoffDelay = longest };
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+
+        await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            initialCollection,
+            refreshInterval,
+            (_, _, _) => ValueTask.FromResult(unchanged),
             null,
             null,
             options);
@@ -1929,6 +1945,39 @@ public class PeriodicPollingCollectionDataSourceTests
         Assert.True(timers[0].IsDisposed);
         Assert.Equal(RefreshInterval, timers[2].DueTime);
         Assert.Equal(RefreshInterval, timers[2].Period);
+    }
+
+    [Fact]
+    public async Task TimerRefresh_WhenItFailsAgainAfterARecovery_WaitsTheFirstBackoffDelay()
+    {
+        var time = CreateTimerRecordingTimeProvider();
+        var failure = new InvalidOperationException("Test exception");
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        var refreshCount = 0;
+
+        await using var dataSource = CreateBackoffDataSource(
+            time,
+            (_, _, _) =>
+            {
+                // the first and the third refresh fail, and the second one, the recovery, succeeds
+                if (Interlocked.Increment(ref refreshCount) == 2)
+                {
+                    return ValueTask.FromResult(unchanged);
+                }
+
+                return ValueTask.FromException<RefreshCollectionResult<int>>(failure);
+            });
+
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(RefreshInterval);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(FirstBackoffDelay);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(RefreshInterval);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+
+        TimeSpan[] expected = [FirstBackoffDelay, FirstBackoffDelay];
+        Assert.Equal(expected, time.DelayDueTimes);
     }
 
     [Fact]

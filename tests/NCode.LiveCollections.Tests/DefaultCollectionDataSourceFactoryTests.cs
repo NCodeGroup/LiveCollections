@@ -27,7 +27,6 @@ namespace NCode.LiveCollections.Tests;
 public class DefaultCollectionDataSourceFactoryTests
 {
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(1);
 
     #region Constructor Tests
 
@@ -860,7 +859,7 @@ public class DefaultCollectionDataSourceFactoryTests
         await using var result = factory.CreatePeriodicPolling(
             state: expectedState,
             initialCollection: initialCollection,
-            refreshInterval: RefreshInterval,
+            refreshInterval: BackoffDelays.RefreshInterval,
             refreshCollectionAsync: (state, _, _) =>
             {
                 received.TrySetResult(state);
@@ -868,7 +867,7 @@ public class DefaultCollectionDataSourceFactoryTests
             }
         );
 
-        time.Advance(RefreshInterval);
+        time.Advance(BackoffDelays.RefreshInterval);
 
         var receivedState = await received.Task.WaitAsync(Deadline);
 
@@ -923,13 +922,13 @@ public class DefaultCollectionDataSourceFactoryTests
         await using var result = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
-            refreshInterval: RefreshInterval,
+            refreshInterval: BackoffDelays.RefreshInterval,
             refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(changedResult)
         );
         var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = result.GetChangeToken().RegisterChangeCallback(_ => changed.TrySetResult(), null);
 
-        time.Advance(RefreshInterval);
+        time.Advance(BackoffDelays.RefreshInterval);
         await changed.Task.WaitAsync(Deadline);
 
         Assert.Equal(updatedCollection, result.Collection);
@@ -948,7 +947,7 @@ public class DefaultCollectionDataSourceFactoryTests
         await using var dataSource = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
-            refreshInterval: RefreshInterval,
+            refreshInterval: BackoffDelays.RefreshInterval,
             refreshCollectionAsync: (_, _, _) => ValueTask.FromResult(changedResult)
         );
 
@@ -968,7 +967,7 @@ public class DefaultCollectionDataSourceFactoryTests
         await using var result = factory.CreatePeriodicPolling<string, object?>(
             state: null,
             initialCollection: initialCollection,
-            refreshInterval: RefreshInterval,
+            refreshInterval: BackoffDelays.RefreshInterval,
             refreshCollectionAsync: (_, _, _) => throw new InvalidOperationException("Test exception"),
             handleExceptionAsync: (exception, _) =>
             {
@@ -977,7 +976,7 @@ public class DefaultCollectionDataSourceFactoryTests
             }
         );
 
-        time.Advance(RefreshInterval);
+        time.Advance(BackoffDelays.RefreshInterval);
 
         var handled = await exceptionHandled.Task.WaitAsync(Deadline);
 
@@ -1023,7 +1022,7 @@ public class DefaultCollectionDataSourceFactoryTests
         await using var result = factory.CreatePeriodicPolling<int, string>(
             "state",
             [1, 2, 3],
-            RefreshInterval,
+            BackoffDelays.RefreshInterval,
             (_, _, _) =>
             {
                 var count = Interlocked.Increment(ref refreshCount);
@@ -1037,11 +1036,11 @@ public class DefaultCollectionDataSourceFactoryTests
             },
             (_, _) => ValueTask.CompletedTask);
 
-        time.Advance(RefreshInterval);
+        time.Advance(BackoffDelays.RefreshInterval);
         var firstSignaled = await refreshed.WaitAsync(Deadline);
         Assert.True(firstSignaled);
 
-        time.Advance(RefreshInterval);
+        time.Advance(BackoffDelays.RefreshInterval);
         var secondSignaled = await refreshed.WaitAsync(Deadline);
         Assert.True(secondSignaled);
 
@@ -1058,21 +1057,21 @@ public class DefaultCollectionDataSourceFactoryTests
         var randomSource = new FixedRandomSource(0.5);
         var factory = new DefaultCollectionDataSourceFactory(time, randomSource);
         var failure = new InvalidOperationException("Test exception");
-        var options = new PeriodicPollingCollectionDataSourceOptions { MaxBackoffDelay = TimeSpan.FromMinutes(8) };
+        var options = new PeriodicPollingCollectionDataSourceOptions { MaxBackoffDelay = BackoffDelays.MaxBackoffDelay };
 
         await using var result = factory.CreatePeriodicPolling<int, string>(
             "state",
             [1, 2, 3],
-            RefreshInterval,
+            BackoffDelays.RefreshInterval,
             (_, _, _) => ValueTask.FromException<RefreshCollectionResult<int>>(failure),
             (_, _) => ValueTask.CompletedTask,
             options);
 
         await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
-        time.Advance(RefreshInterval);
+        time.Advance(BackoffDelays.RefreshInterval);
         await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
 
-        TimeSpan[] expected = [TimeSpan.FromSeconds(90)];
+        TimeSpan[] expected = [BackoffDelays.FirstBackoffDelay];
         Assert.Equal(expected, time.DelayDueTimes);
     }
 

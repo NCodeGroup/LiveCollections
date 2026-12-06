@@ -1,0 +1,91 @@
+---
+title: Collect metrics and traces
+description: Time each provider rebuild and each polling refresh as histograms, and trace them as spans, through an IMeterFactory.
+sidebar:
+  order: 8
+---
+
+import { Pitfalls } from '@ncodegroup/docs/components';
+
+A collection provider times each build of its collection, and a polling data source times each refresh, as histograms in
+seconds on the meter `NCode.LiveCollections`. Each build and each refresh is also a span from the activity source of the
+same name. Nothing is recorded without an `IMeterFactory`, so a host opts in once and the library records from then on.
+
+## Turn them on from the container
+
+`AddLiveCollections()` registers no meter factory. `AddMetrics()` registers one, as the generic host does, and the
+default factories then record: the container picks the constructors of `DefaultCollectionProviderFactory` and
+`DefaultCollectionDataSourceFactory` that take an `IMeterFactory`, so every provider and polling source they create
+records to it.
+
+```cs snippet=MetricsFromTheContainer
+```
+
+The collector in the sample is the test package's `MetricCollector<double>`, which listens to one instrument of one
+meter factory. The provider records one measurement for its first build and one for the rebuild after `Add`.
+
+## Turn them on for one object
+
+The `MeterFactory` option of `CollectionProviderOptions` and `PeriodicPollingCollectionDataSourceOptions` names the
+meter factory for one provider or one polling source. It wins over the meter factory of the factory that creates the
+object, and it works with a factory that has none.
+
+```cs snippet=MetricsThroughOptions
+```
+
+The source records one measurement for its on-demand refresh, tagged with the trigger `on_demand`.
+
+## What is recorded
+
+| Signal | Name | Attributes |
+| --- | --- | --- |
+| Histogram, `s` | `ncode.livecollections.provider.rebuild.duration` | `error.type`, the exception's full type name, only when the build throws |
+| Histogram, `s` | `ncode.livecollections.polling.refresh.duration` | `ncode.livecollections.polling.refresh.trigger`: `timer` or `on_demand`; `ncode.livecollections.polling.refresh.outcome`: `changed`, `unchanged` or `failed`; `error.type` when the outcome is `failed` |
+| Span | `ncode.livecollections.provider.rebuild` | `error.type` and the status `Error` when the build throws |
+| Span | `ncode.livecollections.polling.refresh` | The attributes of the refresh histogram, and the status `Error` when the refresh fails |
+
+A provider records each build of its collection, the first one included. A refresh is timed from the start of the
+refresh delegate until its change token has signalled; the wait for a refresh that is already running isn't measured. A
+refresh that ends once its source is disposed records no measurement, and its span carries only the trigger. The
+[metrics catalog](https://github.com/NCodeGroup/LiveCollections/blob/main/docs/metrics.md) lists each instrument, span
+and bucket boundary.
+
+## Listen to the spans
+
+A span reaches an `ActivityListener` that listens to the activity source `LiveCollectionsTelemetry.ActivitySourceName`.
+A host that uses OpenTelemetry subscribes with `AddMeter(LiveCollectionsTelemetry.MeterName)` and
+`AddSource(LiveCollectionsTelemetry.ActivitySourceName)`; the library references no OpenTelemetry package, so this page
+samples a listener.
+
+```cs snippet=ListenToSpans
+```
+
+After the listener starts, a provider that reads its collection for the first time ends the span
+`ncode.livecollections.provider.rebuild`.
+
+## Pitfalls
+
+<Pitfalls>
+
+- **No meter factory.**
+  - *You write* `AddLiveCollections()` alone, and look for the histograms.
+  - *What happens:* nothing is recorded, and no span starts, because no object has an `IMeterFactory`.
+  - *Write instead:* `AddMetrics()`, or the `MeterFactory` option of the provider or the polling source.
+
+- **A provider you derive from `BaseCollectionProvider`.**
+  - *You write* `class MyProvider : BaseCollectionProvider<TItem, TCollection>`, and expect its rebuilds on the meter.
+  - *What happens:* a derived class records nothing, because only `CollectionProvider` takes a meter factory.
+  - *Write instead:* `CollectionProvider`, or the provider factory.
+
+- **Looking for a counter.**
+  - *You write* a query for a counter of rebuilds or refreshes.
+  - *What happens:* the library defines no counter, only the two histograms.
+  - *Write instead:* the count of the histogram, which has one measurement for each rebuild or refresh.
+
+- **Timing the wait for a running refresh.**
+  - *You write* a dashboard that expects the refresh histogram to include the time a call waits for a refresh that is
+    already running.
+  - *What happens:* the refresh histogram starts when the refresh delegate starts, so that wait isn't in it.
+  - *Write instead:* time the call to `RefreshAsync` yourself when the wait matters.
+
+</Pitfalls>

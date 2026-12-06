@@ -9,6 +9,50 @@ import { Pitfalls } from '@ncodegroup/docs/components';
 
 A provider signals its own change token after each rebuild. Subscribe to it to react, or give the provider another token to rebuild on. How the rebuild runs is on [how a provider rebuilds](/concepts/how-a-provider-rebuilds/).
 
+## Subscribe with OnChange
+
+`OnChange` calls your callback with the new collection on each change and returns a subscription to dispose when you
+stop listening. On a provider the callback gets the provider's own collection type, here `List<string>`, and on a data
+source it gets an `IEnumerable<T>`.
+
+```cs snippet=SubscribeWithOnChange
+```
+
+The callback runs on the thread that signalled, after the rebuild and outside the provider's lock, so a slow callback
+delays the code that changed the source. Use `WatchAsync` to move the work off that thread. `OnChange` doesn't call the
+callback when you subscribe, so read `Collection` for the current items. A callback that throws keeps getting later
+changes, and the exception is dropped. Disposing the subscription stops later calls, and a call that is running
+finishes. It keeps following a source that signals from several threads at once. A disposed provider ends the
+subscription without a call.
+
+## Wait for the next change
+
+`WaitForChangeAsync` completes on the next signal of a provider, a data source or anything that implements
+`ISupportChangeToken`. Start the wait before the change, and read `Collection` once it completes.
+
+```cs snippet=WaitForChange
+```
+
+It reads the change token once, when you call it, and completes at once when that token has already changed. The code
+after `await` never runs inside the code that signalled. Cancelling throws `OperationCanceledException`, also when the
+token has already changed. A source disposed while you wait completes the wait, and the next read throws
+`ObjectDisposedException`. A source that is already disposed throws `ObjectDisposedException` from the call. A static
+source never signals, so always pass a cancellation token.
+
+## Watch with await foreach
+
+`WatchAsync` yields the current collection, then the latest one after each change. On a provider, it yields the
+provider's own collection type.
+
+```cs snippet=WatchChanges
+```
+
+It reads the change token before each collection it yields, so a change during the loop body isn't missed, and several
+changes are one yield with the latest collection, with nothing queued. A change on another thread resumes the loop on
+the thread pool, never inside the code that signalled. Cancelling the token, or one passed through `WithCancellation`,
+throws `OperationCanceledException`. A disposed source ends the loop with `ObjectDisposedException`. Break out of the
+loop to stop watching.
+
 ## Subscribe with ChangeToken.OnChange
 
 A token signals once, so `ChangeToken.OnChange` asks for a fresh one after each signal. Pass it the provider's `GetChangeToken` and a callback. The provider signals after the rebuild, so the callback reads the rebuilt collection.
@@ -61,5 +105,22 @@ Ten adds restart the timer ten times, and the provider rebuilds once with all te
   - *You write* ten edits to an observable collection and a callback that counts rebuilds.
   - *What happens:* each edit signals, and each signal is one full rebuild, so ten edits make ten rebuilds and ten callbacks.
   - *Write instead:* wrap the source in `Debounce`, which signals once after the burst goes quiet, as [rebuild once per burst](/guides/react-to-changes/#rebuild-once-per-burst) shows; or, when your own code makes the whole burst, push it into a [mutable source](/guides/push-or-reload-items/) with one `Replace`, `AddRange` or `Update` call.
+
+- **Waiting without a cancellation token.**
+  - *You write* `await provider.WaitForChangeAsync();` on a source that may never change, such as a static source.
+  - *What happens:* the wait never ends.
+  - *Write instead:* pass a token, such as a timeout's or the host's stopping token.
+
+- **Counting yields of WatchAsync as rebuilds.**
+  - *You write* a loop over `WatchAsync` that counts the collections it yields.
+  - *What happens:* changes during the loop body become one yield, so the count is lower than the number of rebuilds.
+  - *Write instead:* count in `OnChange`, which is called once per change.
+
+- **Passing a method group to OnChange on a provider.**
+  - *You write* `provider.OnChange(Handle)`, where `Handle` takes an `IEnumerable<string>`.
+  - *What happens:* the method group fits both the provider's and the data source's `OnChange`, so the call doesn't
+    compile (CS0121).
+  - *Write instead:* pass a lambda, `provider.OnChange(items => Handle(items))`, or give `Handle` the provider's
+    collection type.
 
 </Pitfalls>

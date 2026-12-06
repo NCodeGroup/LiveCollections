@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
 
 namespace NCode.LiveCollections;
@@ -42,4 +43,34 @@ public sealed class PeriodicPollingCollectionDataSourceOptions
     /// </para>
     /// </remarks>
     public TimeSpan? MaxBackoffDelay { get; init; }
+
+    /// <summary>
+    /// Gets the meter factory that the polling source records each refresh to, and whose presence makes the source
+    /// trace each refresh.
+    /// </summary>
+    /// <value>
+    /// The meter factory. Defaults to <c>null</c>, which keeps the meter factory of the
+    /// <c>DefaultCollectionDataSourceFactory</c> that created the source, if it has one, and records nothing for a
+    /// source that is constructed directly.
+    /// </value>
+    /// <remarks>
+    /// <para>
+    /// The source records the histogram <c>ncode.livecollections.polling.refresh.duration</c>, in seconds, on the meter
+    /// <c>NCode.LiveCollections</c> for each refresh, on the timer or on demand. The measurement carries the attribute
+    /// <c>ncode.livecollections.polling.refresh.trigger</c>, which is <c>timer</c> or <c>on_demand</c>, the attribute
+    /// <c>ncode.livecollections.polling.refresh.outcome</c>, which is <c>changed</c>, <c>unchanged</c> or
+    /// <c>failed</c>, and the attribute <c>error.type</c>, the full type name of the exception, when the refresh fails.
+    /// </para>
+    /// <para>
+    /// The span <c>ncode.livecollections.polling.refresh</c> from the activity source <c>NCode.LiveCollections</c>
+    /// mirrors each refresh, with the same attributes and the status <c>Error</c> when the refresh fails.
+    /// </para>
+    /// <para>
+    /// A refresh is timed from the start of the refresh delegate until the change token has signalled, not from the
+    /// wait for a refresh that is already running. An exception from a consumer's change callback never reaches the
+    /// refresh, so the outcome stays <c>changed</c>. A refresh that ends once the source is disposed records nothing,
+    /// and its span ends with no outcome.
+    /// </para>
+    /// </remarks>
+    public IMeterFactory? MeterFactory { get; init; }
 }

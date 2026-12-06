@@ -1,1 +1,5 @@
 #nullable enable
+NCode.LiveCollections.CollectionProviderOptions.MeterFactory.get -> System.Diagnostics.Metrics.IMeterFactory?
+NCode.LiveCollections.CollectionProviderOptions.MeterFactory.init -> void
+NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.MeterFactory.get -> System.Diagnostics.Metrics.IMeterFactory?
+NCode.LiveCollections.PeriodicPollingCollectionDataSourceOptions.MeterFactory.init -> void

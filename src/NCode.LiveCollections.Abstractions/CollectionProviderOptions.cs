@@ -17,6 +17,7 @@
 #endregion
 
 using System.Collections.Immutable;
+using System.Diagnostics.Metrics;
 using JetBrains.Annotations;
 
 namespace NCode.LiveCollections;
@@ -51,4 +52,26 @@ public sealed class CollectionProviderOptions
     /// </para>
     /// </remarks>
     public ImmutableArray<ISupportChangeToken> AdditionalChangeTokenProducers { get; init; } = [];
+
+    /// <summary>
+    /// Gets the meter factory that the provider records each build of its collection to, and whose presence makes the
+    /// provider trace each build.
+    /// </summary>
+    /// <value>
+    /// The meter factory. Defaults to <c>null</c>, which keeps the meter factory of the
+    /// <c>DefaultCollectionProviderFactory</c> that created the provider, if it has one, and records nothing for a
+    /// provider that is constructed directly.
+    /// </value>
+    /// <remarks>
+    /// <para>
+    /// The provider records the histogram <c>ncode.livecollections.provider.rebuild.duration</c>, in seconds, on the
+    /// meter <c>NCode.LiveCollections</c> for each build of its collection, the first build included. The measurement
+    /// carries the attribute <c>error.type</c>, the full type name of the exception, only when the build throws.
+    /// </para>
+    /// <para>
+    /// The span <c>ncode.livecollections.provider.rebuild</c> from the activity source <c>NCode.LiveCollections</c>
+    /// mirrors each build, with the status <c>Error</c> when the build throws.
+    /// </para>
+    /// </remarks>
+    public IMeterFactory? MeterFactory { get; init; }
 }

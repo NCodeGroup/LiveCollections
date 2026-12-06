@@ -3,7 +3,7 @@
   "title": "NCode.LiveCollections",
   "description": "A .NET library that combines several data sources into one collection and rebuilds it whenever their IChangeTokens signal.",
   "product": "LiveCollections",
-  "version": "v2",
+  "version": "v5",
   "repository": {
     "url": "https://github.com/NCodeGroup/LiveCollections",
     "branch": "main"
@@ -19,7 +19,7 @@
       "label": "Reference",
       "items": [
         { "slug": "reference/api-map", "label": "API map" },
-        { "label": "Changelog", "link": "https://github.com/NCodeGroup/LiveCollections/blob/main/CHANGELOG.md" }
+        { "label": "Changelog", "link": "https://github.com/NCodeGroup/LiveCollections/releases" }
       ]
     }
   ],

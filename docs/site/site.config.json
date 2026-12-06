@@ -3,7 +3,7 @@
   "title": "NCode.LiveCollections",
   "description": "A .NET library that combines several data sources into one collection and rebuilds it whenever their IChangeTokens signal.",
   "product": "LiveCollections",
-  "version": "v5",
+  "mark": "ncode",
   "repository": {
     "url": "https://github.com/NCodeGroup/LiveCollections",
     "branch": "main"
@@ -12,17 +12,42 @@
     "url": "https://livecollections.ncode.io"
   },
   "sidebar": [
-    { "label": "Start here", "items": [{ "slug": "index", "label": "Overview" }, "start/quick-start"] },
-    { "label": "Guides", "collapsed": true, "items": [{ "autogenerate": { "directory": "guides" } }] },
-    { "label": "Concepts", "collapsed": true, "items": [{ "autogenerate": { "directory": "concepts" } }] },
     {
-      "label": "Reference",
+      "label": "Start",
       "items": [
-        { "slug": "reference/api-map", "label": "API map" },
-        { "label": "Changelog", "link": "https://github.com/NCodeGroup/LiveCollections/releases" }
+        { "slug": "index", "label": "Overview" },
+        "start/quick-start",
+        "start/which-data-source"
       ]
-    }
+    },
+    {
+      "label": "Guides",
+      "collapsed": true,
+      "items": [
+        { "slug": "guides/combine-data-sources", "label": "Combine data sources" },
+        { "slug": "guides/react-to-changes", "label": "React to changes" },
+        { "slug": "guides/poll-a-remote-source", "label": "Poll a remote source" },
+        { "slug": "guides/own-and-dispose", "label": "Own and dispose" },
+        { "slug": "guides/implement-a-data-source", "label": "Write a data source" },
+        { "slug": "guides/push-or-reload-items", "label": "Push or reload items" },
+        { "slug": "guides/derive-a-data-source", "label": "Derive a data source" },
+        { "slug": "guides/collect-metrics-and-traces", "label": "Metrics and traces" }
+      ]
+    },
+    {
+      "label": "Concepts",
+      "items": [
+        "concepts/how-a-provider-rebuilds",
+        "concepts/data-sources-and-ownership",
+        "concepts/periodic-polling"
+      ]
+    },
+    { "label": "Reference", "items": ["reference/behavior", "reference/api-map"] }
   ],
-  "samples": ["tests/NCode.LiveCollections.Site.Tests/**/*.cs"],
+  "social": [
+    { "label": "GitHub", "href": "https://github.com/NCodeGroup/LiveCollections" },
+    { "label": "NuGet", "href": "https://www.nuget.org/packages/NCode.LiveCollections/" }
+  ],
+  "samples": ["tests/**/*.cs"],
   "requiredHeadings": [{ "pages": ["guides/*"], "headings": ["## Pitfalls"] }]
 }

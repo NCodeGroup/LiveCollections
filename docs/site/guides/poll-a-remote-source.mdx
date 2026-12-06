@@ -37,6 +37,8 @@ The source never compares the new collection with the old one itself. The sample
 
 An exception from the refresh goes to the handler, which here writes the message to `Console.Error`. A handler that returns keeps the collection and polling goes on, so the next tick tries again. An exception from `RefreshAsync` goes to its caller instead, never to the handler, and polling goes on: the handler sees the timer's refreshes only. See [failures](/concepts/periodic-polling/#failures) for what ends polling.
 
+To stop calling a remote that is down at the full rate, set `MaxBackoffDelay` on a `PeriodicPollingCollectionDataSourceOptions` and pass it to `CreatePeriodicPolling`: each failed refresh in a row then waits longer, up to that cap, and the interval applies again after a success. See [back off after a failure](/concepts/periodic-polling/#back-off-after-a-failure).
+
 ## Test code that polls
 
 Register a `FakeTimeProvider`, from the `Microsoft.Extensions.TimeProvider.Testing` package, as the container's `TimeProvider` before you call `AddLiveCollections()`. `AddLiveCollections()` registers `TimeProvider.System` only when no `TimeProvider` is registered, so every polling source the factory creates then ticks on your fake clock.
@@ -54,6 +56,11 @@ Register a `FakeTimeProvider`, from the `Microsoft.Extensions.TimeProvider.Testi
   - *You write* `CreatePeriodicPolling` without `handleExceptionAsync`.
   - *What happens:* the default rethrows, so the first failure ends polling. Nobody sees an exception or a signal, and the collection stays as last stored.
   - *Write instead:* pass a handler that logs and returns.
+
+- **Calling a remote that is down at the full rate.**
+  - *You write* a handler that logs and returns, and no `MaxBackoffDelay`.
+  - *What happens:* every tick calls the failing remote again, which keeps a throttling service down and fills the logs.
+  - *Write instead:* set `MaxBackoffDelay` in the options.
 
 - **Returning Changed with the same items.**
   - *You write* `Changed(users)` after every refresh, whether or not the data differs.

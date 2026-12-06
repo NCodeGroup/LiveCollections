@@ -12,7 +12,7 @@
     This script prints one line and exits 1 when the config or version.json isn't a file under -Root, when
     version.json's version doesn't start with a major and minor version, when the config sets no version, or when the
     config's version isn't the expected label. It prints one line and exits 0 when the label matches. build/gate.ps1
-    runs it (#191).
+    runs it.
 
 .PARAMETER Root
     The folder that holds the config and version.json. Defaults to the repository root.
@@ -45,7 +45,7 @@ foreach ($name in @($Config, $VersionFile)) {
 }
 
 $version = (Get-Content -Raw -LiteralPath $versionPath | ConvertFrom-Json).version
-if ("$version" -notmatch '^(\d+)\.\d+') {
+if ("$version" -cnotmatch '^([0-9]+)\.[0-9]+') {
     "Assert-SiteVersion: $VersionFile's version '$version' doesn't start with a major and minor version, such as 5.1.0."
     exit 1
 }

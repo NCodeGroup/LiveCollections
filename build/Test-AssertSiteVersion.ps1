@@ -10,9 +10,9 @@
     build/Assert-SiteVersion.ps1 against it: a label of v5 for version 5.1.0 passes, a label of v2 fails and names the
     label to set, a label of V5 fails because the check is case-sensitive, and a config with no version fails and says
     so. A version of 12.0 with a label of v12 passes, and a version that doesn't start with a major and minor version
-    fails with its message. A root that holds only version.json fails and names the missing config. Prints
-    "Test-AssertSiteVersion: PASSED" and exits 0 when every case holds, else names each failed case and exits 1.
-    Deletes the fixture either way.
+    fails with its message. So does a version whose major is a non-ASCII digit. A root that holds only version.json
+    fails and names the missing config. Prints "Test-AssertSiteVersion: PASSED" and exits 0 when every case holds, else
+    names each failed case and exits 1. Deletes the fixture either way.
 
 .EXAMPLE
     ./build/Test-AssertSiteVersion.ps1
@@ -71,6 +71,12 @@ try {
     $result = Invoke-Assert
     if ($result.ExitCode -ne 1 -or -not $result.Output.Contains('doesn''t start with a major and minor version')) {
         $failures += "A version with no major and minor fails and says so: exit $($result.ExitCode)`n$($result.Output)"
+    }
+
+    Set-Content -LiteralPath $versionFile -Value '{ "version": "\u0665.1" }'
+    $result = Invoke-Assert
+    if ($result.ExitCode -ne 1 -or -not $result.Output.Contains('doesn''t start with a major and minor version')) {
+        $failures += "A version whose major isn't an ASCII digit fails and says so: exit $($result.ExitCode)`n$($result.Output)"
     }
 
     Set-Content -LiteralPath (Join-Path $only 'version.json') -Value '{ "version": "5.1.0" }'

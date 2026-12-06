@@ -49,11 +49,6 @@ namespace NCode.LiveCollections;
 public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
 {
     /// <summary>
-    /// Gets the options of a polling data source that sets nothing, so the source keeps its fixed period.
-    /// </summary>
-    private static PeriodicPollingCollectionDataSourceOptions NoBackoffOptions { get; } = new();
-
-    /// <summary>
     /// Gets the clock that each polling data source this factory creates ticks on.
     /// </summary>
     private TimeProvider TimeProvider { get; }
@@ -89,6 +84,9 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
     /// </summary>
     /// <param name="timeProvider">The clock the polling timers tick on.</param>
     /// <param name="randomSource">Supplies the random numbers that spread the waits of a polling backoff.</param>
+    /// <remarks>
+    /// This constructor exists so that tests can inject a fixed random source.
+    /// </remarks>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="timeProvider"/> or <paramref name="randomSource"/> is <c>null</c>.
     /// </exception>
@@ -274,7 +272,7 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
             refreshInterval,
             refreshCollectionAsync,
             handleExceptionAsync,
-            NoBackoffOptions);
+            PollingBackoff.NoBackoff);
 
     /// <inheritdoc />
     /// <remarks>

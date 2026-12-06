@@ -13,6 +13,12 @@ namespace NCode.LiveCollections.PeriodicPolling;
 internal class PollingBackoff(TimeSpan refreshInterval, TimeSpan maxDelay, IRandomSource randomSource)
 {
     /// <summary>
+    /// Gets the options that set nothing, which the polling source and the factory pass when a caller gives no
+    /// options, so that the source keeps its fixed period.
+    /// </summary>
+    internal static PeriodicPollingCollectionDataSourceOptions NoBackoff { get; } = new();
+
+    /// <summary>
     /// Gets the longest period that a timer accepts, so the longest maximum delay.
     /// </summary>
     internal static TimeSpan LongestMaxDelay { get; } = TimeSpan.FromMilliseconds(4_294_967_294);

@@ -84,12 +84,6 @@ namespace NCode.LiveCollections.DataSources;
 public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     : IRefreshableCollectionDataSource<TItem>
 {
-    /// <summary>
-    /// Gets the options that set nothing, which the constructors without options pass so that the source keeps its
-    /// fixed period.
-    /// </summary>
-    private static PeriodicPollingCollectionDataSourceOptions NoBackoffOptions { get; } = new();
-
     private Lock SyncObj { get; } = new();
     private bool IsDisposed { get; set; }
     private ChangeSignal Signal { get; }
@@ -118,8 +112,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     private PollingBackoff? Backoff { get; }
 
     /// <summary>
-    /// Gets the timer whose ticks start the refreshes while no backoff wait is running. Only <c>RestartTimer</c>
-    /// assigns it, and only under the lock.
+    /// Gets the timer whose ticks start the refreshes while no backoff wait is running. The constructor assigns it,
+    /// and afterwards only <c>RestartTimer</c> does, under the lock.
     /// </summary>
     private PeriodicTimer PeriodicTimer { get; set; }
     private Task PeriodicTimerTask { get; }
@@ -320,7 +314,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
             refreshCollectionAsync,
             handleExceptionAsync,
             timeProvider,
-            NoBackoffOptions
+            PollingBackoff.NoBackoff
         )
     {
     }
@@ -484,7 +478,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
             throw new ArgumentOutOfRangeException(
                 nameof(options),
                 maxDelay,
-                "The maximum backoff delay must be at least twice the refresh interval."
+                "The MaxBackoffDelay must be at least twice the refresh interval."
             );
         }
 
@@ -493,7 +487,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
             throw new ArgumentOutOfRangeException(
                 nameof(options),
                 maxDelay,
-                "The maximum backoff delay must not exceed 4,294,967,294 milliseconds, the longest timer period."
+                "The MaxBackoffDelay must not exceed 4,294,967,294 milliseconds, the longest timer period."
             );
         }
     }
@@ -685,18 +679,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         {
             while (true)
             {
-                var backoff = Backoff;
-                if (backoff is null || failureCount == 0)
-                {
-                    var timer = PeriodicTimer;
-                    var ticked = await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
-                    if (!ticked) return;
-                }
-                else
-                {
-                    var delay = backoff.GetDelay(failureCount);
-                    await Task.Delay(delay, TimeProvider, cancellationToken).ConfigureAwait(false);
-                }
+                var proceed = await WaitForNextRefreshAsync(failureCount, cancellationToken).ConfigureAwait(false);
+                if (!proceed) return;
 
                 try
                 {
@@ -715,15 +699,9 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
                 }
                 catch (Exception exception)
                 {
-                    await HandleExceptionAsync(
-                        ExceptionDispatchInfo.Capture(exception),
-                        cancellationToken
-                    ).ConfigureAwait(false);
+                    await HandleRefreshFailureAsync(exception, cancellationToken).ConfigureAwait(false);
 
-                    if (backoff is not null && failureCount < int.MaxValue)
-                    {
-                        failureCount++;
-                    }
+                    failureCount = CountFailure(failureCount);
                 }
             }
         }
@@ -734,6 +712,54 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     }
 
     /// <summary>
+    /// Waits for the next timer refresh: the timer's next tick while no timer refresh has failed in a row or the
+    /// source has no backoff, or else the backoff delay that follows the given number of failures.
+    /// </summary>
+    /// <param name="failureCount">The number of timer refreshes in a row that have failed.</param>
+    /// <param name="cancellationToken">Cancels the wait when polling ends.</param>
+    /// <returns>
+    /// A <see cref="ValueTask{TResult}"/> that completes with <c>true</c> once the next refresh is due, or with
+    /// <c>false</c> when the timer has stopped and polling ends.
+    /// </returns>
+    private async ValueTask<bool> WaitForNextRefreshAsync(int failureCount, CancellationToken cancellationToken)
+    {
+        var backoff = Backoff;
+        if (backoff is null || failureCount == 0)
+        {
+            var timer = PeriodicTimer;
+            return await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        var delay = backoff.GetDelay(failureCount);
+        await Task.Delay(delay, TimeProvider, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>
+    /// Hands an exception that a timer refresh threw to the exception handler, which either returns, so that polling
+    /// goes on, or throws, which ends polling.
+    /// </summary>
+    /// <param name="exception">The exception the timer refresh threw.</param>
+    /// <param name="cancellationToken">The token the handler gets, which polling ending cancels.</param>
+    /// <returns>A <see cref="ValueTask"/> that completes once the handler has returned.</returns>
+    private async ValueTask HandleRefreshFailureAsync(Exception exception, CancellationToken cancellationToken)
+    {
+        var captured = ExceptionDispatchInfo.Capture(exception);
+        await HandleExceptionAsync(captured, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Counts one more timer refresh in a row that has failed, which only a source with a backoff does.
+    /// </summary>
+    /// <param name="failureCount">The number of timer refreshes in a row that have failed so far.</param>
+    /// <returns>
+    /// The number to wait on next: one more than <paramref name="failureCount"/>, which saturates at
+    /// <see cref="int.MaxValue"/>, or <paramref name="failureCount"/> itself when the source has no backoff.
+    /// </returns>
+    private int CountFailure(int failureCount) =>
+        Backoff is not null && failureCount < int.MaxValue ? failureCount + 1 : failureCount;
+
+    /// <summary>
     /// Replaces the timer with a new one, so that the next tick falls one interval from now and no tick that fell
     /// while the loop waited out a backoff counts. It does nothing once the data source is disposed.
     /// </summary>
@@ -741,6 +767,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     {
         PeriodicTimer oldTimer;
 
+        // the replaced timer is disposed after the lock is released, so disposal never runs under the lock
         lock (SyncObj)
         {
             if (IsDisposed) return;

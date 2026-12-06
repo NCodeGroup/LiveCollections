@@ -215,26 +215,34 @@ public class SupportChangeTokenExtensionsTests
     {
         using var source = new MutableCollectionDataSource<int>();
         using var timeout = new CancellationTokenSource(Deadline);
+        using var continuationRecorded = new ManualResetEventSlim();
+        var continuationThreadId = 0;
 
-        async Task<int> WaitAndReadThreadIdAsync()
+        async Task WaitAndRecordThreadIdAsync()
         {
             await source.WaitForChangeAsync(timeout.Token);
-            return Environment.CurrentManagedThreadId;
+            continuationThreadId = Environment.CurrentManagedThreadId;
+            continuationRecorded.Set();
         }
 
-        var continuation = WaitAndReadThreadIdAsync();
+        var continuation = WaitAndRecordThreadIdAsync();
         var signallingThreadId = 0;
+        var recordedWhileSignalling = false;
         var thread = new Thread(() =>
         {
             signallingThreadId = Environment.CurrentManagedThreadId;
             source.Add(1);
+            // the signalling thread stays alive until the continuation records its thread, so no new thread can
+            // reuse its managed thread id in the meantime
+            recordedWhileSignalling = continuationRecorded.Wait(Deadline);
         });
 
         thread.Start();
         var joined = thread.Join(Deadline);
-        var continuationThreadId = await continuation;
+        await continuation;
 
         Assert.True(joined);
+        Assert.True(recordedWhileSignalling);
         Assert.NotEqual(signallingThreadId, continuationThreadId);
     }
 

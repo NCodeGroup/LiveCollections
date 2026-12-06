@@ -25,11 +25,11 @@ Run from the repository root in PowerShell 7.6 or later.
 - Test: `dotnet test`
 - Definition of Done: `./build/dod.ps1` (the full gate CI runs) or `./build/dod.ps1 -Fast` (Debug, no pack); it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
 - Gate: `./build/gate.ps1` (what CI runs) or `./build/gate.ps1 -Fast` (the local gate before a push): the readme
-  sample checks, the API map checks and the gate's own check, then `./build/dod.ps1`, whose Markdown stage runs
-  the check CI's Markdown checks job runs, `node .template/check-markdown.mjs`, when Node.js is on `PATH` and
-  skips it otherwise. Put Node.js on `PATH` first; where nvs manages it, run `nvs use 26` in the same PowerShell.
-  Copy a changed sample into the readmes with `./build/Assert-Markdown.ps1 -Fix`.
-- Site: pages in `docs/site/`, samples in `tests/NCode.LiveCollections.Site.Tests`; build or preview it with `node build/site.mjs build` or `node build/site.mjs dev`, with NCodeGroup/docs cloned as `docs` beside the main checkout; the API map is checked by `./build/Assert-ApiMap.ps1` (ADR-1012).
+  sample checks, the API map checks, the site version checks and the gate's own check, then `./build/dod.ps1`, whose
+  Markdown stage runs the check CI's Markdown checks job runs, `node .template/check-markdown.mjs`, when Node.js is
+  on `PATH` and skips it otherwise. Put Node.js on `PATH` first; where nvs manages it, run `nvs use 26` in the same
+  PowerShell. Copy a changed sample into the readmes with `./build/Assert-Markdown.ps1 -Fix`.
+- Site: pages in `docs/site/`, samples in `tests/NCode.LiveCollections.Site.Tests`; build or preview it with `node build/site.mjs build` or `node build/site.mjs dev`, with NCodeGroup/docs cloned as `docs` beside the main checkout; the API map is checked by `./build/Assert-ApiMap.ps1` (ADR-1012), and the header's version label, `version` in `docs/site/site.config.json`, by `./build/Assert-SiteVersion.ps1`.
 
 ## Landing
 
@@ -72,3 +72,4 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - Text links this repository's issues and pull requests by its current name, `https://github.com/NCodeGroup/LiveCollections/...`, never `NCodeGroup/Collections.Providers`: GitHub redirects the old links, but new text, changelog entries and decision records included, uses the current name.
 - A version is on nuget.org once its registration index, `https://api.nuget.org/v3/registration5-gz-semver2/<package id, lowercase>/index.json`, lists it. nuget.org validates a package for some minutes after `publish.yml` passes, and its download address answers `BlobNotFound` until then, so work that waits on a release starts once the index lists the version, not when the workflow ends.
 - Each release's baseline issue, which `.github/workflows/raise-baseline.yml` opens, is done, not closed unread: its pull request takes the `baseline-<version>` branch the workflow pushed, moves the workflow's `CHANGELOG.md` entry to `changelog.d/<date>-baseline-<version>.md`, with `<date>` written `yyyyMMdd`, in a second commit, because plans here write their entries to `changelog.d/` and never edit `CHANGELOG.md`, and validates with the full `./build/dod.ps1`, which packs, because `./build/gate.ps1 -Fast` doesn't pack and so never checks the new baseline. This holds until [NCodeGroup/project-template#850](https://github.com/NCodeGroup/project-template/issues/850) changes the workflow.
+- The documentation site's header shows `version` from `docs/site/site.config.json`, which is `v` and the major version of `version.json`'s `version`: the plan that raises the major version sets it in the same pull request, and `./build/Assert-SiteVersion.ps1` fails the gate until it does ([#191](https://github.com/NCodeGroup/LiveCollections/issues/191)).

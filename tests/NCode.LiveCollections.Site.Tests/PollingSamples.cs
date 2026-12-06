@@ -214,6 +214,9 @@ public sealed class PollingSamples
     /// <param name="start">The time the clock starts at.</param>
     private sealed class DelayWatchingTimeProvider(DateTimeOffset start) : FakeTimeProvider(start)
     {
+        /// <summary>
+        /// Gets the source of the task that reports the due time of the first one-shot timer.
+        /// </summary>
         private TaskCompletionSource<TimeSpan> FirstDelaySource { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 

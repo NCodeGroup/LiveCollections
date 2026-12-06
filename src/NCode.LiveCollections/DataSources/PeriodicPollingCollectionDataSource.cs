@@ -84,6 +84,10 @@ namespace NCode.LiveCollections.DataSources;
 public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     : IRefreshableCollectionDataSource<TItem>
 {
+    /// <summary>
+    /// Gets the options that set nothing, which the constructors without options pass so that the source keeps its
+    /// fixed period.
+    /// </summary>
     private static PeriodicPollingCollectionDataSourceOptions NoBackoffOptions { get; } = new();
 
     private Lock SyncObj { get; } = new();
@@ -96,6 +100,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     private HandleExceptionCallback HandleExceptionAsync { get; }
 
     private CancellationTokenSource PeriodicCancellationSource { get; } = new();
+
     /// <summary>
     /// Gets the fixed period of the timer, which is also the base of the wait after a failed timer refresh.
     /// </summary>
@@ -112,7 +117,10 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// </summary>
     private PollingBackoff? Backoff { get; }
 
-    // only RestartTimer assigns it, and only under SyncObj
+    /// <summary>
+    /// Gets the timer whose ticks start the refreshes while no backoff wait is running. Only <c>RestartTimer</c>
+    /// assigns it, and only under the lock.
+    /// </summary>
     private PeriodicTimer PeriodicTimer { get; set; }
     private Task PeriodicTimerTask { get; }
 

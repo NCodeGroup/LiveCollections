@@ -1483,6 +1483,50 @@ public class PeriodicPollingCollectionDataSourceTests
     }
 
     [Fact]
+    public async Task RefreshAsync_WhenItTakesTheGateAfterTheCallerTokenIsCancelled_ThrowsWithoutRefreshing()
+    {
+        // the waiting call checks on another thread whether the gate was handed to it, so a round frees the gate
+        // before that check only some of the time; the rounds make sure a refresh with a cancelled token is caught
+        const int rounds = 50;
+        for (var round = 0; round < rounds; round++)
+        {
+            var time = CreateTimeProvider();
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            // without RunContinuationsAsynchronously, SetResult ends the timer refresh, and frees the gate, on the
+            // thread that cancels the token
+            var release = new TaskCompletionSource();
+            var refreshCount = 0;
+            using var cts = new CancellationTokenSource();
+
+            await using var dataSource = CreateDataSource(
+                time,
+                async (_, _, _) =>
+                {
+                    if (Interlocked.Increment(ref refreshCount) == 1)
+                    {
+                        started.TrySetResult();
+                        await release.Task;
+                    }
+
+                    return RefreshCollectionResultFactory.Unchanged<int>();
+                });
+
+            time.Advance(RefreshInterval);
+            await started.Task.WaitAsync(Deadline);
+
+            // registered before the call registers on the token, so cancelling runs it after the call's wait has
+            // seen the cancellation and before the wait checks whether the gate was handed to it
+            using var registration = cts.Token.Register(release.SetResult);
+            var refresh = dataSource.RefreshAsync(cts.Token).AsTask();
+            await cts.CancelAsync();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => refresh.WaitAsync(Deadline));
+            var refreshesRun = Volatile.Read(ref refreshCount);
+            Assert.Equal(1, refreshesRun);
+        }
+    }
+
+    [Fact]
     public async Task RefreshAsync_WhenTheCallerTokenIsCancelledDuringTheRefresh_CancelsTheCallbackToken()
     {
         var time = CreateTimeProvider();

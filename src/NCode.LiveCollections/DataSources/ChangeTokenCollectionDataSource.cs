@@ -17,8 +17,9 @@ namespace NCode.LiveCollections.DataSources;
 /// <para>
 /// The data source loads nothing at construction. The first read of <see cref="Collection"/> calls the load
 /// delegate, and the first read of <see cref="Collection"/> or <see cref="GetChangeToken"/> subscribes to the change
-/// token producer through <c>ChangeToken.OnChange</c>. A signal that arrives before the first successful load only
-/// replaces this data source's own change token, and the next read loads.
+/// token producer, which it follows from then on, also when the producer's tokens signal from several threads at once.
+/// A signal that arrives before the first successful load only replaces this data source's own change token, and the
+/// next read loads.
 /// </para>
 /// <para>
 /// Each load copies its items once into an immutable snapshot, so a reader on any thread enumerates a snapshot that
@@ -213,7 +214,7 @@ public sealed class ChangeTokenCollectionDataSource<T> : IDisposableCollectionDa
 
             if (Registration is null && !IsReloadingEnded)
             {
-                Registration = ChangeToken.OnChange(ChangeTokenProducer, HandleChange);
+                Registration = ChangeSubscription.Start(ChangeTokenProducer, HandleChange);
             }
 
             return Signal.GetOrCreate(SyncObj);

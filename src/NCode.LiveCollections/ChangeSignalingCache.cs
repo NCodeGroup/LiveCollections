@@ -178,6 +178,7 @@ internal class ChangeSignalingCache<TValue>(
     /// <summary>
     /// Subscribes to the producers and creates the token, on the first read of the value or the token.
     /// </summary>
+    /// <returns>The current change token, which this call creates on the first call.</returns>
     private IChangeToken InitializeChangeToken()
     {
         lock (SyncObj)
@@ -188,7 +189,7 @@ internal class ChangeSignalingCache<TValue>(
             ThrowIfDisposed();
             Registrations =
             [
-                ..Producers.Select(producer => ChangeToken.OnChange(producer.GetChangeToken, HandleChange)),
+                ..Producers.Select(producer => ChangeSubscription.Start(producer.GetChangeToken, HandleChange)),
             ];
             return Signal.GetOrCreate(SyncObj);
         }

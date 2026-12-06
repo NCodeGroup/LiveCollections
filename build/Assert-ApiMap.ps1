@@ -3,130 +3,119 @@
 
 <#
 .SYNOPSIS
-    Check that the documentation site's API map lists exactly the public API.
+    Check that the documentation site's API map covers exactly the public API, each line in one entry.
 
 .DESCRIPTION
-    docs/site/reference/api-map.mdx is a hand-written list of every public type and member (ADR-1012). The current
-    public API is each src/*/PublicAPI.Shipped.txt plus its PublicAPI.Unshipped.txt, minus each line the Unshipped
-    file marks with *REMOVED*.
+    The API map on /reference/api-map/ is the data in docs/site/_components/data/api-map.json, which
+    docs/site/_components/ApiMap.astro draws (ADR-1012, ADR-1041). Each of its entries lists in `api` the public API
+    lines it covers. The public API is each src/*/PublicAPI.Shipped.txt plus its PublicAPI.Unshipped.txt, minus each
+    line the Unshipped file marks with *REMOVED* and the *REMOVED* lines themselves, without their trailing white space,
+    leaving out empty lines and lines that start with #. Lines are compared as ordinal strings.
 
-    This script reduces each API line to a type and a member, as the map writes them: without namespace, parameters,
-    accessor or constant value, and without a delegate's Invoke. In the map, a top-level list item that opens with a
-    code span names a type and a nested item that opens with a code span names a member of the type above it;
-    frontmatter and fenced blocks are skipped. A fenced block closes only on a bare run of its opening character at
-    least as long as the one that opened it, so a fence can hold a shorter or different fence, and an unclosed fence
-    runs to the end of the file. It prints each entry missing from the map or absent from the public API, and exits 1;
-    it exits 0 when both agree. It also exits 1 when it finds no PublicAPI.Shipped.txt under src/ or no public API
-    entry in them, so a wrong -Root or a renamed file can't pass, and when an API line can't be reduced or a member
-    has no type above it.
+    Reports, in this order: no PublicAPI.Shipped.txt under src/, no public API line in them, or no map file, each of
+    which stops the check; each public API line no entry lists, in file order; each line an entry lists that is not in
+    the public API, in entry order; each line listed more than once, with the id of each entry that lists it; each
+    entry whose group is not one of the map's groups; each id two or more entries share. Prints
+    "Assert-ApiMap: the API map matches the public API." and exits 0 when none holds; otherwise prints
+    "API map: FAILED." and each problem, and exits 1. build/gate.ps1 runs it, then build/Test-AssertApiMap.ps1, which
+    proves it.
 
 .PARAMETER Root
-    The folder that holds src/ and the map. Defaults to the repository root.
-
-.PARAMETER Map
-    The API map, relative to -Root. Defaults to docs/site/reference/api-map.mdx.
+    The folder that holds src/ and docs/site/. Defaults to the repository root; build/Test-AssertApiMap.ps1 points it
+    at a fixture.
 
 .EXAMPLE
     ./build/Assert-ApiMap.ps1
 #>
 [CmdletBinding()]
-param(
-    [string]$Root = (Split-Path -Parent $PSScriptRoot),
-    [string]$Map = 'docs/site/reference/api-map.mdx'
-)
+param([string]$Root = (Split-Path -Parent $PSScriptRoot))
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path -LiteralPath $Root).Path
-$errors = @()
 
-$api = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $sourceRoot = Join-Path $Root 'src'
 $shippedFiles = @()
 if (Test-Path -LiteralPath $sourceRoot -PathType Container) {
     $shippedFiles = @(Get-ChildItem -LiteralPath $sourceRoot -Recurse -File -Filter 'PublicAPI.Shipped.txt' |
-        Where-Object { [IO.Path]::GetRelativePath($Root, $_.FullName) -notmatch '(^|[\\/])(bin|obj)[\\/]' })
+        Where-Object { [IO.Path]::GetRelativePath($Root, $_.FullName) -notmatch '(^|[\\/])(bin|obj)[\\/]' } |
+        Sort-Object FullName)
 }
 if ($shippedFiles.Count -eq 0) {
-    "No PublicAPI.Shipped.txt found under $sourceRoot."
+    'API map: FAILED.'
+    "API map: no PublicAPI.Shipped.txt found under $sourceRoot"
     exit 1
 }
+
+$api = [Collections.Generic.List[string]]::new()
 foreach ($shipped in $shippedFiles) {
-    $unshipped = Join-Path $shipped.DirectoryName 'PublicAPI.Unshipped.txt'
     $lines = @(Get-Content -LiteralPath $shipped.FullName)
-    if (Test-Path -LiteralPath $unshipped) { $lines += @(Get-Content -LiteralPath $unshipped) }
-
-    $removed = @{}
+    $unshipped = Join-Path $shipped.DirectoryName 'PublicAPI.Unshipped.txt'
+    if (Test-Path -LiteralPath $unshipped -PathType Leaf) { $lines += @(Get-Content -LiteralPath $unshipped) }
+    $lines = @($lines | ForEach-Object { $_.TrimEnd() })
+    $removed = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($line in $lines) {
-        if ($line.StartsWith('*REMOVED*')) { $removed[$line.Substring(9)] = $true }
+        if ($line.StartsWith('*REMOVED*', [StringComparison]::Ordinal)) { [void]$removed.Add($line.Substring(9)) }
     }
     foreach ($line in $lines) {
-        if ([string]::IsNullOrWhiteSpace($line) -or $line.StartsWith('#') -or $line.StartsWith('*REMOVED*') -or $removed.ContainsKey($line)) { continue }
-
-        $text = $line.Trim()
-        while ($text -match '^(abstract|static|virtual|override|sealed|const|readonly|new) ') { $text = $text -replace '^(abstract|static|virtual|override|sealed|const|readonly|new) ', '' }
-        $arrow = $text.IndexOf(' -> ', [StringComparison]::Ordinal)
-        if ($arrow -ge 0) { $text = $text.Substring(0, $arrow) }
-        $equals = $text.IndexOf(' = ', [StringComparison]::Ordinal)
-        if ($equals -ge 0) { $text = $text.Substring(0, $equals) }
-        if ($text -match '\.extension[<(]') { continue }
-        $paren = $text.IndexOf('(')
-        if ($paren -ge 0) { $text = $text.Substring(0, $paren) }
-        $text = $text -replace '\.(get|set|init)$', ''
-        $text = $text -replace '^NCode\.LiveCollections(\.DataSources|\.PeriodicPolling)?\.', ''
-        if ($text -notmatch '^([A-Za-z0-9_]+(<[^>]*>)?)(\.([A-Za-z0-9_]+)(<[^>]*>)?)?$') {
-            $errors += "Unrecognized public API line: $line"
-            continue
-        }
-        $type = $Matches[1]
-        $member = $Matches[4]
-        [void]$api.Add($type)
-        if ($member -and $member -ne 'Invoke') { [void]$api.Add("$type.$member") }
+        if (-not $line.Length -or $line.StartsWith('#', [StringComparison]::Ordinal)) { continue }
+        if ($line.StartsWith('*REMOVED*', [StringComparison]::Ordinal) -or $removed.Contains($line)) { continue }
+        $api.Add($line)
     }
 }
-if ($api.Count -eq 0 -and -not $errors) {
-    "No public API entry found in the PublicAPI files under $sourceRoot."
+# A misread file yields no lines, and a map checked against nothing would pass.
+if ($api.Count -eq 0) {
+    'API map: FAILED.'
+    "API map: the PublicAPI files under $sourceRoot hold no public API line"
     exit 1
 }
 
-$mapPath = Join-Path $Root $Map
-$listed = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-$inFrontmatter = $false
-$fence = $null
-$lineNumber = 0
-$type = $null
-foreach ($line in Get-Content -LiteralPath $mapPath) {
-    $lineNumber++
-    if ($lineNumber -eq 1 -and $line -eq '---') { $inFrontmatter = $true; continue }
-    if ($inFrontmatter) {
-        if ($line -eq '---') { $inFrontmatter = $false }
-        continue
+$mapPath = Join-Path $Root 'docs/site/_components/data/api-map.json'
+if (-not (Test-Path -LiteralPath $mapPath -PathType Leaf)) {
+    'API map: FAILED.'
+    'API map: docs/site/_components/data/api-map.json does not exist'
+    exit 1
+}
+$map = Get-Content -LiteralPath $mapPath -Raw | ConvertFrom-Json -AsHashtable
+
+$groupIds = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach ($group in @($map['groups'])) { [void]$groupIds.Add([string]$group['id']) }
+
+# The map's lines in entry order, and the ids of the entries that list each one, in the order it is first listed.
+$listings = [Collections.Generic.List[object]]::new()
+$listers = [Collections.Generic.Dictionary[string, [Collections.Generic.List[string]]]]::new([StringComparer]::Ordinal)
+$firstListed = [Collections.Generic.List[string]]::new()
+$entryIds = [Collections.Generic.Dictionary[string, int]]::new([StringComparer]::Ordinal)
+$idOrder = [Collections.Generic.List[string]]::new()
+$badGroups = [Collections.Generic.List[string]]::new()
+foreach ($entry in @($map['entries'])) {
+    $id = [string]$entry['id']
+    if ($entryIds.ContainsKey($id)) { $entryIds[$id]++ } else { $entryIds[$id] = 1; $idOrder.Add($id) }
+    if (-not $groupIds.Contains([string]$entry['group'])) {
+        $badGroups.Add("API map: entry $id names the group '$($entry['group'])', which the map's groups don't list")
     }
-    if ($fence) {
-        if ($line -match '^\s*(`{3,}|~{3,})\s*$') {
-            $closing = $Matches[1]
-            if ($closing[0] -eq $fence[0] -and $closing.Length -ge $fence.Length) { $fence = $null }
+    foreach ($line in @($entry['api'])) {
+        if ($null -eq $line) { continue }
+        $listings.Add([pscustomobject]@{ Line = [string]$line; Id = $id })
+        if (-not $listers.ContainsKey($line)) {
+            $listers[$line] = [Collections.Generic.List[string]]::new()
+            $firstListed.Add($line)
         }
-        continue
-    }
-    if ($line -match '^\s*(`{3,}|~{3,})') { $fence = $Matches[1]; continue }
-    if ($line -match '^- `([^`]+)`') {
-        $type = $Matches[1]
-        [void]$listed.Add($type)
-    }
-    elseif ($line -match '^\s+- `([^`]+)`') {
-        if (-not $type) { $errors += "${Map}:${lineNumber}: a member has no type above it."; continue }
-        [void]$listed.Add("$type.$($Matches[1])")
+        $listers[$line].Add($id)
     }
 }
 
-foreach ($entry in $api | Sort-Object) {
-    if (-not $listed.Contains($entry)) { $errors += "Missing from the API map: $entry" }
-}
-foreach ($entry in $listed | Sort-Object) {
-    if (-not $api.Contains($entry)) { $errors += "Not in the public API: $entry" }
-}
-
-if ($errors) {
-    $errors
+$apiSet = [Collections.Generic.HashSet[string]]::new($api, [StringComparer]::Ordinal)
+$problems = @(
+    $api | Where-Object { -not $listers.ContainsKey($_) } | ForEach-Object { "API map: no entry for '$_'" }
+    $listings | Where-Object { -not $apiSet.Contains($_.Line) } |
+        ForEach-Object { "API map: '$($_.Line)' (entry $($_.Id)) is not in the public API" }
+    $firstListed | Where-Object { $listers[$_].Count -gt 1 } |
+        ForEach-Object { "API map: '$_' is listed $($listers[$_].Count) times: $($listers[$_] -join ', ')" }
+    $badGroups
+    $idOrder | Where-Object { $entryIds[$_] -gt 1 } | ForEach-Object { "API map: the id $_ names $($entryIds[$_]) entries" }
+)
+if ($problems) {
+    'API map: FAILED.'
+    $problems
     exit 1
 }
 'Assert-ApiMap: the API map matches the public API.'

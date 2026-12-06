@@ -40,9 +40,12 @@ namespace NCode.LiveCollections.DataSources;
 /// refresh indicates changes occurred, the collection is updated and the change token is signaled.
 /// </para>
 /// <para>
-/// The timer ticks on a fixed period. The timer's refreshes and the <see cref="RefreshAsync"/> calls take one gate, so
-/// refreshes run one after another and never overlap. A refresh that takes longer than the interval, or a tick that
-/// falls during a <see cref="RefreshAsync"/> call, is followed at once by the timer's next one.
+/// The timer ticks on a fixed period while refreshes succeed. The timer's refreshes and the <see cref="RefreshAsync"/>
+/// calls take one gate, so refreshes run one after another and never overlap. A refresh that takes longer than the
+/// interval, or a tick that falls during a <see cref="RefreshAsync"/> call, is followed at once by the timer's next
+/// one. When the options set a maximum backoff delay, a timer refresh that fails, whose exception the handler lets
+/// pass by returning, makes the next wait grow exponentially with jitter, from at least one interval up to that
+/// maximum; after the next timer refresh that succeeds, the timer ticks again one interval later.
 /// </para>
 /// <para>
 /// This is ideal for scenarios where data must be fetched from sources that don't provide
@@ -56,7 +59,8 @@ namespace NCode.LiveCollections.DataSources;
 /// <para>
 /// Exception handling is customizable via the <see cref="HandleExceptionCallback"/>, which receives what a timer
 /// refresh throws. By default, exceptions are re-thrown, so the first timer refresh failure stops the polling.
-/// A handler that throws also stops the polling. Provide a handler that returns to log errors and continue polling.
+/// A handler that throws also stops the polling. Provide a handler that returns to log errors and continue polling;
+/// the backoff applies only with a handler that returns.
 /// </para>
 /// <para>
 /// An exception that a <see cref="RefreshAsync"/> refresh throws goes to its caller instead, never to the handler,
@@ -75,11 +79,13 @@ namespace NCode.LiveCollections.DataSources;
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
 /// <seealso cref="HandleExceptionCallback"/>
-/// <seealso cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}"/>
+/// <seealso cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}(TState,IReadOnlyCollection{TItem},TimeSpan,NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback{TItem,TState},NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback)"/>
 [PublicAPI]
 public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     : IRefreshableCollectionDataSource<TItem>
 {
+    private static PeriodicPollingCollectionDataSourceOptions NoBackoffOptions { get; } = new();
+
     private Lock SyncObj { get; } = new();
     private bool IsDisposed { get; set; }
     private ChangeSignal Signal { get; }
@@ -90,7 +96,24 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     private HandleExceptionCallback HandleExceptionAsync { get; }
 
     private CancellationTokenSource PeriodicCancellationSource { get; } = new();
-    private PeriodicTimer PeriodicTimer { get; }
+    /// <summary>
+    /// Gets the fixed period of the timer, which is also the base of the wait after a failed timer refresh.
+    /// </summary>
+    private TimeSpan RefreshInterval { get; }
+
+    /// <summary>
+    /// Gets the clock the timer ticks and the backoff waits on.
+    /// </summary>
+    private TimeProvider TimeProvider { get; }
+
+    /// <summary>
+    /// Gets the calculator of the wait after a failed timer refresh, or <c>null</c> when the options set no maximum
+    /// backoff delay and the timer keeps its fixed period.
+    /// </summary>
+    private PollingBackoff? Backoff { get; }
+
+    // only RestartTimer assigns it, and only under SyncObj
+    private PeriodicTimer PeriodicTimer { get; set; }
     private Task PeriodicTimerTask { get; }
 
     // The gate is never disposed: nothing reads its AvailableWaitHandle, so it holds no handle, and a refresh that
@@ -135,6 +158,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PeriodicPollingCollectionDataSource{TItem,TState}"/> class
+    /// that rethrows a timer refresh failure, ticks on <see cref="TimeProvider.System"/> and keeps the fixed period,
     /// and immediately starts the periodic polling timer.
     /// </summary>
     /// <param name="state">
@@ -148,7 +172,103 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// </param>
     /// <param name="refreshInterval">
     /// The fixed period of the timer. A refresh that takes longer than the period is followed
-    /// at once by the next one; the period is not measured from the end of each refresh.
+    /// at once by the next one; the period is not measured from the end of each refresh. No maximum backoff delay is
+    /// set, so a failed timer refresh leaves the period as it is.
+    /// </param>
+    /// <param name="refreshCollectionAsync">
+    /// The delegate invoked on each tick and on each <see cref="RefreshAsync"/> call to fetch updated data from the
+    /// external source. The delegate receives the current collection and state, and returns a result indicating
+    /// whether the data has changed. The data source hands out a changed collection as it is, so the delegate returns
+    /// one that it doesn't modify afterwards.
+    /// </param>
+    /// <remarks>
+    /// <para>
+    /// The polling timer starts immediately upon construction. The first refresh occurs after
+    /// the initial <paramref name="refreshInterval"/> elapses.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="initialCollection"/> or <paramref name="refreshCollectionAsync"/> is <c>null</c>.
+    /// </exception>
+    public PeriodicPollingCollectionDataSource(
+        TState state,
+        IReadOnlyCollection<TItem> initialCollection,
+        TimeSpan refreshInterval,
+        RefreshCollectionCallback<TItem, TState> refreshCollectionAsync
+    )
+        : this(state, initialCollection, refreshInterval, refreshCollectionAsync, null)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PeriodicPollingCollectionDataSource{TItem,TState}"/> class
+    /// that ticks on <see cref="TimeProvider.System"/> and keeps the fixed period,
+    /// and immediately starts the periodic polling timer.
+    /// </summary>
+    /// <param name="state">
+    /// The state instance passed to the <paramref name="refreshCollectionAsync"/> delegate on each
+    /// polling interval. This enables stateful refresh operations without closures.
+    /// </param>
+    /// <param name="initialCollection">
+    /// The initial collection of items to use before the first refresh completes. This allows
+    /// the data source to provide data immediately upon construction. The data source hands it out as it is and never
+    /// modifies it, so don't modify it after passing it here.
+    /// </param>
+    /// <param name="refreshInterval">
+    /// The fixed period of the timer. A refresh that takes longer than the period is followed
+    /// at once by the next one; the period is not measured from the end of each refresh. No maximum backoff delay is
+    /// set, so a failed timer refresh leaves the period as it is.
+    /// </param>
+    /// <param name="refreshCollectionAsync">
+    /// The delegate invoked on each tick and on each <see cref="RefreshAsync"/> call to fetch updated data from the
+    /// external source. The delegate receives the current collection and state, and returns a result indicating
+    /// whether the data has changed. The data source hands out a changed collection as it is, so the delegate returns
+    /// one that it doesn't modify afterwards.
+    /// </param>
+    /// <param name="handleExceptionAsync">
+    /// An optional delegate invoked when a timer refresh throws, that is when <paramref name="refreshCollectionAsync"/>
+    /// throws an exception on a tick. An exception from a <see cref="RefreshAsync"/> call goes to its caller instead.
+    /// If not provided (or set to <c>null</c>), the default behavior is to re-throw the exception,
+    /// which stops the periodic polling. A handler that throws also stops it. Provide a handler
+    /// that returns to log errors and continue polling.
+    /// </param>
+    /// <remarks>
+    /// <para>
+    /// The polling timer starts immediately upon construction. The first refresh occurs after
+    /// the initial <paramref name="refreshInterval"/> elapses.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="initialCollection"/> or <paramref name="refreshCollectionAsync"/> is <c>null</c>.
+    /// </exception>
+    public PeriodicPollingCollectionDataSource(
+        TState state,
+        IReadOnlyCollection<TItem> initialCollection,
+        TimeSpan refreshInterval,
+        RefreshCollectionCallback<TItem, TState> refreshCollectionAsync,
+        HandleExceptionCallback? handleExceptionAsync
+    )
+        : this(state, initialCollection, refreshInterval, refreshCollectionAsync, handleExceptionAsync, null)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PeriodicPollingCollectionDataSource{TItem,TState}"/> class
+    /// that keeps the fixed period and immediately starts the periodic polling timer.
+    /// </summary>
+    /// <param name="state">
+    /// The state instance passed to the <paramref name="refreshCollectionAsync"/> delegate on each
+    /// polling interval. This enables stateful refresh operations without closures.
+    /// </param>
+    /// <param name="initialCollection">
+    /// The initial collection of items to use before the first refresh completes. This allows
+    /// the data source to provide data immediately upon construction. The data source hands it out as it is and never
+    /// modifies it, so don't modify it after passing it here.
+    /// </param>
+    /// <param name="refreshInterval">
+    /// The fixed period of the timer. A refresh that takes longer than the period is followed
+    /// at once by the next one; the period is not measured from the end of each refresh. No maximum backoff delay is
+    /// set, so a failed timer refresh leaves the period as it is.
     /// </param>
     /// <param name="refreshCollectionAsync">
     /// The delegate invoked on each tick and on each <see cref="RefreshAsync"/> call to fetch updated data from the
@@ -182,12 +302,140 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         IReadOnlyCollection<TItem> initialCollection,
         TimeSpan refreshInterval,
         RefreshCollectionCallback<TItem, TState> refreshCollectionAsync,
-        HandleExceptionCallback? handleExceptionAsync = null,
-        TimeProvider? timeProvider = null
+        HandleExceptionCallback? handleExceptionAsync,
+        TimeProvider? timeProvider
+    )
+        : this(
+            state,
+            initialCollection,
+            refreshInterval,
+            refreshCollectionAsync,
+            handleExceptionAsync,
+            timeProvider,
+            NoBackoffOptions
+        )
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PeriodicPollingCollectionDataSource{TItem,TState}"/> class
+    /// and immediately starts the periodic polling timer.
+    /// </summary>
+    /// <param name="state">
+    /// The state instance passed to the <paramref name="refreshCollectionAsync"/> delegate on each
+    /// polling interval. This enables stateful refresh operations without closures.
+    /// </param>
+    /// <param name="initialCollection">
+    /// The initial collection of items to use before the first refresh completes. This allows
+    /// the data source to provide data immediately upon construction. The data source hands it out as it is and never
+    /// modifies it, so don't modify it after passing it here.
+    /// </param>
+    /// <param name="refreshInterval">
+    /// The fixed period of the timer. A refresh that takes longer than the period is followed
+    /// at once by the next one; the period is not measured from the end of each refresh. It is also the base of the
+    /// wait after a failed timer refresh when the options set a maximum backoff delay.
+    /// </param>
+    /// <param name="refreshCollectionAsync">
+    /// The delegate invoked on each tick and on each <see cref="RefreshAsync"/> call to fetch updated data from the
+    /// external source. The delegate receives the current collection and state, and returns a result indicating
+    /// whether the data has changed. The data source hands out a changed collection as it is, so the delegate returns
+    /// one that it doesn't modify afterwards.
+    /// </param>
+    /// <param name="handleExceptionAsync">
+    /// An optional delegate invoked when a timer refresh throws, that is when <paramref name="refreshCollectionAsync"/>
+    /// throws an exception on a tick. An exception from a <see cref="RefreshAsync"/> call goes to its caller instead.
+    /// If not provided (or set to <c>null</c>), the default behavior is to re-throw the exception,
+    /// which stops the periodic polling. A handler that throws also stops it. Provide a handler
+    /// that returns to log errors and continue polling.
+    /// </param>
+    /// <param name="timeProvider">
+    /// The clock the polling timer ticks on. If not provided (or set to <c>null</c>),
+    /// <see cref="TimeProvider.System"/> is used. Pass a fake clock, such as <c>FakeTimeProvider</c>,
+    /// to fire ticks from a test.
+    /// </param>
+    /// <param name="options">
+    /// The polling source's optional settings, such as the longest backoff after failed refreshes.
+    /// </param>
+    /// <remarks>
+    /// <para>
+    /// The polling timer starts immediately upon construction. The first refresh occurs after
+    /// the initial <paramref name="refreshInterval"/> elapses.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="initialCollection"/>, <paramref name="refreshCollectionAsync"/> or <paramref name="options"/>
+    /// is <c>null</c>.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The maximum backoff delay of <paramref name="options"/> is less than twice <paramref name="refreshInterval"/>
+    /// or more than 4,294,967,294 milliseconds.
+    /// </exception>
+    public PeriodicPollingCollectionDataSource(
+        TState state,
+        IReadOnlyCollection<TItem> initialCollection,
+        TimeSpan refreshInterval,
+        RefreshCollectionCallback<TItem, TState> refreshCollectionAsync,
+        HandleExceptionCallback? handleExceptionAsync,
+        TimeProvider? timeProvider,
+        PeriodicPollingCollectionDataSourceOptions options
+    )
+        : this(
+            state,
+            initialCollection,
+            refreshInterval,
+            refreshCollectionAsync,
+            handleExceptionAsync,
+            timeProvider,
+            options,
+            SharedRandomSource.Instance
+        )
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PeriodicPollingCollectionDataSource{TItem,TState}"/> class
+    /// that draws the jitter of a backoff from the given source, and immediately starts the periodic polling timer.
+    /// </summary>
+    /// <param name="state">The state instance passed to the <paramref name="refreshCollectionAsync"/> delegate.</param>
+    /// <param name="initialCollection">The collection the data source hands out until a refresh changes it.</param>
+    /// <param name="refreshInterval">
+    /// The fixed period of the timer, and the base of the wait after a failed timer refresh when the options set a
+    /// maximum backoff delay.
+    /// </param>
+    /// <param name="refreshCollectionAsync">The delegate invoked on each tick and on each refresh on demand.</param>
+    /// <param name="handleExceptionAsync">
+    /// The delegate invoked when a timer refresh throws, or <c>null</c> to rethrow the exception.
+    /// </param>
+    /// <param name="timeProvider">
+    /// The clock the timer ticks and the backoff waits on, or <c>null</c> for the system's.
+    /// </param>
+    /// <param name="options">The polling source's optional settings.</param>
+    /// <param name="randomSource">Supplies the random numbers that spread the waits of a backoff.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="initialCollection"/>, <paramref name="refreshCollectionAsync"/>, <paramref name="options"/> or
+    /// <paramref name="randomSource"/> is <c>null</c>.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The maximum backoff delay of <paramref name="options"/> is less than twice <paramref name="refreshInterval"/>
+    /// or more than 4,294,967,294 milliseconds.
+    /// </exception>
+    internal PeriodicPollingCollectionDataSource(
+        TState state,
+        IReadOnlyCollection<TItem> initialCollection,
+        TimeSpan refreshInterval,
+        RefreshCollectionCallback<TItem, TState> refreshCollectionAsync,
+        HandleExceptionCallback? handleExceptionAsync,
+        TimeProvider? timeProvider,
+        PeriodicPollingCollectionDataSourceOptions options,
+        IRandomSource randomSource
     )
     {
         ArgumentNullException.ThrowIfNull(initialCollection);
         ArgumentNullException.ThrowIfNull(refreshCollectionAsync);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(randomSource);
+
+        ThrowIfMaxBackoffDelayIsOutOfRange(options, refreshInterval);
 
         State = state;
         Signal = new ChangeSignal(this);
@@ -195,8 +443,51 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         RefreshCollectionAsync = refreshCollectionAsync;
         HandleExceptionAsync = handleExceptionAsync ?? DefaultHandleExceptionAsync;
 
-        PeriodicTimer = new PeriodicTimer(refreshInterval, timeProvider ?? TimeProvider.System);
+        RefreshInterval = refreshInterval;
+        TimeProvider = timeProvider ?? TimeProvider.System;
+        Backoff = options.MaxBackoffDelay is { } maxBackoffDelay
+            ? new PollingBackoff(refreshInterval, maxBackoffDelay, randomSource)
+            : null;
+
+        PeriodicTimer = new PeriodicTimer(refreshInterval, TimeProvider);
         PeriodicTimerTask = Task.Run(() => PeriodicTimerAsync().AsTask());
+    }
+
+    /// <summary>
+    /// Throws when the maximum backoff delay of the options is set and can't be honored by the refresh interval or by
+    /// a timer.
+    /// </summary>
+    /// <param name="options">The options whose maximum backoff delay is checked.</param>
+    /// <param name="refreshInterval">The refresh interval the maximum backoff delay must be at least twice.</param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The maximum backoff delay is less than twice <paramref name="refreshInterval"/>, or is longer than the longest
+    /// period a timer accepts.
+    /// </exception>
+    private static void ThrowIfMaxBackoffDelayIsOutOfRange(
+        PeriodicPollingCollectionDataSourceOptions options,
+        TimeSpan refreshInterval
+    )
+    {
+        if (options.MaxBackoffDelay is not { } maxDelay) return;
+
+        // the halves are compared so that a huge interval can't overflow when it is doubled
+        if (maxDelay.Ticks / 2 < refreshInterval.Ticks)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                maxDelay,
+                "The maximum backoff delay must be at least twice the refresh interval."
+            );
+        }
+
+        if (maxDelay > PollingBackoff.LongestMaxDelay)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                maxDelay,
+                "The maximum backoff delay must not exceed 4,294,967,294 milliseconds, the longest timer period."
+            );
+        }
     }
 
     private static ValueTask DefaultHandleExceptionAsync(
@@ -214,8 +505,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// <remarks>
     /// <para>
     /// Cancels the token the refresh delegate gets and ends polling, but doesn't wait for a refresh that is
-    /// still running: it finishes on its own, and its result is dropped. Use <see cref="DisposeAsync"/> to
-    /// wait for the polling loop to end.
+    /// still running: it finishes on its own, and its result is dropped. It ends a backoff wait too, but doesn't wait
+    /// for the polling loop to notice. Use <see cref="DisposeAsync"/> to wait for the polling loop to end.
     /// </para>
     /// <para>
     /// It doesn't wait for a <see cref="RefreshAsync"/> call either: it cancels that call's refresh token, and a call
@@ -247,8 +538,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// <inheritdoc />
     /// <remarks>
     /// <para>
-    /// Cancels the token the refresh delegate gets and waits for the polling loop, and so for a timer refresh that is
-    /// still running, to end.
+    /// Cancels the token the refresh delegate gets, which ends a backoff wait too, and waits for the polling loop, and
+    /// so for a timer refresh that is still running, to end.
     /// </para>
     /// <para>
     /// It doesn't wait for a <see cref="RefreshAsync"/> call: it cancels that call's refresh token, and a call that is
@@ -315,7 +606,8 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// <para>
     /// A call made while a refresh is running, the timer's or another call's, waits for it and then runs a refresh of
     /// its own, so it sees a write made before the call. Refreshes never overlap, and a tick that falls during the
-    /// call is kept.
+    /// call is kept. It runs at once even while the timer waits out a backoff, and its refresh, failed or not, neither
+    /// counts as a failure nor resets the backoff.
     /// </para>
     /// <para>
     /// The refresh delegate gets a token that <paramref name="cancellationToken"/> or disposal of the data source
@@ -369,16 +661,44 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         }
     }
 
+    /// <summary>
+    /// Runs the polling loop: waits for the timer's next tick, or the backoff delay after failed timer refreshes, and
+    /// then runs one refresh, until polling ends.
+    /// </summary>
+    /// <returns>
+    /// A <see cref="ValueTask"/> that completes once polling has ended, by disposal, a handler that throws or a timer
+    /// that has stopped.
+    /// </returns>
     private async ValueTask PeriodicTimerAsync()
     {
         var cancellationToken = PeriodicCancellationSource.Token;
+        var failureCount = 0;
         try
         {
-            while (await PeriodicTimer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+            while (true)
             {
+                var backoff = Backoff;
+                if (backoff is null || failureCount == 0)
+                {
+                    var timer = PeriodicTimer;
+                    var ticked = await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
+                    if (!ticked) return;
+                }
+                else
+                {
+                    var delay = backoff.GetDelay(failureCount);
+                    await Task.Delay(delay, TimeProvider, cancellationToken).ConfigureAwait(false);
+                }
+
                 try
                 {
                     await RefreshOneAtATimeAsync(cancellationToken).ConfigureAwait(false);
+
+                    if (failureCount > 0)
+                    {
+                        failureCount = 0;
+                        RestartTimer();
+                    }
                 }
                 catch (OperationCanceledException)
                     when (cancellationToken.IsCancellationRequested)
@@ -391,6 +711,11 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
                         ExceptionDispatchInfo.Capture(exception),
                         cancellationToken
                     ).ConfigureAwait(false);
+
+                    if (backoff is not null && failureCount < int.MaxValue)
+                    {
+                        failureCount++;
+                    }
                 }
             }
         }
@@ -398,6 +723,25 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         {
             // ignore
         }
+    }
+
+    /// <summary>
+    /// Replaces the timer with a new one, so that the next tick falls one interval from now and no tick that fell
+    /// while the loop waited out a backoff counts. It does nothing once the data source is disposed.
+    /// </summary>
+    private void RestartTimer()
+    {
+        PeriodicTimer oldTimer;
+
+        lock (SyncObj)
+        {
+            if (IsDisposed) return;
+
+            oldTimer = PeriodicTimer;
+            PeriodicTimer = new PeriodicTimer(RefreshInterval, TimeProvider);
+        }
+
+        oldTimer.Dispose();
     }
 
     private async ValueTask InvokeRefreshCollectionAsync(CancellationToken cancellationToken)

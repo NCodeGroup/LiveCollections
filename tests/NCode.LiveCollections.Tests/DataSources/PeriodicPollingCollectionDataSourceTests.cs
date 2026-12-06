@@ -106,6 +106,79 @@ public class PeriodicPollingCollectionDataSourceTests
         Assert.Empty(dataSource.Collection);
     }
 
+    [Fact]
+    public void Constructor_WhenOptionsIsNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [],
+            TimeSpan.FromHours(1),
+            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
+            null,
+            null,
+            null!));
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenMaxBackoffDelayIsBelowTwiceTheInterval_ThrowsArgumentOutOfRangeException()
+    {
+        var refreshInterval = TimeSpan.FromHours(1);
+        var belowTwice = TimeSpan.FromHours(2) - TimeSpan.FromTicks(1);
+        var options = new PeriodicPollingCollectionDataSourceOptions { MaxBackoffDelay = belowTwice };
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [],
+            refreshInterval,
+            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
+            null,
+            null,
+            options));
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WhenMaxBackoffDelayExceedsTheLongestTimerPeriod_ThrowsArgumentOutOfRangeException()
+    {
+        var refreshInterval = TimeSpan.FromHours(1);
+        var tooLong = TimeSpan.FromMilliseconds(4_294_967_295);
+        var options = new PeriodicPollingCollectionDataSourceOptions { MaxBackoffDelay = tooLong };
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [],
+            refreshInterval,
+            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
+            null,
+            null,
+            options));
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task Constructor_WhenMaxBackoffDelayIsTwiceTheInterval_CreatesDataSource()
+    {
+        int[] initialCollection = [1, 2, 3];
+        var refreshInterval = TimeSpan.FromHours(1);
+        var twice = TimeSpan.FromHours(2);
+        var options = new PeriodicPollingCollectionDataSourceOptions { MaxBackoffDelay = twice };
+
+        await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            initialCollection,
+            refreshInterval,
+            (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
+            null,
+            null,
+            options);
+
+        Assert.Equal(initialCollection, dataSource.Collection);
+    }
+
     #endregion
 
     #region Collection Property Tests
@@ -235,7 +308,8 @@ public class PeriodicPollingCollectionDataSourceTests
 
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
             },
-            timeProvider: time);
+            null,
+            time);
 
         var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         dataSource.GetChangeToken().RegisterChangeCallback(_ => changed.TrySetResult(), null);
@@ -262,7 +336,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 refreshed.Release();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
             },
-            timeProvider: time);
+            null,
+            time);
 
         time.Advance(RefreshInterval);
         var signaled = await refreshed.WaitAsync(Deadline);
@@ -292,7 +367,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 tcs.TrySetResult();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
             },
-            timeProvider: time);
+            null,
+            time);
 
         time.Advance(RefreshInterval);
         await tcs.Task.WaitAsync(Deadline);
@@ -318,7 +394,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 tcs.TrySetResult();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
             },
-            timeProvider: time);
+            null,
+            time);
 
         time.Advance(RefreshInterval);
         await tcs.Task.WaitAsync(Deadline);
@@ -343,7 +420,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 refreshed.Release();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
             },
-            timeProvider: time);
+            null,
+            time);
 
         time.Advance(RefreshInterval);
         var signaled = await refreshed.WaitAsync(Deadline);
@@ -379,7 +457,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 refreshTcs.TrySetResult();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Changed(newCollection));
             },
-            timeProvider: time);
+            null,
+            time);
 
         var token = dataSource.GetChangeToken();
         var tokenChangedTcs = new TaskCompletionSource();
@@ -408,7 +487,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 refreshed.Release();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
             },
-            timeProvider: time);
+            null,
+            time);
 
         var token = dataSource.GetChangeToken();
 
@@ -438,7 +518,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 refreshCount++;
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Changed([refreshCount]));
             },
-            timeProvider: time);
+            null,
+            time);
 
         var originalToken = dataSource.GetChangeToken();
         var tcs = new TaskCompletionSource();
@@ -628,7 +709,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 refreshTcs.TrySetResult();
                 throw new InvalidOperationException("Test exception");
             },
-            timeProvider: time);
+            null,
+            time);
 
         time.Advance(RefreshInterval);
         await refreshTcs.Task.WaitAsync(Deadline);
@@ -658,7 +740,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 refreshed.Release();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Changed<int>([count]));
             },
-            timeProvider: time);
+            null,
+            time);
         dataSource.GetChangeToken().RegisterChangeCallback(_ => throw new InvalidOperationException("Consumer"), null);
 
         time.Advance(RefreshInterval);
@@ -775,7 +858,8 @@ public class PeriodicPollingCollectionDataSourceTests
             [0],
             RefreshInterval,
             (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Changed<int>([1, 2])),
-            timeProvider: time);
+            null,
+            time);
         var token = dataSource.GetChangeToken();
         token.RegisterChangeCallback(_ => throw new InvalidOperationException("Consumer"), null);
         token.RegisterChangeCallback(_ => otherConsumerRan.TrySetResult(), null);
@@ -796,7 +880,8 @@ public class PeriodicPollingCollectionDataSourceTests
             [0],
             RefreshInterval,
             (_, _, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Changed<int>([1, 2])),
-            timeProvider: time);
+            null,
+            time);
         var oldToken = dataSource.GetChangeToken();
         oldToken.RegisterChangeCallback(
             _ =>
@@ -836,7 +921,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 refreshed.Release();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
             },
-            timeProvider: time);
+            null,
+            time);
 
         time.Advance(RefreshInterval);
         var signaled = await refreshed.WaitAsync(Deadline);
@@ -876,7 +962,8 @@ public class PeriodicPollingCollectionDataSourceTests
             [1, 2, 3],
             interval,
             (_, current, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
-            timeProvider: timeProvider);
+            null,
+            timeProvider);
         var signals = 0;
         using var registration = dataSource.GetChangeToken().RegisterChangeCallback(_ => signals++, null);
 
@@ -895,7 +982,8 @@ public class PeriodicPollingCollectionDataSourceTests
             [1, 2, 3],
             interval,
             (_, current, _) => ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>()),
-            timeProvider: timeProvider);
+            null,
+            timeProvider);
         bool? loopEndedSeen = null;
         using var registration = dataSource.GetChangeToken().RegisterChangeCallback(
             _ => loopEndedSeen = dataSource.PollingTask.IsCompleted,
@@ -949,7 +1037,8 @@ public class PeriodicPollingCollectionDataSourceTests
 
                 return RefreshCollectionResultFactory.Unchanged<int>();
             },
-            timeProvider: time);
+            null,
+            time);
 
         time.Advance(RefreshInterval);
         await refreshStarted.Task.WaitAsync(Deadline);
@@ -975,7 +1064,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 refreshed.Release();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
             },
-            timeProvider: time);
+            null,
+            time);
 
         time.Advance(RefreshInterval);
         var signaled = await refreshed.WaitAsync(Deadline);
@@ -1011,7 +1101,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 await finishRefresh.Task;
                 return RefreshCollectionResultFactory.Unchanged<int>();
             },
-            timeProvider: time);
+            null,
+            time);
 
         time.Advance(RefreshInterval);
         await refreshStarted.Task.WaitAsync(Deadline);
@@ -1043,7 +1134,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 await finishRefresh.Task;
                 return RefreshCollectionResultFactory.Unchanged<int>();
             },
-            timeProvider: time);
+            null,
+            time);
 
         time.Advance(RefreshInterval);
         await refreshStarted.Task.WaitAsync(Deadline);
@@ -1826,7 +1918,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 tcs.TrySetResult();
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Unchanged<int>());
             },
-            timeProvider: time);
+            null,
+            time);
 
         time.Advance(RefreshInterval);
         await tcs.Task.WaitAsync(Deadline);
@@ -1859,7 +1952,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 refreshCount++;
                 return ValueTask.FromResult(RefreshCollectionResultFactory.Changed<int>([refreshCount]));
             },
-            timeProvider: time);
+            null,
+            time);
 
         for (var round = 0; round < 3; round++)
         {
@@ -1890,7 +1984,8 @@ public class PeriodicPollingCollectionDataSourceTests
                 await continueRefresh.Task.WaitAsync(cancellationToken);
                 return RefreshCollectionResultFactory.Changed([4, 5, 6]);
             },
-            timeProvider: time);
+            null,
+            time);
 
         time.Advance(RefreshInterval);
         await refreshStarted.Task.WaitAsync(Deadline);

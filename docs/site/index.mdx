@@ -4,7 +4,7 @@ description: A .NET library that combines several data sources into one collecti
 tableOfContents: false
 hero:
   title: One collection, always current.
-  tagline: Combine several sources into one collection that is rebuilt whenever a source's change token signals.
+  tagline: Combine, derive and watch collections that rebuild whenever a source's change token signals.
   actions:
     - text: Get started
       link: /quick-start/
@@ -24,13 +24,22 @@ dotnet add package NCode.LiveCollections
 
 <CardGrid>
   <Card title="Several sources." icon="star">
-    Static, observable, mutable, change-token, composite and polling sources combine into one collection.
+    Static, observable, mutable, change-token, composite and polling sources combine into one provider, and every provider is a data source too. Start with the [quick start](/quick-start/).
   </Card>
   <Card title="Rebuilt on change." icon="rocket">
-    Any source's `IChangeToken` triggers one full rebuild, then the provider's own token signals. Start with the [quick start](/quick-start/).
+    Any source's `IChangeToken` triggers one full rebuild, then the provider's own token signals. Reads take no lock and never see a half-built collection.
   </Card>
-  <Card title="Safe to read." icon="approve-check">
-    Reads take no lock and never see a half-built collection.
+  <Card title="Watch each change." icon="magnifier">
+    `OnChange`, `WaitForChangeAsync` and `WatchAsync` follow a provider's changes, and `WatchDiffsAsync` yields a `CollectionDiff<T>` with what each change added and removed.
+  </Card>
+  <Card title="Derive and debounce." icon="puzzle">
+    `Transform`, `SelectItems`, `WhereItems` and `ConcatSources` derive a live source from another, and `Debounce` signals once after a burst.
+  </Card>
+  <Card title="Push, reload or poll." icon="random">
+    Push items into a mutable source, reload them when a change token signals, or poll a remote service, refresh it on demand and back off after failures.
+  </Card>
+  <Card title="Registered and measured." icon="analytics">
+    `AddCollectionProvider` registers a provider the container disposes, and an `IMeterFactory` turns on metrics and traces for each rebuild and refresh.
   </Card>
 </CardGrid>
 
@@ -39,11 +48,12 @@ dotnet add package NCode.LiveCollections
 <CardGrid>
   <LinkCard title="Quick start" description="Install the package and watch a collection rebuild." href="/quick-start/" />
   <LinkCard title="Combine data sources" description="Merge static, observable and polling sources into one provider." href="/guides/combine-data-sources/" />
-  <LinkCard title="React to changes" description="Subscribe to a provider's change token and read the new collection." href="/guides/react-to-changes/" />
-  <LinkCard title="Poll a remote source" description="Refresh a collection from a remote source on a schedule or on demand." href="/guides/poll-a-remote-source/" />
-  <LinkCard title="Push or reload items" description="Push a list from your code, or reload it when a change token signals." href="/guides/push-or-reload-items/" />
+  <LinkCard title="React to changes" description="Subscribe with OnChange, wait or watch with await foreach, and see what each change added and removed." href="/guides/react-to-changes/" />
+  <LinkCard title="Poll a remote source" description="Refresh a collection from a remote source on a schedule or on demand, and back off after failures." href="/guides/poll-a-remote-source/" />
   <LinkCard title="Own and dispose" description="Who disposes a data source, and when." href="/guides/own-and-dispose/" />
   <LinkCard title="Implement a data source" description="Write your own data source for a provider." href="/guides/implement-a-data-source/" />
+  <LinkCard title="Push or reload items" description="Push a list from your code, or reload it when a change token signals." href="/guides/push-or-reload-items/" />
+  <LinkCard title="Derive a data source" description="Map, filter, reshape or join live sources with Transform, SelectItems, WhereItems and ConcatSources." href="/guides/derive-a-data-source/" />
   <LinkCard title="Collect metrics and traces" description="Time rebuilds and refreshes, and trace them, through an IMeterFactory." href="/guides/collect-metrics-and-traces/" />
   <LinkCard title="How a provider rebuilds" description="What happens between a change signal and the new collection." href="/concepts/how-a-provider-rebuilds/" />
   <LinkCard title="API map" description="Every public type and member, in one list." href="/reference/api-map/" />

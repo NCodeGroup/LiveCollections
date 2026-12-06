@@ -14,7 +14,7 @@ These conventions are this project's own, for every `.cs` file. They add to the 
 
 ## XML Documentation
 
-- Every member a change adds, private members included, gets a `///` comment with a substantive `<summary>`, and a `<returns>` when it returns a value.
+- Every member a change adds, private members included, gets a `///` comment with a substantive `<summary>`, and a `<returns>` when it returns a value. A `[Fact]` or `[Theory]` test method is the one exception: its `Member_WhenState_Expected` name documents it, so it takes none, while a test project's helper types and members get their comments like any other.
 - Overloads don't repeat each other's documentation: each overload's `<summary>` says what sets it apart from the others.
 - A documentation paragraph wraps at 120 columns.
 - The documentation states every behavior the code has, such as what a member throws, when it signals a change and what it disposes.

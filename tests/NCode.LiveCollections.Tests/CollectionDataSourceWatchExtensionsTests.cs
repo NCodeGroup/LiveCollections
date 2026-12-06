@@ -152,7 +152,8 @@ public class CollectionDataSourceWatchExtensionsTests
 
         var move = enumerator.MoveNextAsync().AsTask();
 
-        Assert.True(await move);
+        var hasMove = await move;
+        Assert.True(hasMove);
         Assert.Equal([1, 2], enumerator.Current);
     }
 
@@ -163,13 +164,15 @@ public class CollectionDataSourceWatchExtensionsTests
         using var timeout = new CancellationTokenSource(Deadline);
         await using var enumerator = source.WatchAsync(timeout.Token).GetAsyncEnumerator();
         var first = enumerator.MoveNextAsync().AsTask();
-        Assert.True(await first);
+        var hasFirst = await first;
+        Assert.True(hasFirst);
         var next = enumerator.MoveNextAsync().AsTask();
         Assert.False(next.IsCompleted);
 
         source.Add(1);
 
-        Assert.True(await next);
+        var hasNext = await next;
+        Assert.True(hasNext);
         Assert.Equal([1], enumerator.Current);
     }
 
@@ -177,8 +180,8 @@ public class CollectionDataSourceWatchExtensionsTests
     public async Task WatchAsync_WhenSignalsArriveDuringTheLoopBody_YieldsTheLatestCollectionOnce()
     {
         using var source = new MutableCollectionDataSource<int>([1]);
-        using var cancellation = new CancellationTokenSource();
-        await using var enumerator = source.WatchAsync(cancellation.Token).GetAsyncEnumerator();
+        using var timeout = new CancellationTokenSource(Deadline);
+        await using var enumerator = source.WatchAsync(timeout.Token).GetAsyncEnumerator();
         var first = enumerator.MoveNextAsync().AsTask();
         var hasFirst = await first.WaitAsync(Deadline);
         Assert.True(hasFirst);
@@ -193,8 +196,23 @@ public class CollectionDataSourceWatchExtensionsTests
         Assert.Equal([1, 2, 3, 4], enumerator.Current);
         var third = enumerator.MoveNextAsync().AsTask();
         Assert.False(third.IsCompleted);
+
+        // completes the pending move, because a compiler-generated enumerator throws when it is disposed during one
+        source.Add(5);
+        await third.WaitAsync(Deadline);
+    }
+
+    [Fact]
+    public async Task WatchAsync_WhenTheTokenIsAlreadyCancelled_ThrowsBeforeTheFirstCollection()
+    {
+        using var source = new MutableCollectionDataSource<int>([1]);
+        using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => third.WaitAsync(Deadline));
+        await using var enumerator = source.WatchAsync(cancellation.Token).GetAsyncEnumerator();
+
+        var move = enumerator.MoveNextAsync().AsTask();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => move.WaitAsync(Deadline));
     }
 
     [Fact]
@@ -219,17 +237,18 @@ public class CollectionDataSourceWatchExtensionsTests
     {
         using var source = new MutableCollectionDataSource<int>();
         using var cancellation = new CancellationTokenSource();
+        var token = cancellation.Token;
 
-        async Task EnumerateAsync()
+        async Task EnumerateAsync(CancellationToken cancellationToken)
         {
-            await foreach (var collection in source.WatchAsync().WithCancellation(cancellation.Token))
+            await foreach (var collection in source.WatchAsync(CancellationToken.None).WithCancellation(cancellationToken))
             {
                 Assert.Empty(collection);
                 await cancellation.CancelAsync();
             }
         }
 
-        var enumeration = EnumerateAsync();
+        var enumeration = EnumerateAsync(token);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => enumeration.WaitAsync(Deadline));
     }
@@ -241,7 +260,8 @@ public class CollectionDataSourceWatchExtensionsTests
         using var timeout = new CancellationTokenSource(Deadline);
         await using var enumerator = source.WatchAsync(timeout.Token).GetAsyncEnumerator();
         var first = enumerator.MoveNextAsync().AsTask();
-        Assert.True(await first);
+        var hasFirst = await first;
+        Assert.True(hasFirst);
         var next = enumerator.MoveNextAsync().AsTask();
         Assert.False(next.IsCompleted);
 

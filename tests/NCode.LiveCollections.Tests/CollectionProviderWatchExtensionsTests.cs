@@ -9,40 +9,6 @@ public class CollectionProviderWatchExtensionsTests
 {
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
 
-    #region WaitForChangeAsync Tests
-
-    [Fact]
-    public async Task WaitForChangeAsync_WhenTheProviderRebuilds_Completes()
-    {
-        using var source = new MutableCollectionDataSource<int>();
-        using var provider = new CollectionProvider<int, List<int>>(items => items.ToList(), source);
-        using var timeout = new CancellationTokenSource(Deadline);
-        var wait = provider.WaitForChangeAsync(timeout.Token).AsTask();
-        Assert.False(wait.IsCompleted);
-
-        source.Add(1);
-
-        await wait;
-        Assert.True(wait.IsCompletedSuccessfully);
-    }
-
-    [Fact]
-    public async Task WaitForChangeAsync_WhenTheProviderIsDisposedWhileWaiting_Completes()
-    {
-        using var source = new MutableCollectionDataSource<int>();
-        var provider = new CollectionProvider<int, List<int>>(items => items.ToList(), source);
-        using var timeout = new CancellationTokenSource(Deadline);
-        var wait = provider.WaitForChangeAsync(timeout.Token).AsTask();
-        Assert.False(wait.IsCompleted);
-
-        provider.Dispose();
-
-        await wait;
-        Assert.True(wait.IsCompletedSuccessfully);
-    }
-
-    #endregion
-
     #region OnChange Tests
 
     [Fact]
@@ -125,15 +91,31 @@ public class CollectionProviderWatchExtensionsTests
         using var timeout = new CancellationTokenSource(Deadline);
         await using var enumerator = provider.WatchAsync(timeout.Token).GetAsyncEnumerator();
         var first = enumerator.MoveNextAsync().AsTask();
-        Assert.True(await first);
+        var hasFirst = await first;
+        Assert.True(hasFirst);
         var next = enumerator.MoveNextAsync().AsTask();
         Assert.False(next.IsCompleted);
 
         source.Add(1);
 
-        Assert.True(await next);
+        var hasNext = await next;
+        Assert.True(hasNext);
         List<int> collection = enumerator.Current;
         Assert.Equal([1], collection);
+    }
+
+    [Fact]
+    public async Task WatchAsync_WhenTheTokenIsAlreadyCancelled_ThrowsBeforeTheFirstCollection()
+    {
+        using var source = new MutableCollectionDataSource<int>([1]);
+        using var provider = new CollectionProvider<int, List<int>>(items => items.ToList(), source);
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        await using var enumerator = provider.WatchAsync(cancellation.Token).GetAsyncEnumerator();
+
+        var move = enumerator.MoveNextAsync().AsTask();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => move.WaitAsync(Deadline));
     }
 
     [Fact]
@@ -162,7 +144,8 @@ public class CollectionProviderWatchExtensionsTests
         using var timeout = new CancellationTokenSource(Deadline);
         await using var enumerator = provider.WatchAsync(timeout.Token).GetAsyncEnumerator();
         var first = enumerator.MoveNextAsync().AsTask();
-        Assert.True(await first);
+        var hasFirst = await first;
+        Assert.True(hasFirst);
         var next = enumerator.MoveNextAsync().AsTask();
         Assert.False(next.IsCompleted);
 

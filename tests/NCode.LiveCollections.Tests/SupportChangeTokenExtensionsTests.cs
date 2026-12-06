@@ -216,16 +216,17 @@ public class SupportChangeTokenExtensionsTests
         using var source = new MutableCollectionDataSource<int>();
         using var timeout = new CancellationTokenSource(Deadline);
         using var continuationRecorded = new ManualResetEventSlim();
+        var token = timeout.Token;
         var continuationThreadId = 0;
 
-        async Task WaitAndRecordThreadIdAsync()
+        async Task WaitAndRecordThreadIdAsync(CancellationToken cancellationToken)
         {
-            await source.WaitForChangeAsync(timeout.Token);
+            await source.WaitForChangeAsync(cancellationToken);
             continuationThreadId = Environment.CurrentManagedThreadId;
             continuationRecorded.Set();
         }
 
-        var continuation = WaitAndRecordThreadIdAsync();
+        var continuation = WaitAndRecordThreadIdAsync(token);
         var signallingThreadId = 0;
         var recordedWhileSignalling = false;
         var thread = new Thread(() =>
@@ -244,6 +245,36 @@ public class SupportChangeTokenExtensionsTests
         Assert.True(joined);
         Assert.True(recordedWhileSignalling);
         Assert.NotEqual(signallingThreadId, continuationThreadId);
+    }
+
+    [Fact]
+    public async Task WaitForChangeAsync_WhenCalledOnAProviderThatRebuilds_Completes()
+    {
+        using var source = new MutableCollectionDataSource<int>();
+        using var provider = new CollectionProvider<int, List<int>>(items => items.ToList(), source);
+        using var timeout = new CancellationTokenSource(Deadline);
+        var wait = provider.WaitForChangeAsync(timeout.Token).AsTask();
+        Assert.False(wait.IsCompleted);
+
+        source.Add(1);
+
+        await wait;
+        Assert.True(wait.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task WaitForChangeAsync_WhenCalledOnAProviderThatIsDisposedWhileWaiting_Completes()
+    {
+        using var source = new MutableCollectionDataSource<int>();
+        var provider = new CollectionProvider<int, List<int>>(items => items.ToList(), source);
+        using var timeout = new CancellationTokenSource(Deadline);
+        var wait = provider.WaitForChangeAsync(timeout.Token).AsTask();
+        Assert.False(wait.IsCompleted);
+
+        provider.Dispose();
+
+        await wait;
+        Assert.True(wait.IsCompletedSuccessfully);
     }
 
     [Fact]

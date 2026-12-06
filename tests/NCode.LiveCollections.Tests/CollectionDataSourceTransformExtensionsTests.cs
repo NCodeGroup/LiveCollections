@@ -500,6 +500,22 @@ public class CollectionDataSourceTransformExtensionsTests
         Assert.Equal(expected, derived.Collection);
     }
 
+    [Fact]
+    public async Task SelectItems_WhenTheSourceSignalsFromManyThreads_StillFollowsTheSource()
+    {
+        for (var round = 0; round < ConcurrentWriters.Rounds; round++)
+        {
+            using var source = new MutableCollectionDataSource<int>();
+            using var derived = source.SelectItems(item => item, owns: false);
+            _ = derived.Collection;
+
+            await ConcurrentWriters.AddFromManyThreadsAsync(source);
+            source.Add(-1);
+
+            Assert.Contains(-1, derived.Collection);
+        }
+    }
+
     #endregion
 
     #region Dispose Tests

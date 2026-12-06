@@ -959,6 +959,25 @@ public class CollectionDataSourceDebounceExtensionsTests
         Assert.All(results, result => Assert.Equal([1, 2], result));
     }
 
+    [Fact]
+    public async Task Debounce_WhenTheSourceSignalsFromManyThreads_StillFollowsTheSource()
+    {
+        for (var round = 0; round < ConcurrentWriters.Rounds; round++)
+        {
+            var time = CreateTimeProvider();
+            using var source = new MutableCollectionDataSource<int>();
+            using var debounced = source.Debounce(QuietPeriod, time, owns: false);
+            _ = debounced.Collection;
+
+            await ConcurrentWriters.AddFromManyThreadsAsync(source);
+            time.Advance(QuietPeriod);
+            source.Add(-1);
+            time.Advance(QuietPeriod);
+
+            Assert.Contains(-1, debounced.Collection);
+        }
+    }
+
     #endregion
 
     private sealed class RecordingTimeProvider(DateTimeOffset start) : FakeTimeProvider(start)

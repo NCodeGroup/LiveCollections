@@ -8,8 +8,9 @@
 .DESCRIPTION
     Builds a fixture in a temporary folder, a PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt, with a removed member,
     and an API map, and runs build/Assert-ApiMap.ps1 against it: the matching map passes, and a map without a member, a
-    map with a removed member, a map with a member the API lacks and a map without a type each fail and name the
-    entry. A member line inside a fenced block is ignored, also when the fence holds a shorter fence of its own. A root
+    map without a constant, a map with a removed member, a map with a member the API lacks and a map without a type
+    each fail and name the entry. A member line inside a fenced block is ignored, also when the fence holds a shorter
+    fence of its own. A root
     with no src/ folder, an API line the check can't reduce and a member with no type above it each fail with their
     message. Prints "Test-AssertApiMap: PASSED" and exits 0 when every case holds, else names each failed case and
     exits 1. Deletes the fixture either way.
@@ -36,7 +37,7 @@ function Set-Map([string[]]$Lines) {
 }
 
 $head = @('---', 'title: API map', '---', '', 'Intro.', '')
-$widget = @('- `Widget`: a widget.', '  - `Widget`: constructor', '  - `Size`: size', '  - `NewName`: renamed')
+$widget = @('- `Widget`: a widget.', '  - `Widget`: constructor', '  - `Size`: size', '  - `Limit`: limit', '  - `NewName`: renamed')
 $gadget = @('- `Gadget<T>`: a gadget.')
 
 $empty = Join-Path $fixture 'empty'
@@ -54,6 +55,7 @@ try {
         'NCode.LiveCollections.Widget',
         'NCode.LiveCollections.Widget.Widget() -> void',
         'NCode.LiveCollections.Widget.Size.get -> int',
+        'const NCode.LiveCollections.Widget.Limit = 5 -> int',
         'NCode.LiveCollections.Widget.OldName() -> void',
         'NCode.LiveCollections.DataSources.Gadget<T>'
     )
@@ -67,6 +69,12 @@ try {
     $result = Invoke-Assert
     if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('Missing from the API map: Widget.NewName')) {
         $failures += "A map without NewName fails and names it: exit $($result.ExitCode)`n$($result.Output)"
+    }
+
+    Set-Map ($head + @($widget | Where-Object { $_ -notmatch 'Limit' }) + $gadget)
+    $result = Invoke-Assert
+    if ($result.ExitCode -eq 0 -or -not $result.Output.Contains('Missing from the API map: Widget.Limit')) {
+        $failures += "A map without the constant Limit fails and names it without its value: exit $($result.ExitCode)`n$($result.Output)"
     }
 
     Set-Map ($head + $widget + @('  - `OldName`: removed') + $gadget)

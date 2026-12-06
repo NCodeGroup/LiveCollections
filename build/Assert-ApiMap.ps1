@@ -10,14 +10,15 @@
     public API is each src/*/PublicAPI.Shipped.txt plus its PublicAPI.Unshipped.txt, minus each line the Unshipped
     file marks with *REMOVED*.
 
-    This script reduces each API line to a type and a member, as the map writes them: without namespace, parameters or
-    accessor, and without a delegate's Invoke. In the map, a top-level list item that opens with a code span names a
-    type and a nested item that opens with a code span names a member of the type above it; frontmatter and fenced
-    blocks are skipped. A fenced block closes only on a bare run of its opening character at least as long as the one
-    that opened it, so a fence can hold a shorter or different fence, and an unclosed fence runs to the end of the
-    file. It prints each entry missing from the map or absent from the public API, and exits 1; it exits 0 when both
-    agree. It also exits 1 when it finds no PublicAPI.Shipped.txt under src/ or no public API entry in them, so a wrong
-    -Root or a renamed file can't pass, and when an API line can't be reduced or a member has no type above it.
+    This script reduces each API line to a type and a member, as the map writes them: without namespace, parameters,
+    accessor or constant value, and without a delegate's Invoke. In the map, a top-level list item that opens with a
+    code span names a type and a nested item that opens with a code span names a member of the type above it;
+    frontmatter and fenced blocks are skipped. A fenced block closes only on a bare run of its opening character at
+    least as long as the one that opened it, so a fence can hold a shorter or different fence, and an unclosed fence
+    runs to the end of the file. It prints each entry missing from the map or absent from the public API, and exits 1;
+    it exits 0 when both agree. It also exits 1 when it finds no PublicAPI.Shipped.txt under src/ or no public API
+    entry in them, so a wrong -Root or a renamed file can't pass, and when an API line can't be reduced or a member
+    has no type above it.
 
 .PARAMETER Root
     The folder that holds src/ and the map. Defaults to the repository root.
@@ -64,6 +65,8 @@ foreach ($shipped in $shippedFiles) {
         while ($text -match '^(abstract|static|virtual|override|sealed|const|readonly|new) ') { $text = $text -replace '^(abstract|static|virtual|override|sealed|const|readonly|new) ', '' }
         $arrow = $text.IndexOf(' -> ', [StringComparison]::Ordinal)
         if ($arrow -ge 0) { $text = $text.Substring(0, $arrow) }
+        $equals = $text.IndexOf(' = ', [StringComparison]::Ordinal)
+        if ($equals -ge 0) { $text = $text.Substring(0, $equals) }
         if ($text -match '\.extension[<(]') { continue }
         $paren = $text.IndexOf('(')
         if ($paren -ge 0) { $text = $text.Substring(0, $paren) }

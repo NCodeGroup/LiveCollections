@@ -10,7 +10,7 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
 - `DefaultRegistration`: registers the default factories and collection providers in a service collection. See the [quick start](/quick-start/).
   - `AddCollectionProvider`: registers a provider that a factory delegate builds as a singleton, which the container disposes, and adds the default factories when they are missing; every call adds a registration, and the last one wins a single resolution.
   - `AddKeyedCollectionProvider`: does what `AddCollectionProvider` does under a service key, which the factory delegate also gets.
-  - `AddLiveCollections`: adds the default data source factory and provider factory, and `TimeProvider.System` unless a `TimeProvider` is registered.
+  - `AddLiveCollections`: adds the default data source factory and provider factory, and `TimeProvider.System` unless a `TimeProvider` is registered; the factories record metrics and traces to an `IMeterFactory` the container has.
 - `ICollectionDataSourceFactory`: creates data sources. See [combine data sources](/guides/combine-data-sources/).
   - `CreateChangeToken`: loads items from a function and reloads them each time a change token signals, with an optional `handleException` for a failed reload. See [push or reload items](/guides/push-or-reload-items/#reload-on-a-change-token).
   - `CreateComposite`: combines several data sources into one, which it owns unless `owns` is `false`, with an overload that takes a `CompositeCollectionDataSourceOptions<T>`.
@@ -25,21 +25,23 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `CreateObservable`: wraps an observable collection, with an optional `disposeItems` that disposes its items with it.
   - `CreatePeriodicPolling`: polls a remote source on an interval, and returns a source that also refreshes on demand, with an overload that takes `handleExceptionAsync` and one that also takes a `PeriodicPollingCollectionDataSourceOptions`.
   - `CreateStatic`: wraps a fixed collection, with an optional `disposeItems` that disposes its items with it.
-  - `DefaultCollectionDataSourceFactory`: the constructors, without a clock for `TimeProvider.System`, or with the `TimeProvider` its polling sources tick on.
+  - `DefaultCollectionDataSourceFactory`: the constructors, without a clock for `TimeProvider.System`, with the `TimeProvider` its polling sources tick on, or with that `TimeProvider` and the `IMeterFactory` its polling sources record to.
 - `ICollectionProviderFactory`: creates providers. See [how a provider rebuilds](/concepts/how-a-provider-rebuilds/).
   - `Create`: creates a provider from a collection factory and one or more data sources, which it owns unless `owns` is `false`, with an overload that takes `owns` and one that also takes a `CollectionProviderOptions`.
 - `DefaultCollectionProviderFactory`: the default implementation of the provider factory, sealed.
   - `Create`: creates a provider from a collection factory and one or more data sources, which it owns unless `owns` is `false`, with an overload that takes `owns` and one that also takes a `CollectionProviderOptions`.
-  - `DefaultCollectionProviderFactory`: the parameterless constructor.
+  - `DefaultCollectionProviderFactory`: the constructors, parameterless, or with the `IMeterFactory` its providers record to.
 - `CollectionProviderOptions`: the optional settings of a provider that `Create` or a `CollectionProvider` constructor makes. See [combine data sources](/guides/combine-data-sources/#options).
   - `AdditionalChangeTokenProducers`: more change token producers that make the provider rebuild, which it never disposes. See [react to changes](/guides/react-to-changes/#rebuild-on-a-signal-of-your-own).
   - `CollectionProviderOptions`: the parameterless constructor.
+  - `MeterFactory`: the `IMeterFactory` the provider records each rebuild to; `null`, the default, keeps its factory's.
 - `CompositeCollectionDataSourceOptions<T>`: the optional settings of a composite that `CreateComposite` makes. See [combine data sources](/guides/combine-data-sources/#options).
   - `AdditionalChangeTokenProducers`: more change token producers that make the composite rebuild, which it never disposes.
   - `CombineFunc`: the function that combines the sources' items, concatenation in source order when it is `null`.
   - `CompositeCollectionDataSourceOptions`: the parameterless constructor.
 - `PeriodicPollingCollectionDataSourceOptions`: the optional settings of a polling source that `CreatePeriodicPolling` or a `PeriodicPollingCollectionDataSource` constructor makes. See [periodic polling](/concepts/periodic-polling/#back-off-after-a-failure).
   - `MaxBackoffDelay`: the longest wait after failed timer refreshes in a row, which turns backoff on; `null`, the default, keeps the fixed period.
+  - `MeterFactory`: the `IMeterFactory` the source records each refresh to; `null`, the default, keeps its factory's.
   - `PeriodicPollingCollectionDataSourceOptions`: the parameterless constructor.
 
 ## Providers
@@ -161,6 +163,12 @@ This page lists every public type and member of NCode.LiveCollections, grouped b
   - `CollectionDiff`: the constructor, which treats a default array as empty.
   - `IsEmpty`: whether nothing was added or removed.
   - `Removed`: the items removed, in the order of the earlier collection.
+
+## Metrics and traces
+
+- `LiveCollectionsTelemetry`: the names a host subscribes to for the library's metrics and traces, listed in the [metrics catalog](https://github.com/NCodeGroup/LiveCollections/blob/main/docs/metrics.md).
+  - `ActivitySourceName`: `NCode.LiveCollections`, the source of the rebuild and refresh spans.
+  - `MeterName`: `NCode.LiveCollections`, the meter of the rebuild and refresh duration histograms.
 
 ## Change tokens
 

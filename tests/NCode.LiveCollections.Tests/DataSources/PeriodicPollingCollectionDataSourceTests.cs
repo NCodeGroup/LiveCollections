@@ -27,6 +27,28 @@ public class PeriodicPollingCollectionDataSourceTests
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
 
+    /// <summary>
+    /// The longest backoff the backoff tests allow; with a random value of one half, the waits after one to four
+    /// failures in a row are <see cref="FirstBackoffDelay"/>, <see cref="SecondBackoffDelay"/> and then
+    /// <see cref="CappedBackoffDelay"/> twice.
+    /// </summary>
+    private static readonly TimeSpan MaxBackoffDelay = TimeSpan.FromMinutes(8);
+
+    /// <summary>
+    /// The wait after the first failure of the backoff tests: three halves of an interval.
+    /// </summary>
+    private static readonly TimeSpan FirstBackoffDelay = TimeSpan.FromSeconds(90);
+
+    /// <summary>
+    /// The wait after the second failure of the backoff tests: three quarters of four intervals.
+    /// </summary>
+    private static readonly TimeSpan SecondBackoffDelay = TimeSpan.FromMinutes(3);
+
+    /// <summary>
+    /// The wait after the third and later failures of the backoff tests, where the cap applies.
+    /// </summary>
+    private static readonly TimeSpan CappedBackoffDelay = TimeSpan.FromMinutes(6);
+
     private static FakeTimeProvider CreateTimeProvider() => new(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
 
     #region Constructor Tests
@@ -1781,6 +1803,276 @@ public class PeriodicPollingCollectionDataSourceTests
         var refreshesRun = Volatile.Read(ref refreshCount);
         Assert.Equal(2, refreshesRun);
         Assert.Equal([4], dataSource.Collection);
+    }
+
+    #endregion
+
+    #region Backoff Tests
+
+    /// <summary>
+    /// Creates a clock that records the timers it creates, at a fixed start time.
+    /// </summary>
+    /// <returns>The clock, which a test moves with <c>Advance</c>.</returns>
+    private static TimerRecordingTimeProvider CreateTimerRecordingTimeProvider() =>
+        new(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+
+    /// <summary>
+    /// Creates a data source over the initial collection <c>[1, 2, 3]</c> that backs off after a failed timer refresh,
+    /// with a handler that returns and a random source that always answers one half. The maximum backoff delay makes
+    /// the waits after the first four failures in a row <see cref="FirstBackoffDelay"/>,
+    /// <see cref="SecondBackoffDelay"/> and <see cref="CappedBackoffDelay"/> twice.
+    /// </summary>
+    /// <param name="time">The clock that drives the timer and the waits.</param>
+    /// <param name="refresh">The callback that refreshes the collection.</param>
+    /// <returns>The data source that the test must dispose.</returns>
+    private static PeriodicPollingCollectionDataSource<int, string> CreateBackoffDataSource(
+        TimerRecordingTimeProvider time,
+        RefreshCollectionCallback<int, string> refresh
+    )
+    {
+        var options = new PeriodicPollingCollectionDataSourceOptions { MaxBackoffDelay = MaxBackoffDelay };
+        var randomSource = new FixedRandomSource(0.5);
+        HandleExceptionCallback handler = (_, _) => ValueTask.CompletedTask;
+
+        return new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [1, 2, 3],
+            RefreshInterval,
+            refresh,
+            handler,
+            time,
+            options,
+            randomSource);
+    }
+
+    [Fact]
+    public async Task TimerRefresh_WhenItFailsWithMaxBackoffDelay_WaitsTheBackoffDelay()
+    {
+        var time = CreateTimerRecordingTimeProvider();
+        var failure = new InvalidOperationException("Test exception");
+
+        await using var dataSource = CreateBackoffDataSource(
+            time,
+            (_, _, _) => ValueTask.FromException<RefreshCollectionResult<int>>(failure));
+
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(RefreshInterval);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+
+        TimeSpan[] expected = [FirstBackoffDelay];
+        Assert.Equal(expected, time.DelayDueTimes);
+    }
+
+    [Fact]
+    public async Task TimerRefresh_WhenFailuresRepeatWithMaxBackoffDelay_GrowsTheDelayToTheCap()
+    {
+        var time = CreateTimerRecordingTimeProvider();
+        var failure = new InvalidOperationException("Test exception");
+
+        await using var dataSource = CreateBackoffDataSource(
+            time,
+            (_, _, _) => ValueTask.FromException<RefreshCollectionResult<int>>(failure));
+
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(RefreshInterval);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(FirstBackoffDelay);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(SecondBackoffDelay);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(CappedBackoffDelay);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+
+        TimeSpan[] expected = [FirstBackoffDelay, SecondBackoffDelay, CappedBackoffDelay, CappedBackoffDelay];
+        Assert.Equal(expected, time.DelayDueTimes);
+    }
+
+    [Fact]
+    public async Task TimerRefresh_WhenItSucceedsAfterBackoff_TicksAgainOneIntervalLater()
+    {
+        var time = CreateTimerRecordingTimeProvider();
+        var failure = new InvalidOperationException("Test exception");
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        var thirdRefresh = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var refreshCount = 0;
+
+        await using var dataSource = CreateBackoffDataSource(
+            time,
+            (_, _, _) =>
+            {
+                var count = Interlocked.Increment(ref refreshCount);
+                if (count == 1)
+                {
+                    return ValueTask.FromException<RefreshCollectionResult<int>>(failure);
+                }
+
+                if (count == 3)
+                {
+                    thirdRefresh.TrySetResult();
+                }
+
+                return ValueTask.FromResult(unchanged);
+            });
+
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(RefreshInterval);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(FirstBackoffDelay);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(RefreshInterval);
+        await thirdRefresh.Task.WaitAsync(Deadline);
+
+        var timers = time.Timers;
+        Assert.True(timers[0].IsDisposed);
+        Assert.Equal(RefreshInterval, timers[2].DueTime);
+        Assert.Equal(RefreshInterval, timers[2].Period);
+    }
+
+    [Fact]
+    public async Task TimerRefresh_WhenItFailsWithoutMaxBackoffDelay_KeepsTheFixedPeriod()
+    {
+        var time = CreateTimerRecordingTimeProvider();
+        var failure = new InvalidOperationException("Test exception");
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        using var refreshed = new SemaphoreSlim(0);
+        var refreshCount = 0;
+
+        await using var dataSource = new PeriodicPollingCollectionDataSource<int, string>(
+            "state",
+            [1, 2, 3],
+            RefreshInterval,
+            (_, _, _) =>
+            {
+                var count = Interlocked.Increment(ref refreshCount);
+                refreshed.Release();
+                if (count == 1)
+                {
+                    return ValueTask.FromException<RefreshCollectionResult<int>>(failure);
+                }
+
+                return ValueTask.FromResult(unchanged);
+            },
+            (_, _) => ValueTask.CompletedTask,
+            time);
+
+        time.Advance(RefreshInterval);
+        var firstSignaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(firstSignaled);
+
+        time.Advance(RefreshInterval);
+        var secondSignaled = await refreshed.WaitAsync(Deadline);
+        Assert.True(secondSignaled);
+
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(2, refreshesRun);
+        Assert.Empty(time.DelayDueTimes);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenTheTimerIsInBackoff_RefreshesAtOnce()
+    {
+        var time = CreateTimerRecordingTimeProvider();
+        var failure = new InvalidOperationException("Test exception");
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        var refreshCount = 0;
+
+        await using var dataSource = CreateBackoffDataSource(
+            time,
+            (_, _, _) =>
+            {
+                if (Interlocked.Increment(ref refreshCount) == 1)
+                {
+                    return ValueTask.FromException<RefreshCollectionResult<int>>(failure);
+                }
+
+                return ValueTask.FromResult(unchanged);
+            });
+
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(RefreshInterval);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+
+        await dataSource.RefreshAsync().AsTask().WaitAsync(Deadline);
+
+        var refreshesRun = Volatile.Read(ref refreshCount);
+        Assert.Equal(2, refreshesRun);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenItSucceedsDuringBackoff_DoesNotResetTheBackoff()
+    {
+        var time = CreateTimerRecordingTimeProvider();
+        var failure = new InvalidOperationException("Test exception");
+        var unchanged = RefreshCollectionResultFactory.Unchanged<int>();
+        var refreshCount = 0;
+
+        await using var dataSource = CreateBackoffDataSource(
+            time,
+            (_, _, _) =>
+            {
+                // the second call is the on-demand refresh; the first and the third are the timer's
+                if (Interlocked.Increment(ref refreshCount) == 2)
+                {
+                    return ValueTask.FromResult(unchanged);
+                }
+
+                return ValueTask.FromException<RefreshCollectionResult<int>>(failure);
+            });
+
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(RefreshInterval);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+
+        await dataSource.RefreshAsync().AsTask().WaitAsync(Deadline);
+
+        time.Advance(FirstBackoffDelay);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+
+        TimeSpan[] expected = [FirstBackoffDelay, SecondBackoffDelay];
+        Assert.Equal(expected, time.DelayDueTimes);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenItFailsDuringBackoff_DoesNotCountAsAFailure()
+    {
+        var time = CreateTimerRecordingTimeProvider();
+        var failure = new InvalidOperationException("Test exception");
+
+        await using var dataSource = CreateBackoffDataSource(
+            time,
+            (_, _, _) => ValueTask.FromException<RefreshCollectionResult<int>>(failure));
+
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(RefreshInterval);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => dataSource.RefreshAsync().AsTask().WaitAsync(Deadline));
+
+        time.Advance(FirstBackoffDelay);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+
+        TimeSpan[] expected = [FirstBackoffDelay, SecondBackoffDelay];
+        Assert.Equal(expected, time.DelayDueTimes);
+    }
+
+    [Fact]
+    public async Task Dispose_WhenTheTimerIsInBackoff_EndsThePollingLoop()
+    {
+        var time = CreateTimerRecordingTimeProvider();
+        var failure = new InvalidOperationException("Test exception");
+
+        await using var dataSource = CreateBackoffDataSource(
+            time,
+            (_, _, _) => ValueTask.FromException<RefreshCollectionResult<int>>(failure));
+
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+        time.Advance(RefreshInterval);
+        await time.WaitForNextTimerAsync(Deadline, CancellationToken.None);
+
+        dataSource.Dispose();
+        await dataSource.PollingTask.WaitAsync(Deadline);
+
+        Assert.True(dataSource.PollingTask.IsCompletedSuccessfully);
     }
 
     #endregion

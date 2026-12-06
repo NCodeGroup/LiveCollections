@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <Description>Combines several data sources into one collection and rebuilds it whenever their IChangeTokens signal. The contracts of NCode.LiveCollections: collection data sources with change token support, mutable and refreshable data sources, collection providers that aggregate several data sources, and the factories that create static, observable, mutable, change-token, composite and periodic polling data sources, with their options.</Description>
+        <Description>Combines several data sources into one collection and rebuilds it whenever their IChangeTokens signal. The contracts of NCode.LiveCollections: collection data sources with change token support, mutable and refreshable data sources, collection providers that aggregate several data sources, and the factories that create static, observable, mutable, change-token, composite and periodic polling data sources, with their options, which include the meter factory that a provider or a polling source records metrics and traces to.</Description>
         <PackageTags>live-collection;collection;provider;data-source;change-token;change-notification;observable;polling;aggregation;composition;abstractions;interfaces</PackageTags>
         <RootNamespace>NCode.LiveCollections</RootNamespace>
     </PropertyGroup>

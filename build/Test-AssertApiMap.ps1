@@ -10,10 +10,9 @@
     and an API map, and runs build/Assert-ApiMap.ps1 against it: the matching map passes, and a map without a member, a
     map without a constant, a map with a removed member, a map with a member the API lacks and a map without a type
     each fail and name the entry. A member line inside a fenced block is ignored, also when the fence holds a shorter
-    fence of its own. A root
-    with no src/ folder, an API line the check can't reduce and a member with no type above it each fail with their
-    message. Prints "Test-AssertApiMap: PASSED" and exits 0 when every case holds, else names each failed case and
-    exits 1. Deletes the fixture either way.
+    fence of its own. A root with no src/ folder, an API line the check can't reduce and a member with no type above it
+    each fail with their message. Prints "Test-AssertApiMap: PASSED" and exits 0 when every case holds, else names each
+    failed case and exits 1. Deletes the fixture either way.
 
 .EXAMPLE
     ./build/Test-AssertApiMap.ps1

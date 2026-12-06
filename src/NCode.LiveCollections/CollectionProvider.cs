@@ -18,6 +18,7 @@
 
 using System.Collections.Immutable;
 using JetBrains.Annotations;
+using NCode.LiveCollections.Telemetry;
 
 namespace NCode.LiveCollections;
 
@@ -44,6 +45,11 @@ namespace NCode.LiveCollections;
 /// <para>
 /// The class is sealed. A provider that builds its collection another way derives from
 /// <see cref="BaseCollectionProvider{TItem,TCollection}"/> and overrides its <c>CreateCollection</c> method.
+/// </para>
+/// <para>
+/// With a <see cref="CollectionProviderOptions.MeterFactory"/> in its options, or when it comes from a factory that
+/// has a meter factory, the provider records the duration of each build of its collection and traces it. A class
+/// derived from <see cref="BaseCollectionProvider{TItem,TCollection}"/> records and traces nothing.
 /// </para>
 /// </remarks>
 /// <seealso cref="BaseCollectionProvider{TItem,TCollection}"/>
@@ -139,7 +145,34 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
         bool owns,
         CollectionProviderOptions options
     )
-        : base(dataSource, ProducersOf(options), owns)
+        : this(collectionFactory, dataSource, owns, options, defaultMetrics: null)
+    {
+        // nothing
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CollectionProvider{TItem,TCollection}"/> class
+    /// with a single data source, the provider's optional settings and the metrics of the factory that creates it.
+    /// </summary>
+    /// <param name="collectionFactory">A factory delegate that creates the collection from an enumerable of items.</param>
+    /// <param name="dataSource">The data source that provides items for the collection.</param>
+    /// <param name="owns">Whether the provider disposes the data source when it is disposed.</param>
+    /// <param name="options">The provider's optional settings.</param>
+    /// <param name="defaultMetrics">
+    /// The metrics of the factory that creates the provider, which it uses when <paramref name="options"/> names no
+    /// meter factory, or <see langword="null"/> for none.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/>, <paramref name="dataSource"/> or <paramref name="options"/> is <c>null</c>.
+    /// </exception>
+    internal CollectionProvider(
+        Func<IEnumerable<TItem>, TCollection> collectionFactory,
+        ICollectionDataSource<TItem> dataSource,
+        bool owns,
+        CollectionProviderOptions options,
+        LiveCollectionsMetrics? defaultMetrics
+    )
+        : base(dataSource, ProducersOf(options), owns, MetricsOf(options, defaultMetrics))
     {
         ArgumentNullException.ThrowIfNull(collectionFactory);
         CollectionFactory = collectionFactory;
@@ -236,7 +269,34 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
         bool owns,
         CollectionProviderOptions options
     )
-        : base(dataSources, ProducersOf(options), owns)
+        : this(collectionFactory, dataSources, owns, options, defaultMetrics: null)
+    {
+        // nothing
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CollectionProvider{TItem,TCollection}"/> class
+    /// with multiple data sources, the provider's optional settings and the metrics of the factory that creates it.
+    /// </summary>
+    /// <param name="collectionFactory">A factory delegate that creates the collection from an enumerable of items.</param>
+    /// <param name="dataSources">The data sources whose items are aggregated into a single collection.</param>
+    /// <param name="owns">Whether the provider disposes each data source when it is disposed.</param>
+    /// <param name="options">The provider's optional settings.</param>
+    /// <param name="defaultMetrics">
+    /// The metrics of the factory that creates the provider, which it uses when <paramref name="options"/> names no
+    /// meter factory, or <see langword="null"/> for none.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="collectionFactory"/>, <paramref name="dataSources"/> or <paramref name="options"/> is <c>null</c>.
+    /// </exception>
+    internal CollectionProvider(
+        Func<IEnumerable<TItem>, TCollection> collectionFactory,
+        IEnumerable<ICollectionDataSource<TItem>> dataSources,
+        bool owns,
+        CollectionProviderOptions options,
+        LiveCollectionsMetrics? defaultMetrics
+    )
+        : base(dataSources, ProducersOf(options), owns, MetricsOf(options, defaultMetrics))
     {
         ArgumentNullException.ThrowIfNull(collectionFactory);
         CollectionFactory = collectionFactory;
@@ -260,4 +320,16 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
         ArgumentNullException.ThrowIfNull(options);
         return ChangeTokenProducers.OrEmpty(options.AdditionalChangeTokenProducers);
     }
+
+    /// <summary>
+    /// Returns the metrics that record the provider's builds: new metrics for the meter factory that
+    /// <paramref name="options"/> names, else <paramref name="defaultMetrics"/>, which may be <see langword="null"/>.
+    /// </summary>
+    /// <param name="options">The provider's optional settings, which may name a meter factory.</param>
+    /// <param name="defaultMetrics">The metrics to use when <paramref name="options"/> names no meter factory.</param>
+    /// <returns>The metrics to record with, or <see langword="null"/> to record nothing.</returns>
+    private static LiveCollectionsMetrics? MetricsOf(
+        CollectionProviderOptions options,
+        LiveCollectionsMetrics? defaultMetrics
+    ) => LiveCollectionsMetrics.Resolve(options.MeterFactory, TimeProvider.System, defaultMetrics);
 }

@@ -22,6 +22,7 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 using NCode.Disposables;
 using NCode.LiveCollections.DataSources;
+using NCode.LiveCollections.Telemetry;
 
 namespace NCode.LiveCollections;
 
@@ -143,7 +144,7 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
         ArgumentNullException.ThrowIfNull(dataSource);
 
         Owned = owns ? [dataSource] : [];
-        Cache = CreateCache(() => dataSource.Collection, [dataSource]);
+        Cache = CreateCache(() => dataSource.Collection, [dataSource], metrics: null);
     }
 
     /// <summary>
@@ -202,12 +203,43 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
         IEnumerable<ISupportChangeToken> additionalChangeTokenProducers,
         bool owns
     )
+        : this(dataSource, additionalChangeTokenProducers, owns, metrics: null)
+    {
+        // nothing
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="BaseCollectionProvider{TItem,TCollection}"/> class
+    /// with a single data source, additional change token producers and the metrics that record each build.
+    /// </summary>
+    /// <param name="dataSource">The <see cref="ICollectionDataSource{T}"/> instance that provides items for the collection.</param>
+    /// <param name="additionalChangeTokenProducers">
+    /// Additional <see cref="ISupportChangeToken"/> instances that trigger collection refresh when they signal changes.
+    /// The provider never disposes them.
+    /// </param>
+    /// <param name="owns">
+    /// When <c>true</c>, the provider disposes the data source it is given when it is disposed. When <c>false</c>,
+    /// the caller keeps owning it.
+    /// </param>
+    /// <param name="metrics">
+    /// Records the duration of each build of the collection and traces it, or <see langword="null"/> to record and
+    /// trace nothing.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="dataSource"/> or <paramref name="additionalChangeTokenProducers"/> is <c>null</c>.
+    /// </exception>
+    private protected BaseCollectionProvider(
+        ICollectionDataSource<TItem> dataSource,
+        IEnumerable<ISupportChangeToken> additionalChangeTokenProducers,
+        bool owns,
+        LiveCollectionsMetrics? metrics
+    )
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(additionalChangeTokenProducers);
 
         Owned = owns ? [dataSource] : [];
-        Cache = CreateCache(() => dataSource.Collection, [dataSource, ..additionalChangeTokenProducers]);
+        Cache = CreateCache(() => dataSource.Collection, [dataSource, ..additionalChangeTokenProducers], metrics);
     }
 
     /// <summary>
@@ -260,7 +292,7 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
         var dataSourcesList = dataSources.ToList();
 
         Owned = owns ? [..dataSourcesList] : [];
-        Cache = CreateCache(() => CombineCollections(dataSourcesList), [..dataSourcesList]);
+        Cache = CreateCache(() => CombineCollections(dataSourcesList), [..dataSourcesList], metrics: null);
     }
 
     /// <summary>
@@ -326,6 +358,40 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
         IEnumerable<ISupportChangeToken> additionalChangeTokenProducers,
         bool owns
     )
+        : this(dataSources, additionalChangeTokenProducers, owns, metrics: null)
+    {
+        // nothing
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="BaseCollectionProvider{TItem,TCollection}"/> class
+    /// with multiple data sources, additional change token producers and the metrics that record each build.
+    /// </summary>
+    /// <param name="dataSources">
+    /// A collection of <see cref="ICollectionDataSource{T}"/> instances whose items will be
+    /// aggregated into a single collection.
+    /// </param>
+    /// <param name="additionalChangeTokenProducers">
+    /// Additional <see cref="ISupportChangeToken"/> instances that trigger collection refresh when they signal changes.
+    /// The provider never disposes them.
+    /// </param>
+    /// <param name="owns">
+    /// When <c>true</c>, the provider disposes each data source it is given when it is disposed. When <c>false</c>,
+    /// the caller keeps owning them.
+    /// </param>
+    /// <param name="metrics">
+    /// Records the duration of each build of the collection and traces it, or <see langword="null"/> to record and
+    /// trace nothing.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="dataSources"/> or <paramref name="additionalChangeTokenProducers"/> is <c>null</c>.
+    /// </exception>
+    private protected BaseCollectionProvider(
+        IEnumerable<ICollectionDataSource<TItem>> dataSources,
+        IEnumerable<ISupportChangeToken> additionalChangeTokenProducers,
+        bool owns,
+        LiveCollectionsMetrics? metrics
+    )
     {
         ArgumentNullException.ThrowIfNull(dataSources);
         ArgumentNullException.ThrowIfNull(additionalChangeTokenProducers);
@@ -333,7 +399,10 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
         var dataSourcesList = dataSources.ToList();
 
         Owned = owns ? [..dataSourcesList] : [];
-        Cache = CreateCache(() => CombineCollections(dataSourcesList), [..dataSourcesList, ..additionalChangeTokenProducers]);
+        Cache = CreateCache(
+            () => CombineCollections(dataSourcesList),
+            [..dataSourcesList, ..additionalChangeTokenProducers],
+            metrics);
     }
 
     /// <summary>
@@ -453,10 +522,17 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// <summary>
     /// Creates the cache, which calls <see cref="CreateCollection"/> with the items that <paramref name="readItems"/> reads.
     /// </summary>
+    /// <param name="readItems">Reads the items of the data sources.</param>
+    /// <param name="producers">The change token producers whose signals rebuild the collection.</param>
+    /// <param name="metrics">
+    /// Records the duration of each build of the collection and traces it, or <see langword="null"/> to record and
+    /// trace nothing.
+    /// </param>
     private ChangeSignalingCache<TCollection> CreateCache(
         Func<IEnumerable<TItem>> readItems,
-        IReadOnlyCollection<ISupportChangeToken> producers
-    ) => new(this, producers, () => CreateCollection(readItems()));
+        IReadOnlyCollection<ISupportChangeToken> producers,
+        LiveCollectionsMetrics? metrics
+    ) => new(this, producers, () => CreateCollection(readItems()), metrics);
 
     /// <summary>
     /// Concatenates the data sources' collections in source order into an immutable snapshot, so a collection factory

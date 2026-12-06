@@ -270,7 +270,68 @@ public interface ICollectionDataSourceFactory
     );
 
     /// <summary>
-    /// Creates a data source instance that periodically polls for updates from a remote source.
+    /// Creates a data source instance that periodically polls for updates from a remote source; the first failed
+    /// timer refresh ends polling.
+    /// </summary>
+    /// <typeparam name="TItem">The type of items in the collection.</typeparam>
+    /// <typeparam name="TState">
+    /// The type of the state parameter passed to the refresh delegate. This can be used
+    /// to provide context such as API clients, connection strings, or configuration.
+    /// </typeparam>
+    /// <param name="state">
+    /// The state instance passed to the <paramref name="refreshCollectionAsync"/> delegate
+    /// on each polling interval. This enables stateful refresh operations without closures.
+    /// </param>
+    /// <param name="initialCollection">
+    /// The initial collection of items to use before the first refresh completes.
+    /// This allows the data source to provide data immediately upon creation. The data source hands it out as it is
+    /// and never modifies it, so don't modify it after passing it here.
+    /// </param>
+    /// <param name="refreshInterval">
+    /// The fixed period of the timer. A refresh that takes longer than the period is followed
+    /// at once by the next one; the period is not measured from the end of each refresh.
+    /// </param>
+    /// <param name="refreshCollectionAsync">
+    /// The delegate invoked on each tick, and on each <c>RefreshAsync</c> call, to fetch updated data from the remote
+    /// source. The delegate receives the current collection and state, and returns the new collection
+    /// or indicates no changes occurred. The data source hands out a new collection as it is, so the delegate
+    /// returns one that it doesn't modify afterwards.
+    /// </param>
+    /// <returns>
+    /// A new <see cref="IRefreshableCollectionDataSource{TItem}"/> that refreshes its collection on each tick and on
+    /// each <c>RefreshAsync</c> call, and signals changes when updates are detected. Disposing it synchronously
+    /// cancels the polling loop without waiting for it; disposing it asynchronously waits for the loop to end.
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// This data source is ideal for scenarios where data is fetched from external sources
+    /// such as databases, APIs, or configuration services that don't provide push notifications.
+    /// </para>
+    /// <para>
+    /// The polling mechanism uses a timer that ticks on a fixed period. Refreshes never overlap, whether a tick or a
+    /// <c>RefreshAsync</c> call starts them, and a refresh that takes longer than the period is followed at once by
+    /// the next one. With no exception handler, an exception that a timer refresh throws is re-thrown and ends
+    /// polling.
+    /// </para>
+    /// <para>
+    /// <c>CreatePeriodicPolling</c> has three overloads, none with an optional parameter: this one, one that also takes
+    /// <c>handleExceptionAsync</c>, and one that also takes a <see cref="PeriodicPollingCollectionDataSourceOptions"/>,
+    /// which holds the polling source's optional settings.
+    /// </para>
+    /// </remarks>
+    /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
+    /// <seealso cref="HandleExceptionCallback"/>
+    /// <seealso cref="RefreshCollectionResult{TItem}"/>
+    IRefreshableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
+        TState state,
+        IReadOnlyCollection<TItem> initialCollection,
+        TimeSpan refreshInterval,
+        RefreshCollectionCallback<TItem, TState> refreshCollectionAsync
+    );
+
+    /// <summary>
+    /// Creates a data source instance that periodically polls for updates from a remote source, with a handler for
+    /// the exceptions that timer refreshes throw.
     /// </summary>
     /// <typeparam name="TItem">The type of items in the collection.</typeparam>
     /// <typeparam name="TState">
@@ -298,7 +359,7 @@ public interface ICollectionDataSourceFactory
     /// </param>
     /// <param name="handleExceptionAsync">
     /// An optional delegate invoked when <paramref name="refreshCollectionAsync"/> throws
-    /// an exception during a timer refresh. If not provided, the exception is re-thrown and the first
+    /// an exception during a timer refresh. If <c>null</c>, the exception is re-thrown and the first
     /// timer refresh failure ends polling. A handler that throws also ends polling. Use a handler that
     /// returns to implement logging, alerting, or retry logic. An exception from <c>RefreshAsync</c> goes to its
     /// caller instead, and neither reaches the handler nor ends polling.
@@ -309,24 +370,81 @@ public interface ICollectionDataSourceFactory
     /// cancels the polling loop without waiting for it; disposing it asynchronously waits for the loop to end.
     /// </returns>
     /// <remarks>
-    /// <para>
-    /// This data source is ideal for scenarios where data is fetched from external sources
-    /// such as databases, APIs, or configuration services that don't provide push notifications.
-    /// </para>
-    /// <para>
-    /// The polling mechanism uses a timer that ticks on a fixed period. Refreshes never overlap, whether a tick or a
-    /// <c>RefreshAsync</c> call starts them, and a refresh that takes longer than the period is followed at once by
-    /// the next one.
-    /// </para>
+    /// The polling mechanism is the one that the overload without a handler describes. Use the overload that also
+    /// takes a <see cref="PeriodicPollingCollectionDataSourceOptions"/> to back off after failed timer refreshes.
     /// </remarks>
-    /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
-    /// <seealso cref="HandleExceptionCallback"/>
-    /// <seealso cref="RefreshCollectionResult{TItem}"/>
     IRefreshableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
         TState state,
         IReadOnlyCollection<TItem> initialCollection,
         TimeSpan refreshInterval,
         RefreshCollectionCallback<TItem, TState> refreshCollectionAsync,
-        HandleExceptionCallback? handleExceptionAsync = default
+        HandleExceptionCallback? handleExceptionAsync
+    );
+
+    /// <summary>
+    /// Creates a data source instance that periodically polls for updates from a remote source, with a handler for
+    /// the exceptions that timer refreshes throw and the polling source's optional settings.
+    /// </summary>
+    /// <typeparam name="TItem">The type of items in the collection.</typeparam>
+    /// <typeparam name="TState">
+    /// The type of the state parameter passed to the refresh delegate. This can be used
+    /// to provide context such as API clients, connection strings, or configuration.
+    /// </typeparam>
+    /// <param name="state">
+    /// The state instance passed to the <paramref name="refreshCollectionAsync"/> delegate
+    /// on each polling interval. This enables stateful refresh operations without closures.
+    /// </param>
+    /// <param name="initialCollection">
+    /// The initial collection of items to use before the first refresh completes.
+    /// This allows the data source to provide data immediately upon creation. The data source hands it out as it is
+    /// and never modifies it, so don't modify it after passing it here.
+    /// </param>
+    /// <param name="refreshInterval">
+    /// The fixed period of the timer, which is also the base of the wait after a failed timer refresh when the options
+    /// set a maximum backoff delay. A refresh that takes longer than the period is followed
+    /// at once by the next one; the period is not measured from the end of each refresh.
+    /// </param>
+    /// <param name="refreshCollectionAsync">
+    /// The delegate invoked on each tick, and on each <c>RefreshAsync</c> call, to fetch updated data from the remote
+    /// source. The delegate receives the current collection and state, and returns the new collection
+    /// or indicates no changes occurred. The data source hands out a new collection as it is, so the delegate
+    /// returns one that it doesn't modify afterwards.
+    /// </param>
+    /// <param name="handleExceptionAsync">
+    /// An optional delegate invoked when <paramref name="refreshCollectionAsync"/> throws
+    /// an exception during a timer refresh. If <c>null</c>, the exception is re-thrown and the first
+    /// timer refresh failure ends polling. A handler that throws also ends polling. Use a handler that
+    /// returns to implement logging, alerting, or retry logic, and to let the backoff apply. An exception from
+    /// <c>RefreshAsync</c> goes to its caller instead, and neither reaches the handler nor ends polling.
+    /// </param>
+    /// <param name="options">
+    /// The polling source's optional settings, such as the longest backoff after failed refreshes. An instance with no
+    /// setting behaves as the overloads without options.
+    /// </param>
+    /// <returns>
+    /// A new <see cref="IRefreshableCollectionDataSource{TItem}"/> that refreshes its collection on each tick and on
+    /// each <c>RefreshAsync</c> call, and signals changes when updates are detected. Disposing it synchronously
+    /// cancels the polling loop without waiting for it; disposing it asynchronously waits for the loop to end.
+    /// </returns>
+    /// <remarks>
+    /// The polling mechanism is the one that the overload without a handler describes. When the options set a maximum
+    /// backoff delay, a failed timer refresh whose handler returns makes the next wait grow exponentially with
+    /// jitter, up to that maximum, instead of keeping the fixed period.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="initialCollection"/>, <paramref name="refreshCollectionAsync"/> or <paramref name="options"/>
+    /// is <c>null</c>.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The maximum backoff delay of <paramref name="options"/> is less than twice <paramref name="refreshInterval"/>
+    /// or more than 4,294,967,294 milliseconds.
+    /// </exception>
+    IRefreshableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
+        TState state,
+        IReadOnlyCollection<TItem> initialCollection,
+        TimeSpan refreshInterval,
+        RefreshCollectionCallback<TItem, TState> refreshCollectionAsync,
+        HandleExceptionCallback? handleExceptionAsync,
+        PeriodicPollingCollectionDataSourceOptions options
     );
 }

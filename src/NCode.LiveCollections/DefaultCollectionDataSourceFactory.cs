@@ -49,9 +49,20 @@ namespace NCode.LiveCollections;
 public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
 {
     /// <summary>
+    /// Gets the options of a polling data source that sets nothing, so the source keeps its fixed period.
+    /// </summary>
+    private static PeriodicPollingCollectionDataSourceOptions NoBackoffOptions { get; } = new();
+
+    /// <summary>
     /// Gets the clock that each polling data source this factory creates ticks on.
     /// </summary>
     private TimeProvider TimeProvider { get; }
+
+    /// <summary>
+    /// Gets the source of the random numbers that spread the waits of the backoff of each polling data source this
+    /// factory creates.
+    /// </summary>
+    private IRandomSource RandomSource { get; }
 
     /// <summary>
     /// Initializes a new instance that creates polling data sources on <see cref="TimeProvider.System"/>.
@@ -67,9 +78,26 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
     /// <param name="timeProvider">The clock the polling timers tick on.</param>
     /// <exception cref="ArgumentNullException"><paramref name="timeProvider"/> is <c>null</c>.</exception>
     public DefaultCollectionDataSourceFactory(TimeProvider timeProvider)
+        : this(timeProvider, SharedRandomSource.Instance)
+    {
+        // nothing
+    }
+
+    /// <summary>
+    /// Initializes a new instance that creates polling data sources whose timers tick on
+    /// <paramref name="timeProvider"/> and whose backoff draws its jitter from <paramref name="randomSource"/>.
+    /// </summary>
+    /// <param name="timeProvider">The clock the polling timers tick on.</param>
+    /// <param name="randomSource">Supplies the random numbers that spread the waits of a polling backoff.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="timeProvider"/> or <paramref name="randomSource"/> is <c>null</c>.
+    /// </exception>
+    internal DefaultCollectionDataSourceFactory(TimeProvider timeProvider, IRandomSource randomSource)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(randomSource);
         TimeProvider = timeProvider;
+        RandomSource = randomSource;
     }
 
     /// <inheritdoc />
@@ -221,12 +249,59 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
         TState state,
         IReadOnlyCollection<TItem> initialCollection,
         TimeSpan refreshInterval,
+        RefreshCollectionCallback<TItem, TState> refreshCollectionAsync
+    ) =>
+        CreatePeriodicPolling(state, initialCollection, refreshInterval, refreshCollectionAsync, null);
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Creates a <see cref="PeriodicPollingCollectionDataSource{TItem,TState}"/> with a handler for the exceptions that
+    /// its timer refreshes throw, and with no backoff: it keeps its fixed period.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="initialCollection"/> or <paramref name="refreshCollectionAsync"/> is <c>null</c>.
+    /// </exception>
+    public IRefreshableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
+        TState state,
+        IReadOnlyCollection<TItem> initialCollection,
+        TimeSpan refreshInterval,
         RefreshCollectionCallback<TItem, TState> refreshCollectionAsync,
-        HandleExceptionCallback? handleExceptionAsync = default
+        HandleExceptionCallback? handleExceptionAsync
+    ) =>
+        CreatePeriodicPolling(
+            state,
+            initialCollection,
+            refreshInterval,
+            refreshCollectionAsync,
+            handleExceptionAsync,
+            NoBackoffOptions);
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Creates a <see cref="PeriodicPollingCollectionDataSource{TItem,TState}"/> that backs off after failed timer
+    /// refreshes as the options' <see cref="PeriodicPollingCollectionDataSourceOptions.MaxBackoffDelay"/> says, and
+    /// keeps its fixed period when that is <c>null</c>.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="initialCollection"/>, <paramref name="refreshCollectionAsync"/> or <paramref name="options"/>
+    /// is <c>null</c>.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The maximum backoff delay of <paramref name="options"/> is less than twice <paramref name="refreshInterval"/>
+    /// or more than 4,294,967,294 milliseconds.
+    /// </exception>
+    public IRefreshableCollectionDataSource<TItem> CreatePeriodicPolling<TItem, TState>(
+        TState state,
+        IReadOnlyCollection<TItem> initialCollection,
+        TimeSpan refreshInterval,
+        RefreshCollectionCallback<TItem, TState> refreshCollectionAsync,
+        HandleExceptionCallback? handleExceptionAsync,
+        PeriodicPollingCollectionDataSourceOptions options
     )
     {
         ArgumentNullException.ThrowIfNull(initialCollection);
         ArgumentNullException.ThrowIfNull(refreshCollectionAsync);
+        ArgumentNullException.ThrowIfNull(options);
 
         return new PeriodicPollingCollectionDataSource<TItem, TState>(
             state,
@@ -234,7 +309,9 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
             refreshInterval,
             refreshCollectionAsync,
             handleExceptionAsync,
-            TimeProvider
+            TimeProvider,
+            options,
+            RandomSource
         );
     }
 }

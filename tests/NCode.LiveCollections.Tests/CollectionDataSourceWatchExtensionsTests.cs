@@ -300,7 +300,7 @@ public class CollectionDataSourceWatchExtensionsTests
         Assert.True(hasMove);
         var diff = enumerator.Current;
         int[] expectedAdded = [1, 2];
-        Assert.Equal(expectedAdded, diff.Added);
+        Assert.Equal<int>(expectedAdded, diff.Added);
         Assert.Empty(diff.Removed);
     }
 
@@ -336,7 +336,7 @@ public class CollectionDataSourceWatchExtensionsTests
         Assert.True(hasNext);
         var diff = enumerator.Current;
         int[] expectedAdded = [2];
-        Assert.Equal(expectedAdded, diff.Added);
+        Assert.Equal<int>(expectedAdded, diff.Added);
         Assert.Empty(diff.Removed);
     }
 
@@ -358,7 +358,7 @@ public class CollectionDataSourceWatchExtensionsTests
         Assert.True(hasNext);
         var diff = enumerator.Current;
         int[] expectedRemoved = [1];
-        Assert.Equal(expectedRemoved, diff.Removed);
+        Assert.Equal<int>(expectedRemoved, diff.Removed);
         Assert.Empty(diff.Added);
     }
 
@@ -382,8 +382,8 @@ public class CollectionDataSourceWatchExtensionsTests
         var diff = enumerator.Current;
         int[] expectedAdded = [2, 3];
         int[] expectedRemoved = [1];
-        Assert.Equal(expectedAdded, diff.Added);
-        Assert.Equal(expectedRemoved, diff.Removed);
+        Assert.Equal<int>(expectedAdded, diff.Added);
+        Assert.Equal<int>(expectedRemoved, diff.Removed);
         var third = enumerator.MoveNextAsync().AsTask();
         Assert.False(third.IsCompleted);
 
@@ -411,7 +411,7 @@ public class CollectionDataSourceWatchExtensionsTests
         Assert.True(hasNext);
         var diff = enumerator.Current;
         int[] expectedAdded = [3];
-        Assert.Equal(expectedAdded, diff.Added);
+        Assert.Equal<int>(expectedAdded, diff.Added);
         Assert.Empty(diff.Removed);
     }
 
@@ -435,7 +435,7 @@ public class CollectionDataSourceWatchExtensionsTests
         Assert.True(hasNext);
         var diff = enumerator.Current;
         string[] expectedAdded = ["b"];
-        Assert.Equal(expectedAdded, diff.Added);
+        Assert.Equal<string>(expectedAdded, diff.Added);
         Assert.Empty(diff.Removed);
     }
 
@@ -453,7 +453,7 @@ public class CollectionDataSourceWatchExtensionsTests
         Assert.True(hasMove);
         var diff = enumerator.Current;
         int[] expectedAdded = [1];
-        Assert.Equal(expectedAdded, diff.Added);
+        Assert.Equal<int>(expectedAdded, diff.Added);
         Assert.Empty(diff.Removed);
     }
 

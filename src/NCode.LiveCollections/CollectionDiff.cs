@@ -109,7 +109,7 @@ public static class CollectionDiff
     /// <returns>The occurrence count of each distinct item in <paramref name="items"/>.</returns>
     private static ItemCounts<T> CountItems<T>(T[] items, IEqualityComparer<T> comparer)
     {
-        var counts = new ItemCounts<T>(comparer);
+        var counts = new ItemCounts<T>(comparer, items.Length);
         foreach (var item in items)
         {
             counts.Add(item);
@@ -132,8 +132,8 @@ public static class CollectionDiff
         ItemCounts<T> otherCounts,
         IEqualityComparer<T> comparer)
     {
-        var seen = new ItemCounts<T>(comparer);
-        var builder = ImmutableArray.CreateBuilder<T>();
+        var seen = new ItemCounts<T>(comparer, items.Length);
+        var builder = ImmutableArray.CreateBuilder<T>(items.Length);
 
         foreach (var item in items)
         {

@@ -8,22 +8,14 @@ namespace NCode.LiveCollections;
 /// Counts occurrences of items under a comparer, treating <c>null</c> as an item that the comparer never sees.
 /// </summary>
 /// <typeparam name="T">The type of items to count.</typeparam>
-internal class ItemCounts<T>
+/// <param name="comparer">The comparer that decides whether two items are equal.</param>
+/// <param name="capacity">An upper bound on the number of distinct items that will be counted.</param>
+internal class ItemCounts<T>(IEqualityComparer<T> comparer, int capacity)
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ItemCounts{T}"/> class.
-    /// </summary>
-    /// <param name="comparer">The comparer that decides whether two items are equal.</param>
-    public ItemCounts(IEqualityComparer<T> comparer)
-    {
-        var keyComparer = new KeyComparer(comparer);
-        Counts = new Dictionary<Key, int>(keyComparer);
-    }
-
     /// <summary>
     /// Gets the occurrence count of each distinct item.
     /// </summary>
-    private Dictionary<Key, int> Counts { get; }
+    private Dictionary<Key, int> Counts { get; } = new(capacity, new KeyComparer(comparer));
 
     /// <summary>
     /// Counts one more occurrence of an item.

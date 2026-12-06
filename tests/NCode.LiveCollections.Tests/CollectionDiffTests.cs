@@ -19,8 +19,8 @@ public class CollectionDiffTests
 
         int[] expectedAdded = [1, 2];
         int[] expectedRemoved = [3];
-        Assert.Equal(expectedAdded, diff.Added);
-        Assert.Equal(expectedRemoved, diff.Removed);
+        Assert.Equal<int>(expectedAdded, diff.Added);
+        Assert.Equal<int>(expectedRemoved, diff.Removed);
     }
 
     [Fact]
@@ -30,6 +30,32 @@ public class CollectionDiffTests
 
         Assert.Empty(diff.Added);
         Assert.Empty(diff.Removed);
+    }
+
+    [Fact]
+    public void Constructor_WhenAddedIsDefault_TreatsAddedAsEmpty()
+    {
+        ImmutableArray<int> removed = [3];
+
+        var diff = new CollectionDiff<int>(default, removed);
+
+        int[] expectedRemoved = [3];
+        Assert.Empty(diff.Added);
+        Assert.Equal<int>(expectedRemoved, diff.Removed);
+        Assert.False(diff.IsEmpty);
+    }
+
+    [Fact]
+    public void Constructor_WhenRemovedIsDefault_TreatsRemovedAsEmpty()
+    {
+        ImmutableArray<int> added = [1, 2];
+
+        var diff = new CollectionDiff<int>(added, default);
+
+        int[] expectedAdded = [1, 2];
+        Assert.Equal<int>(expectedAdded, diff.Added);
+        Assert.Empty(diff.Removed);
+        Assert.False(diff.IsEmpty);
     }
 
     #endregion
@@ -79,7 +105,7 @@ public class CollectionDiffTests
         var diff = CollectionDiff.Compute(previous, current);
 
         int[] expectedAdded = [3];
-        Assert.Equal(expectedAdded, diff.Added);
+        Assert.Equal<int>(expectedAdded, diff.Added);
         Assert.Empty(diff.Removed);
     }
 
@@ -92,7 +118,7 @@ public class CollectionDiffTests
         var diff = CollectionDiff.Compute(previous, current);
 
         int[] expectedRemoved = [2];
-        Assert.Equal(expectedRemoved, diff.Removed);
+        Assert.Equal<int>(expectedRemoved, diff.Removed);
         Assert.Empty(diff.Added);
     }
 
@@ -127,7 +153,7 @@ public class CollectionDiffTests
         var diff = CollectionDiff.Compute(previous, current);
 
         int[] expectedAdded = [1];
-        Assert.Equal(expectedAdded, diff.Added);
+        Assert.Equal<int>(expectedAdded, diff.Added);
         Assert.Empty(diff.Removed);
     }
 
@@ -140,7 +166,7 @@ public class CollectionDiffTests
         var diff = CollectionDiff.Compute(previous, current);
 
         int[] expectedRemoved = [1];
-        Assert.Equal(expectedRemoved, diff.Removed);
+        Assert.Equal<int>(expectedRemoved, diff.Removed);
         Assert.Empty(diff.Added);
     }
 
@@ -153,7 +179,7 @@ public class CollectionDiffTests
         var diff = CollectionDiff.Compute(previous, current);
 
         int[] expectedAdded = [3, 1];
-        Assert.Equal(expectedAdded, diff.Added);
+        Assert.Equal<int>(expectedAdded, diff.Added);
     }
 
     [Fact]
@@ -165,7 +191,7 @@ public class CollectionDiffTests
         var diff = CollectionDiff.Compute(previous, current);
 
         int[] expectedRemoved = [3, 1];
-        Assert.Equal(expectedRemoved, diff.Removed);
+        Assert.Equal<int>(expectedRemoved, diff.Removed);
     }
 
     [Fact]
@@ -178,8 +204,8 @@ public class CollectionDiffTests
 
         string[] expectedAdded = ["A"];
         string[] expectedRemoved = ["a"];
-        Assert.Equal(expectedAdded, diff.Added);
-        Assert.Equal(expectedRemoved, diff.Removed);
+        Assert.Equal<string>(expectedAdded, diff.Added);
+        Assert.Equal<string>(expectedRemoved, diff.Removed);
     }
 
     [Fact]
@@ -193,8 +219,8 @@ public class CollectionDiffTests
 
         string[] expectedAdded = ["c"];
         string[] expectedRemoved = ["a"];
-        Assert.Equal(expectedAdded, diff.Added);
-        Assert.Equal(expectedRemoved, diff.Removed);
+        Assert.Equal<string>(expectedAdded, diff.Added);
+        Assert.Equal<string>(expectedRemoved, diff.Removed);
     }
 
     [Fact]
@@ -219,7 +245,7 @@ public class CollectionDiffTests
         var diff = CollectionDiff.Compute(previous, current, comparer);
 
         string[] expectedAdded = ["a"];
-        Assert.Equal(expectedAdded, diff.Added);
+        Assert.Equal<string>(expectedAdded, diff.Added);
         Assert.Empty(diff.Removed);
     }
 
@@ -233,7 +259,7 @@ public class CollectionDiffTests
         var diff = CollectionDiff.Compute(previous, current, comparer);
 
         string[] expectedRemoved = ["a"];
-        Assert.Equal(expectedRemoved, diff.Removed);
+        Assert.Equal<string>(expectedRemoved, diff.Removed);
         Assert.Empty(diff.Added);
     }
 
@@ -246,7 +272,7 @@ public class CollectionDiffTests
         var diff = CollectionDiff.Compute(previous, current);
 
         string?[] expectedAdded = [null];
-        Assert.Equal(expectedAdded, diff.Added);
+        Assert.Equal<string?>(expectedAdded, diff.Added);
         Assert.Empty(diff.Removed);
     }
 
@@ -260,7 +286,7 @@ public class CollectionDiffTests
         var diff = CollectionDiff.Compute(previous, current, comparer);
 
         string?[] expectedAdded = [null];
-        Assert.Equal(expectedAdded, diff.Added);
+        Assert.Equal<string?>(expectedAdded, diff.Added);
         Assert.Empty(diff.Removed);
     }
 

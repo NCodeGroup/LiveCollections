@@ -215,8 +215,8 @@ public sealed class ReactToChangesSamples
         string[] expectedAdded = ["gamma"];
         string[] expectedRemoved = ["alpha", "beta"];
 
-        Assert.Equal(expectedAdded, diff.Added);
-        Assert.Equal(expectedRemoved, diff.Removed);
+        Assert.Equal<string>(expectedAdded, diff.Added);
+        Assert.Equal<string>(expectedRemoved, diff.Removed);
     }
 
     [Fact]

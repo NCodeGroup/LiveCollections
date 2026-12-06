@@ -110,7 +110,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     private TimeSpan RefreshInterval { get; }
 
     /// <summary>
-    /// Gets the clock the timer ticks and the backoff waits on.
+    /// Gets the clock the timer ticks, the backoff waits and the refreshes are timed on.
     /// </summary>
     private TimeProvider TimeProvider { get; }
 
@@ -119,6 +119,7 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// nothing.
     /// </summary>
     private LiveCollectionsMetrics? Metrics { get; }
+
     /// <summary>
     /// Gets the calculator of the wait after a failed timer refresh, or <c>null</c> when the options set no maximum
     /// backoff delay and the timer keeps its fixed period.
@@ -852,6 +853,14 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
         oldTimer.Dispose();
     }
 
+    /// <summary>
+    /// Runs the refresh delegate once, stores the new collection and signals the change token when the refresh reports
+    /// a change. When the data source has metrics, it also measures the refresh from just before the delegate starts
+    /// until the change token has signalled.
+    /// </summary>
+    /// <param name="trigger">What started the refresh, which the measurement of the refresh records.</param>
+    /// <param name="cancellationToken">A token that cancels the refresh delegate.</param>
+    /// <returns>A task that completes when the refresh has finished and the change token has signalled.</returns>
     private async ValueTask InvokeRefreshCollectionAsync(string trigger, CancellationToken cancellationToken)
     {
         var measurement = Metrics is null ? null : new RefreshMeasurement(Metrics, trigger);
@@ -879,7 +888,9 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// Ends the measurement of a refresh whose delegate threw: it records a failed refresh with the exception's
     /// type, or records nothing when the data source has been disposed. It does nothing without a measurement.
     /// </summary>
-    /// <param name="measurement">The measurement of the refresh, or <c>null</c> when the source records nothing.</param>
+    /// <param name="measurement">
+    /// The measurement of the refresh, or <c>null</c> when the source records nothing.
+    /// </param>
     /// <param name="exception">The exception that the refresh delegate threw.</param>
     private void FailRefreshMeasurement(RefreshMeasurement? measurement, Exception exception)
     {
@@ -898,7 +909,9 @@ public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     /// Ends the measurement of a refresh that returned a result: it records a changed or unchanged refresh, or
     /// records nothing when the data source has been disposed. It does nothing without a measurement.
     /// </summary>
-    /// <param name="measurement">The measurement of the refresh, or <c>null</c> when the source records nothing.</param>
+    /// <param name="measurement">
+    /// The measurement of the refresh, or <c>null</c> when the source records nothing.
+    /// </param>
     /// <param name="result">The result that the refresh delegate returned.</param>
     private void CompleteRefreshMeasurement(RefreshMeasurement? measurement, RefreshCollectionResult<TItem> result)
     {

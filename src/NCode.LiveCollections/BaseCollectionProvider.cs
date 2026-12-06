@@ -212,7 +212,9 @@ public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionPr
     /// Initializes a new instance of the <see cref="BaseCollectionProvider{TItem,TCollection}"/> class
     /// with a single data source, additional change token producers and the metrics that record each build.
     /// </summary>
-    /// <param name="dataSource">The <see cref="ICollectionDataSource{T}"/> instance that provides items for the collection.</param>
+    /// <param name="dataSource">
+    /// The <see cref="ICollectionDataSource{T}"/> instance that provides items for the collection.
+    /// </param>
     /// <param name="additionalChangeTokenProducers">
     /// Additional <see cref="ISupportChangeToken"/> instances that trigger collection refresh when they signal changes.
     /// The provider never disposes them.

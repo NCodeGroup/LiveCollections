@@ -154,7 +154,9 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
     /// Initializes a new instance of the <see cref="CollectionProvider{TItem,TCollection}"/> class
     /// with a single data source, the provider's optional settings and the metrics of the factory that creates it.
     /// </summary>
-    /// <param name="collectionFactory">A factory delegate that creates the collection from an enumerable of items.</param>
+    /// <param name="collectionFactory">
+    /// A factory delegate that creates the collection from an enumerable of items.
+    /// </param>
     /// <param name="dataSource">The data source that provides items for the collection.</param>
     /// <param name="owns">Whether the provider disposes the data source when it is disposed.</param>
     /// <param name="options">The provider's optional settings.</param>
@@ -163,7 +165,8 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
     /// meter factory, or <see langword="null"/> for none.
     /// </param>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="collectionFactory"/>, <paramref name="dataSource"/> or <paramref name="options"/> is <c>null</c>.
+    /// <paramref name="collectionFactory"/>, <paramref name="dataSource"/> or
+    /// <paramref name="options"/> is <c>null</c>.
     /// </exception>
     internal CollectionProvider(
         Func<IEnumerable<TItem>, TCollection> collectionFactory,
@@ -278,7 +281,9 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
     /// Initializes a new instance of the <see cref="CollectionProvider{TItem,TCollection}"/> class
     /// with multiple data sources, the provider's optional settings and the metrics of the factory that creates it.
     /// </summary>
-    /// <param name="collectionFactory">A factory delegate that creates the collection from an enumerable of items.</param>
+    /// <param name="collectionFactory">
+    /// A factory delegate that creates the collection from an enumerable of items.
+    /// </param>
     /// <param name="dataSources">The data sources whose items are aggregated into a single collection.</param>
     /// <param name="owns">Whether the provider disposes each data source when it is disposed.</param>
     /// <param name="options">The provider's optional settings.</param>
@@ -287,7 +292,8 @@ public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvi
     /// meter factory, or <see langword="null"/> for none.
     /// </param>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="collectionFactory"/>, <paramref name="dataSources"/> or <paramref name="options"/> is <c>null</c>.
+    /// <paramref name="collectionFactory"/>, <paramref name="dataSources"/> or
+    /// <paramref name="options"/> is <c>null</c>.
     /// </exception>
     internal CollectionProvider(
         Func<IEnumerable<TItem>, TCollection> collectionFactory,

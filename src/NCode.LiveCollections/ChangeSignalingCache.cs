@@ -52,9 +52,13 @@ internal class ChangeSignalingCache<TValue>(
     /// Initializes a new instance of the <see cref="ChangeSignalingCache{TValue}"/> class that records and traces
     /// nothing.
     /// </summary>
-    /// <param name="owner">The object that exposes the value, named by the <see cref="ObjectDisposedException"/> thrown after disposal.</param>
+    /// <param name="owner">
+    /// The object that exposes the value, named by the <see cref="ObjectDisposedException"/> thrown after disposal.
+    /// </param>
     /// <param name="producers">The change token producers whose signals rebuild the value.</param>
-    /// <param name="build">Builds the value. It runs under the lock, and an exception it throws leaves the cache as it was.</param>
+    /// <param name="build">
+    /// Builds the value. It runs under the lock, and an exception it throws leaves the cache as it was.
+    /// </param>
     public ChangeSignalingCache(
         object owner,
         IReadOnlyCollection<ISupportChangeToken> producers,

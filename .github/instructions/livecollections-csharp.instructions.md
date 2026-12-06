@@ -18,3 +18,11 @@ These conventions are this project's own, for every `.cs` file. They add to the 
 - Overloads don't repeat each other's documentation: each overload's `<summary>` says what sets it apart from the others.
 - A documentation paragraph wraps at 120 columns.
 - The documentation states every behavior the code has, such as what a member throws, when it signals a change and what it disposes.
+
+## Tests
+
+- A test asserts an exact count, such as how many times a callback ran or how many items a change added, never "at least one".
+- A test never calls `Assert.NotNull` on a value whose type isn't nullable: it can't fail.
+- A test of a callback proves the callback ran, such as by counting its calls, so it fails when the callback is never called.
+- A disposal test fails when a subscription or a timer leaks: after the dispose, it signals the source or advances the `FakeTimeProvider`, and asserts that no callback ran.
+- A type whose documentation promises thread safety gets a test that calls it from many threads at once.

@@ -115,6 +115,33 @@ public sealed partial class SitePagesTests
     }
 
     [Fact]
+    public void HomePage_WhenWritten_LinksEveryGuide()
+    {
+        var root = RepositoryRoot();
+        var home = File.ReadAllText(Path.Combine(root, "docs", "site", "index.mdx"));
+        var guides = Directory
+            .EnumerateFiles(Path.Combine(root, "docs", "site", "guides"), "*.mdx", SearchOption.TopDirectoryOnly)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        var failures = new List<string>();
+
+        Assert.NotEmpty(guides);
+
+        foreach (var guide in guides)
+        {
+            var name = Path.GetFileNameWithoutExtension(guide);
+
+            if (!home.Contains($"href=\"/guides/{name}/\"", StringComparison.Ordinal))
+            {
+                failures.Add($"docs/site/index.mdx has no link card for {RelativePath(root, guide)}: add one with href=\"/guides/{name}/\".");
+            }
+        }
+
+        var message = string.Join(Environment.NewLine, failures);
+        Assert.True(failures.Count == 0, message);
+    }
+
+    [Fact]
     public void Pages_WhenTheyLinkWithinTheSite_LinkAnExistingPage()
     {
         var root = RepositoryRoot();

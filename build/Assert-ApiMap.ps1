@@ -77,7 +77,7 @@ if (-not (Test-Path -LiteralPath $mapPath -PathType Leaf)) {
 $map = Get-Content -LiteralPath $mapPath -Raw | ConvertFrom-Json -AsHashtable
 
 $groupIds = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-foreach ($group in @($map['groups'])) { [void]$groupIds.Add([string]$group['id']) }
+foreach ($group in @($map['groups'])) { if ($group -and $group['id']) { [void]$groupIds.Add([string]$group['id']) } }
 
 # The map's lines in entry order, and the ids of the entries that list each one, in the order it is first listed.
 $listings = [Collections.Generic.List[object]]::new()

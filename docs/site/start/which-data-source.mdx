@@ -22,7 +22,7 @@ Pick the data source for where your items come from and what you do with them. A
    - A fixed set, known at startup, that never changes: [a fixed set](#a-fixed-set).
    - An `ObservableCollection<T>` your code edits: [an observable collection](#an-observable-collection).
    - Your own code, which pushes or replaces items from any thread: [a list you push](#a-list-you-push).
-   - A function you call again each time a change token signals, such as a configuration reload: [a reload on a change token](#a-reload-on-a-change-token).
+   - A function the source calls again each time a change token signals, such as a configuration reload: [a reload on a change token](#a-reload-on-a-change-token).
    - A remote service or a database with nothing to subscribe to, asked on a schedule: [a polling source](#a-polling-source).
 3. What should readers get?
    - The collection type they need, such as a `List<T>`, rebuilt when any source signals: [a provider](#a-provider).

@@ -17,7 +17,7 @@
         { "text": "A fixed set, known at startup, that never changes", "outcome": "static" },
         { "text": "An `ObservableCollection<T>` my code edits", "outcome": "observable" },
         { "text": "My own code, which pushes or replaces items from any thread", "outcome": "mutable" },
-        { "text": "A function I call again each time a change token signals, such as a configuration reload", "outcome": "change-token" },
+        { "text": "A function the source calls again each time a change token signals, such as a configuration reload", "outcome": "change-token" },
         { "text": "A remote service or a database with nothing to subscribe to, asked on a schedule", "outcome": "polling" }
       ]
     },

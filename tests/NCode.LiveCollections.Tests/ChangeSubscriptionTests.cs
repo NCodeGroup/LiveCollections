@@ -192,9 +192,8 @@ public class ChangeSubscriptionTests
     [Fact]
     public void Start_WhenTheSourceIsDisposed_DropsTheException()
     {
-        var calls = 0;
         var source = new MutableCollectionDataSource<int>();
-        using var subscription = ChangeSubscription.Start(source.GetChangeToken, () => calls++);
+        using var subscription = ChangeSubscription.Start(source.GetChangeToken, () => { });
 
         var exception = Record.Exception(source.Dispose);
 

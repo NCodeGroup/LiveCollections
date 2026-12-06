@@ -18,12 +18,15 @@ source it gets an `IEnumerable<T>`.
 ```cs snippet=SubscribeWithOnChange
 ```
 
+Each `Add` signals the observable source, and each signal rebuilds the collection once, so the two adds give two calls.
 The callback runs on the thread that signalled, after the rebuild and outside the provider's lock, so a slow callback
 delays the code that changed the source. Use `WatchAsync` to move the work off that thread. `OnChange` doesn't call the
 callback when you subscribe, so read `Collection` for the current items. A callback that throws keeps getting later
-changes, and the exception is dropped. Disposing the subscription stops later calls, and a call that is running
-finishes. It keeps following a source that signals from several threads at once. A disposed provider ends the
-subscription without a call.
+changes, and the exception is dropped: `Add` and the other edits of the observable collection never throw it, so catch
+it in your callback to see it. A `CreateCollection` that throws is dropped the same way, so the provider keeps its
+previous collection and the signal that follows rebuilds it. Disposing the subscription stops later calls, and a call
+that is running finishes. It keeps following a source that signals from several threads at once, where a subscription
+made with `ChangeToken.OnChange` can stop following. A disposed provider ends the subscription without a call.
 
 ## Wait for the next change
 
@@ -52,17 +55,6 @@ changes are one yield with the latest collection, with nothing queued. A change 
 the thread pool, never inside the code that signalled. Cancelling the token, or one passed through `WithCancellation`,
 throws `OperationCanceledException`. A disposed source ends the loop with `ObjectDisposedException`. Break out of the
 loop to stop watching.
-
-## Subscribe with ChangeToken.OnChange
-
-A token signals once, so `ChangeToken.OnChange` asks for a fresh one after each signal. Pass it the provider's `GetChangeToken` and a callback. The provider signals after the rebuild, so the callback reads the rebuilt collection.
-
-```cs snippet=ReactToChanges
-```
-
-Each `Add` signals the observable source, and each signal rebuilds the collection once. Two adds give two callbacks. Dispose the subscription when you stop listening.
-
-An exception your callback throws stays with you. The source that signalled drops it: `Add` and the other edits of the observable collection never throw it, and every other callback on the token still runs. Catch the exception in your callback to see it. A `CreateCollection` that throws is dropped the same way, so the provider keeps its previous collection and the signal that follows rebuilds it.
 
 ## Rebuild on a signal of your own
 
@@ -94,7 +86,7 @@ Ten adds restart the timer ten times, and the provider rebuilds once with all te
 - **Holding one token.**
   - *You write* `var token = provider.GetChangeToken();` and register one callback on it.
   - *What happens:* a token signals once, so you hear about the first rebuild and none after it.
-  - *Write instead:* use `ChangeToken.OnChange(provider.GetChangeToken, ...)`, which asks for a fresh token after each signal.
+  - *Write instead:* subscribe with `provider.OnChange(collection => ...)`, which follows every signal.
 
 - **Doing heavy or blocking work in CreateCollection.**
   - *You write* a `CreateCollection` that calls a service, waits on a task or sorts a large list.

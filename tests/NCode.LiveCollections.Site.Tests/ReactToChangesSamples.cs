@@ -11,44 +11,6 @@ namespace NCode.LiveCollections.Site.Tests;
 public sealed class ReactToChangesSamples
 {
     [Fact]
-    public async Task ReactToChanges_WhenTheSourceChangesTwice_CallsBackTwiceWithTheRebuiltCollection()
-    {
-        var services = new ServiceCollection();
-        services.AddLiveCollections();
-        await using var serviceProvider = services.BuildServiceProvider();
-        var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
-        var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
-
-        var observable = new ObservableCollection<string>();
-        using var dataSource = dataSourceFactory.CreateObservable(observable);
-        await using var provider = providerFactory.Create(
-            items => items.ToList(),
-            dataSource,
-            owns: false
-        );
-
-        // begin-snippet: ReactToChanges
-        var rebuilds = 0;
-        IReadOnlyList<string> latest = provider.Collection;
-
-        using var subscription = ChangeToken.OnChange(
-            provider.GetChangeToken,
-            () =>
-            {
-                rebuilds++;
-                latest = provider.Collection;
-            }
-        );
-
-        observable.Add("alpha");
-        observable.Add("beta");
-        // end-snippet
-
-        Assert.Equal(2, rebuilds);
-        Assert.Equal(["alpha", "beta"], latest);
-    }
-
-    [Fact]
     public async Task SubscribeWithOnChange_WhenTheSourceChangesTwice_CallsBackWithEachRebuiltCollection()
     {
         var services = new ServiceCollection();
@@ -201,7 +163,7 @@ public sealed class ReactToChangesSamples
 
         var before = provider.Collection;
         var rebuilds = 0;
-        using var subscription = ChangeToken.OnChange(provider.GetChangeToken, () => rebuilds++);
+        using var subscription = provider.OnChange(_ => rebuilds++);
 
         for (var i = 0; i < 10; i++)
         {

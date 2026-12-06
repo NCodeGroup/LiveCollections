@@ -29,7 +29,8 @@ import { TabItem, Tabs } from '@ncodegroup/docs/components';
 
 ## Register, create, read
 
-This sample registers the library, wraps an observable collection as a data source, creates a provider over it and reads the collection. It then subscribes to the provider's change token and adds an item.
+This sample registers the library, wraps an observable collection as a data source, creates a provider over it and reads
+the collection. It then subscribes to the provider's changes with `OnChange` and adds an item.
 
 ```cs snippet=LiveQuickStart
 ```
@@ -39,7 +40,7 @@ This sample registers the library, wraps an observable collection as a data sour
 - The provider builds its collection on the first read.
 - Adding `"beta"` signals the observable source's change token.
 - The provider rebuilds its collection and then signals its own change token.
-- `ChangeToken.OnChange` subscribes again after each signal, so the callback runs for every change.
+- `OnChange` calls the callback with the rebuilt collection after each signal, so it runs for every change.
 
 :::note
 `collectionFactory` chooses the collection type the provider hands out, here a `List<string>`. The items it receives are a snapshot, so `items => items` would be safe too.

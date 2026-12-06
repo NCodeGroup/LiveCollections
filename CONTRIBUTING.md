@@ -6,9 +6,9 @@ Issues and discussion are welcome, and code is by invitation while the design se
 
 A GitHub Codespace or a dev container has all of these: [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) installs them when it is created. Without one, install:
 
-- Git, and PowerShell 7.6 or later (`pwsh`): every command here runs from the repository root in PowerShell 7.
+- Git, and PowerShell 7.6 or later (`pwsh`): every command here runs from the repository root in PowerShell 7.6 or later.
 - The .NET SDK that [global.json](global.json) selects, and the runtime of each older .NET a test project targets, which `./build/Get-TestRuntimes.ps1` names. `./build/Install-Dotnet.ps1` installs both beside the .NET that runs `dotnet`, or into the folder `-InstallDir` names; run it as an administrator, or with `sudo`, when .NET is installed system-wide.
-- Node.js, any supported LTS release, on `PATH` as `node`: the gate runs the Markdown check that CI runs, `node .template/check-markdown.mjs`.
+- Node.js, any supported LTS release, on `PATH` as `node`: the Definition of Done runs the Markdown check that CI runs, `node .template/check-markdown.mjs`, and skips it without Node.js.
 - On Windows, `git config --global core.longpaths true`, once: a plan's worktree under `.claude/worktrees/` can pass Windows' 260-character path limit.
 
 ## Set Up
@@ -27,7 +27,7 @@ Once in each clone, run `git config core.hooksPath .githooks`. It turns on `.git
 | Copy the readme samples from their tests | `./build/Assert-Markdown.ps1 -Fix` |
 | Check the site's API map against the public API | `./build/Assert-ApiMap.ps1` |
 
-The gate checks that every C# sample in the readmes matches its test in `tests/NCode.LiveCollections.Tests/ReadmeSamplesTests.cs` and that every relative link and heading anchor in the Markdown resolves, as CI's Markdown checks job does, then runs the Definition of Done, `./build/dod.ps1`, which checks the decision index, builds in Release with warnings as errors, runs the tests, packs and ends with `Definition of Done: PASSED`. CI runs `./build/gate.ps1` on every pull request. The gate also checks that `docs/site/reference/api-map.mdx` lists exactly the public API.
+The gate checks that every C# sample in the readmes matches its test in `tests/NCode.LiveCollections.Tests/ReadmeSamplesTests.cs`, then runs the Definition of Done, `./build/dod.ps1`, which checks the decision index, checks the Markdown links as CI's Markdown checks job does when Node.js is on `PATH`, builds in Release with warnings as errors, runs the tests, packs and ends with `Definition of Done: PASSED`. CI runs `./build/gate.ps1` on every pull request. The gate also checks that `docs/site/reference/api-map.mdx` lists exactly the public API.
 
 Site pages live in `docs/site/`, and each C# sample on them is a region of a test in `tests/NCode.LiveCollections.Site.Tests`. `.github/workflows/docs.yml` builds the site on every pull request, and `node build/site.mjs dev` previews it with NCodeGroup/docs cloned as `docs` beside the main checkout.
 

@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-Some data offers nothing to subscribe to, such as a REST API or a database. A polling source asks on a timer. It serves its initial collection until a refresh reports a change. Where polling sits among the other sources is on [data sources and ownership](/concepts/data-sources-and-ownership/).
+Some data offers nothing to subscribe to, such as a REST API or a database. A polling source asks on a timer, through the refresh callback you give it: the library does no I/O of its own. It serves its initial collection until a refresh reports a change. Where polling sits among the other sources is on [data sources and ownership](/concepts/data-sources-and-ownership/).
 
 ## The timer
 

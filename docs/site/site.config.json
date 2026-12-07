@@ -4,6 +4,7 @@
   "description": "A .NET library that combines several data sources into one collection and rebuilds it whenever their IChangeTokens signal.",
   "product": "LiveCollections",
   "mark": "ncode",
+  "package": { "id": "NCode.LiveCollections", "bestPractices": "17486" },
   "repository": {
     "url": "https://github.com/NCodeGroup/LiveCollections",
     "branch": "main"
@@ -22,7 +23,6 @@
     },
     {
       "label": "Guides",
-      "collapsed": true,
       "items": [
         { "slug": "guides/combine-data-sources", "label": "Combine data sources" },
         { "slug": "guides/react-to-changes", "label": "React to changes" },

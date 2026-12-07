@@ -10,7 +10,7 @@
 // JavaScript, every question shows as a radio group, and each answer says where it leads.
 // Usage: <WhichDataSource />, above the page's <DataSourceCard> elements.
 import dataSources from '@site/components/data/data-sources.json';
-import { inline } from '@site/components/lib/text';
+import { inline } from '@ncodegroup/docs/components';
 
 type Answer = { text: string; next?: string; outcome?: string };
 const questions = dataSources.questions as { id: string; text: string; answers: Answer[] }[];

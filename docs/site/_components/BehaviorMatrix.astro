@@ -9,7 +9,7 @@
 // width. Usage:
 // <BehaviorMatrix />
 import dataSources from '@site/components/data/data-sources.json';
-import { inline, sitePath } from '@site/components/lib/text';
+import { inline, sitePath } from '@ncodegroup/docs/components';
 
 const rows = dataSources.outcomes.map((outcome) => {
   const behavior = outcome.behavior as Record<string, string | undefined>;

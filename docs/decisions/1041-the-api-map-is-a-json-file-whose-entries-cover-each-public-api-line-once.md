@@ -1,6 +1,6 @@
 # 1041. The API map is a JSON file whose entries cover each public API line once
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1042)
 - **Date:** 2026-12-06
 - **Deciders:** @polewskm (maintainer)
 - **Amends:** 1012

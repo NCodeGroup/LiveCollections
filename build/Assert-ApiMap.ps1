@@ -7,8 +7,8 @@
 
 .DESCRIPTION
     The API map on /reference/api-map/ is the data in docs/site/_components/data/api-map.json, which
-    docs/site/_components/ApiMap.astro draws (ADR-1012, ADR-1041). Each of its entries lists in `api` the public API
-    lines it covers. The public API is each src/*/PublicAPI.Shipped.txt plus its PublicAPI.Unshipped.txt, minus each
+    the toolchain's ApiMap component draws (ADR-1012, ADR-1041, ADR-1042). Each of its entries lists in `api` the public
+    API lines it covers. The public API is each src/*/PublicAPI.Shipped.txt plus its PublicAPI.Unshipped.txt, minus each
     line the Unshipped file marks with *REMOVED* and the *REMOVED* lines themselves, without their trailing white space,
     leaving out empty lines and lines that start with #. Lines are compared as ordinal strings.
 

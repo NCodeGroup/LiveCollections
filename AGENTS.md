@@ -29,7 +29,7 @@ Run from the repository root in PowerShell 7.6 or later.
   Markdown stage runs the check CI's Markdown checks job runs, `node .template/check-markdown.mjs`, when Node.js is
   on `PATH` and skips it otherwise. Put Node.js on `PATH` first; where nvs manages it, run `nvs use 26` in the same
   PowerShell. Copy a changed sample into the readmes with `./build/Assert-Markdown.ps1 -Fix`.
-- Site: pages in `docs/site/`, its own components and their data in `docs/site/_components/`, samples in `tests/NCode.LiveCollections.Site.Tests`; build or preview it with `node build/site.mjs build` or `node build/site.mjs dev`, with NCodeGroup/docs cloned as `docs` beside the main checkout; the API map's data, `docs/site/_components/data/api-map.json`, is checked by `./build/Assert-ApiMap.ps1` (ADR-1012, ADR-1041).
+- Site: pages in `docs/site/`, laid out on the NCodeGroup/docs toolchain's library master page, which draws the landing page's hero, its badges, "Find your situation" and the API map; the site's own components and their data in `docs/site/_components/`, samples in `tests/NCode.LiveCollections.Site.Tests`; build or preview it with `node build/site.mjs build` or `node build/site.mjs dev`, where `build/site.mjs` is the toolchain's `fixture/build/site.mjs` byte for byte, with NCodeGroup/docs cloned as `docs` beside the main checkout at the release `.github/workflows/docs.yml` pins; the API map's data, `docs/site/_components/data/api-map.json`, is checked by `./build/Assert-ApiMap.ps1` (ADR-1012, ADR-1041, ADR-1042).
 
 ## Landing
 

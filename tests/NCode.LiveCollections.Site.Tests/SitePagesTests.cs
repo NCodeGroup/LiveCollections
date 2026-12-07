@@ -13,12 +13,12 @@ public sealed partial class SitePagesTests
     /// <summary>
     /// The tag that opens the home page's "Find your situation" list, which links every guide.
     /// </summary>
-    private const string SituationsStart = "<LandingSituations>";
+    private const string SituationsStart = "<Situations>";
 
     /// <summary>
     /// The tag that closes the home page's "Find your situation" list.
     /// </summary>
-    private const string SituationsEnd = "</LandingSituations>";
+    private const string SituationsEnd = "</Situations>";
 
     private static readonly string BeginMarker = "// begin-" + "snippet: ";
 

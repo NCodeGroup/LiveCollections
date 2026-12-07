@@ -1,32 +1,12 @@
 ---
 title: NCode.LiveCollections
 description: A .NET library that combines several data sources into one collection and rebuilds it whenever their IChangeTokens signal.
-tableOfContents: false
 hero:
-  title: >-
-    <span class="landing-eyebrow" aria-hidden="true"><span>NCode.LiveCollections</span><span>a .NET library from NCode
-    Group</span><span>Apache-2.0</span></span>One collection, always current.
+  title: One collection, always current.
   tagline: >-
-    <p>Items live in several places: a fixed list, an <code>ObservableCollection&lt;T&gt;</code>, a configuration
+    Items live in several places: a fixed list, an <code>ObservableCollection&lt;T&gt;</code>, a configuration
     reload, a remote service. NCode.LiveCollections combines them into one collection and rebuilds it whenever a
-    source's change token signals, and every sample on this site is a test.</p>
-    <p class="landing-limit">It never patches a collection: each change is one full rebuild. It does no I/O of its own:
-    a polling source calls your code on a timer.</p>
-  image:
-    html: >-
-      <figure class="landing-stack not-content" aria-label="A drawing: the quick start's observable source signals,
-      and its provider rebuilds its collection, then calls OnChange."><div class="landing-stack__lamps"
-      aria-hidden="true"><span class="ncode-status"><span class="ncode-lamp ncode-lamp--on"></span>Rebuilt</span><span
-      class="ncode-status"><span class="ncode-lamp ncode-lamp--on"></span>Signalled</span><span
-      class="ncode-readout">1 source</span></div><div class="landing-stack__screen" aria-hidden="true"><div
-      class="landing-stack__head"><span>provider</span><span>Collection</span></div><ol
-      class="landing-stack__rows"><li class="ls-row"><span class="ls-row__n">1</span><code>Add("beta")</code><span
-      class="ls-row__log">source signals</span></li><li class="ls-row"><span
-      class="ls-row__n">2</span><code>items.ToList()</code><span class="ls-row__log">alpha, beta</span></li><li
-      class="ls-row ls-row--cursor"><span class="ls-row__n">3</span><code>OnChange</code><span
-      class="ls-row__log">callback runs</span></li></ol></div><figcaption>The quick start's provider as its source
-      changes: adding an item signals the observable source, the provider rebuilds its collection, then its own token
-      signals and <code>OnChange</code> runs. A drawing of the order, not a trace of a real process.</figcaption></figure>
+    source's change token signals.
   actions:
     - text: Quick start
       link: /start/quick-start/
@@ -37,51 +17,15 @@ hero:
       variant: secondary
 ---
 
-import { Card, CardGrid } from '@ncodegroup/docs/components';
-import LandingHero from '@site/components/LandingHero.astro';
-import LandingSituations from '@site/components/LandingSituations.astro';
+import { Badges, Card, CardGrid, LinkCard, Situations } from '@ncodegroup/docs/components';
 
-```sh
-dotnet add package NCode.LiveCollections
-```
-
-<LandingHero />
-
-<div class="landing-badges">
-
-[![NuGet version](https://img.shields.io/nuget/v/NCode.LiveCollections?logo=nuget)](https://www.nuget.org/packages/NCode.LiveCollections/)
-[![NuGet downloads](https://img.shields.io/nuget/dt/NCode.LiveCollections?logo=nuget)](https://www.nuget.org/packages/NCode.LiveCollections/)
-[![CI](https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NCodeGroup/LiveCollections/actions/workflows/ci.yml?query=branch%3Amain)
-[![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FLiveCollections%2Fmain%2Fsrc%2FNCode.LiveCollections%2FNCode.LiveCollections.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.LiveCollections#supportedframeworks-body-tab)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/NCodeGroup/LiveCollections/badge)](https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/LiveCollections)
-[![License](https://img.shields.io/github/license/NCodeGroup/LiveCollections)](https://github.com/NCodeGroup/LiveCollections/blob/main/LICENSE.txt)
-
-</div>
+## Start here
 
 <CardGrid>
-<Card title="You have a task">
-
-Each guide is one situation, its code and its pitfalls.
-
-[Find your situation](#find-your-situation)
-
-</Card>
-<Card title="You are choosing a type">
-
-[Which data source?](/start/which-data-source/)
-
-[Behavior of every data source](/reference/behavior/)
-
-</Card>
-<Card title="You want the rules">
-
-[How a provider rebuilds](/concepts/how-a-provider-rebuilds/)
-
-[Data sources and ownership](/concepts/data-sources-and-ownership/)
-
-[Periodic polling](/concepts/periodic-polling/)
-
-</Card>
+  <LinkCard title="Quick start" description="Install the package, combine a source into a provider, and watch the collection rebuild." href="/start/quick-start/" />
+  <LinkCard title="Which data source?" description="Answer at most two questions and get the data source to use." href="/start/which-data-source/" />
+  <LinkCard title="Find your situation" description="Each guide is one situation, its code and its pitfalls." href="#find-your-situation" />
+  <LinkCard title="API map" description="Every public type and member, and the page that explains it." href="/reference/api-map/" />
 </CardGrid>
 
 ## At a glance
@@ -91,9 +35,9 @@ Two static sources and an observable one feed one provider, which concatenates t
 ```cs snippet=CombineDataSources
 ```
 
-The drawing above is the [quick start](/start/quick-start/), with one source; [combine data sources](/guides/combine-data-sources/) explains this sample.
+[Combine data sources](/guides/combine-data-sources/) explains this sample, and the [quick start](/start/quick-start/) builds it up from one source.
 
-## What it does. What it does not.
+## What it does, and what it does not
 
 <CardGrid>
 <Card title="It does">
@@ -132,7 +76,7 @@ The drawing above is the [quick start](/start/quick-start/), with one source; [c
 
 Each guide is one situation, its code and its pitfalls.
 
-<LandingSituations>
+<Situations>
 - **I have items, and I need to…**
   - [combine several sources into one collection](/guides/combine-data-sources/)
   - [push or reload a list from my code](/guides/push-or-reload-items/)
@@ -146,17 +90,19 @@ Each guide is one situation, its code and its pitfalls.
   - [know who disposes what](/guides/own-and-dispose/)
   - [time and trace rebuilds and refreshes](/guides/collect-metrics-and-traces/)
   - [see every data source side by side](/reference/behavior/)
-</LandingSituations>
+</Situations>
 
 Not sure which data source you need? [Which data source?](/start/which-data-source/) asks a few questions and names one.
 
 ## In the package
 
+<Badges />
+
 - Two packages. `NCode.LiveCollections` holds the factories, the built-in data sources, the providers and the
   helpers, and depends on `NCode.LiveCollections.Abstractions`, `Microsoft.Extensions.DependencyInjection.Abstractions`
   and `NCode.Disposables`. `NCode.LiveCollections.Abstractions` holds the interfaces and options, and depends on
   `Microsoft.Extensions.Primitives` alone.
-- The target framework is the one the project files declare, which the badge shows and
+- The target framework is the one the project files declare, which the badge above shows and
   [nuget.org](https://www.nuget.org/packages/NCode.LiveCollections#supportedframeworks-body-tab) lists.
 - Every C# sample on this site is a test the pull request build compiles and runs.
 - The reasons behind the design are on record in

@@ -1,0 +1,3 @@
+### Changed
+
+- Updated from project-template v0.203.0 to v0.205.0: the agent workflow commands, prompts, skills and agents, the template's scripts and decision records. A session whose subagent tool can't start the repository's custom agents runs each stage of the coordinating commands on a general-purpose subagent, `/ship-plan` waits for a release workflow run still going on the merge commit before it tags or publishes, `/address-feedback` answers a review bot's question that asks for no change `Autopilot: not changed`, and `.template/check-markdown.mjs` skips a fenced block indented under a list item.

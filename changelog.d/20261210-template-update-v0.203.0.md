@@ -1,0 +1,4 @@
+### Changed
+
+- Updated from project-template v0.191.0 to v0.203.0: the agent workflow commands, prompts, skills and agents, the template's scripts and decision records. Every public repository merges through a merge queue that merges one pull request at a time, and `.template/Test-MergeGate.ps1` counts such a queue in place of the up-to-date requirement ([ADR-0904](docs/decisions/project-template/0904-a-public-repository-merges-through-a-merge-queue-and-a-high-churn-file-takes-the-paved-path.md)); `.template/find-merge-hotspots.mjs` lists the files the merges into the default branch change and conflict in most; and a repository's answers record every setting the repository baseline takes for it ([ADR-0903](docs/decisions/project-template/0903-a-repositorys-answers-record-every-setting-the-baseline-takes-for-it.md)).
+- `.github/workflows/code-review.yml` runs NCode Review v1.8.0.

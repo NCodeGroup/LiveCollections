@@ -2,8 +2,8 @@ name: Documentation site
 
 # Builds this library's documentation site, https://livecollections.ncode.io/ (ADR-1013), from docs/site/ with the
 # shared toolchain in NCodeGroup/docs, and publishes it to GitHub Pages from the default branch. A pull request builds
-# the site and keeps it as the github-pages artifact; nothing is deployed for one. The toolchain is pinned by commit:
-# Dependabot moves the pin.
+# the site and keeps it as an artifact; nothing is deployed for one. The toolchain is pinned by commit: Dependabot
+# moves the pin.
 #
 # Set up once, as the One-time setup section of NCodeGroup/docs' README.md lists: GitHub Pages, the github-pages
 # environment and the site's address at <name>.ncode.io.
@@ -28,7 +28,9 @@ jobs:
       contents: read # checks out this repository
       pages: write # reads the site's URL, and creates the deployment
       id-token: write # proves to GitHub Pages where the deployment comes from
-    uses: NCodeGroup/docs/.github/workflows/site.yml@b01bf201842285d2f7f93dc311b55e92faafc8da # v0.25.1
+    # ADR-0009 exception: v0.26.0 is pinned before its three-day cooldown ends (2026-12-12 03:16 UTC), at the
+    # maintainer's request. Delete this comment once the release is older than that.
+    uses: NCodeGroup/docs/.github/workflows/site.yml@2737b3b40fd427d05e5aee4e9275e75a2f52c6dc # v0.26.0
     with:
       content-path: docs/site
       deploy: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}

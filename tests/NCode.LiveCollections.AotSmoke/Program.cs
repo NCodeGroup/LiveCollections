@@ -180,5 +180,34 @@ if (!debouncedInTime || debounceSignals != 1 || !debounced.Collection.SequenceEq
     return 1;
 }
 
+using var watched = dataSourceFactory.CreateMutable<string>(["one"]);
+var watchSequence = watched.WatchAsync();
+await using var watch = watchSequence.GetAsyncEnumerator();
+var watchedFirst = await watch.MoveNextAsync();
+var firstWatched = string.Join(',', watch.Current);
+watched.Add("two");
+var watchedSecond = await watch.MoveNextAsync();
+var secondWatched = string.Join(',', watch.Current);
+if (!watchedFirst || !watchedSecond || firstWatched != "one" || secondWatched != "one,two")
+{
+    Console.Error.WriteLine($"WatchAsync: {firstWatched} then {secondWatched}.");
+    return 1;
+}
+
+using var diffed = dataSourceFactory.CreateMutable<string>(["kept", "dropped"]);
+var diffSequence = diffed.WatchDiffsAsync(CancellationToken.None);
+await using var diffs = diffSequence.GetAsyncEnumerator();
+var diffedFirst = await diffs.MoveNextAsync();
+var initiallyAdded = diffs.Current.Added.Length;
+diffed.Remove("dropped");
+var diffedSecond = await diffs.MoveNextAsync();
+var laterAdded = diffs.Current.Added.Length;
+var laterRemoved = string.Join(',', diffs.Current.Removed);
+if (!diffedFirst || !diffedSecond || initiallyAdded != 2 || laterAdded != 0 || laterRemoved != "dropped")
+{
+    Console.Error.WriteLine($"WatchDiffsAsync: {initiallyAdded}, then {laterAdded} added and {laterRemoved} removed.");
+    return 1;
+}
+
 Console.WriteLine("OK");
 return 0;

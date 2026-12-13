@@ -31,6 +31,9 @@ and CI runs that proof.
   the packages and every warning it reports is an error.
 - `build/Test-Aot.ps1` publishes the application into `artifacts/aot` and runs the executable, and exits 1 when
   either fails. CI's `aot` job runs it on `ubuntu-latest`, whose clang and zlib1g-dev link the native executable.
+- `build/Test-TestAot.ps1` proves `build/Test-Aot.ps1` on a fixture, as `build/Test-AssertMarkdown.ps1` and
+  `build/Test-AssertApiMap.ps1` prove their checks: a fake `dotnet` and fake executables drive each of its exits.
+  It needs no native toolchain, so `build/gate.ps1` runs it.
 - `NCode.LiveCollections.Tests` asserts that each package's assembly metadata declares `IsTrimmable` and
   `IsAotCompatible`, so removing either property fails a test.
 
@@ -60,6 +63,7 @@ and CI runs that proof.
 
 - `src/NCode.LiveCollections/NCode.LiveCollections.csproj`,
   `src/NCode.LiveCollections.Abstractions/NCode.LiveCollections.Abstractions.csproj`
-- `tests/NCode.LiveCollections.AotSmoke/`, `build/Test-Aot.ps1`, `.github/workflows/ci.yml`
+- `tests/NCode.LiveCollections.AotSmoke/`, `build/Test-Aot.ps1`, `build/Test-TestAot.ps1`, `build/gate.ps1`,
+  `.github/workflows/ci.yml`
 - [Prepare .NET libraries for trimming](https://learn.microsoft.com/dotnet/core/deploying/trimming/prepare-libraries-for-trimming)
 - [Native AOT deployment](https://learn.microsoft.com/dotnet/core/deploying/native-aot/)

@@ -42,5 +42,6 @@ using var subscription = provider.OnChange(updatedItems =>
 ## More
 
 - [Repository and documentation](https://github.com/NCodeGroup/LiveCollections): the observable, composite and periodic polling data sources, with examples.
+- [Trimming and native AOT](https://github.com/NCodeGroup/LiveCollections#trimming-and-native-aot): the package is trimmable and AOT compatible, and a smoke application published with `PublishAot` proves it.
 - [Changelog](https://github.com/NCodeGroup/LiveCollections/blob/main/CHANGELOG.md): what changed in each release.
 - [License](https://github.com/NCodeGroup/LiveCollections/blob/main/LICENSE.txt): Apache-2.0.

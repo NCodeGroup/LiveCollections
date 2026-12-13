@@ -7,6 +7,15 @@ sidebar:
 
 Every source implements one contract: a `Collection` and a `GetChangeToken()`. A provider reads any of them the same way. How a signal becomes a rebuild is on [how a provider rebuilds](/concepts/how-a-provider-rebuilds/).
 
+## In short
+
+- Every source has a `Collection` and a `GetChangeToken()`, and a provider reads any of them the same way.
+- Six kinds of source are built in: static, observable, mutable, change token, composite and periodic polling.
+- Every built-in source hands out a snapshot that never changes, safe to read from any thread.
+- A provider is a data source too, so one provider can feed another.
+- `owns` says whether a provider or a composite disposes the sources it is given, and it is `true` unless you pass
+  `false`.
+
 ## Six kinds of source
 
 | Source | Signals when | Collection |

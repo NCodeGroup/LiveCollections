@@ -9,6 +9,18 @@ import { Pitfalls } from '@ncodegroup/docs/components';
 
 A provider signals its own change token after each rebuild. Subscribe to it to react, or give the provider another token to rebuild on. How the rebuild runs is on [how a provider rebuilds](/concepts/how-a-provider-rebuilds/).
 
+## Choose how to react
+
+| Helper | Use it to | You get |
+| --- | --- | --- |
+| [`OnChange`](#subscribe-with-onchange) | Run code on every change | A callback with the new collection, and a subscription to dispose |
+| [`WaitForChangeAsync`](#wait-for-the-next-change) | Wait for the next change once | A task that completes on the next signal |
+| [`WatchAsync`](#watch-with-await-foreach) | Loop over the collection as it changes | The current collection, then the latest one after each change |
+| [`WatchDiffsAsync`](#see-what-each-change-added-and-removed) | Loop over what each change added and removed | A `CollectionDiff<T>` for each change |
+
+To control when the provider rebuilds, see [rebuild on a signal of your own](#rebuild-on-a-signal-of-your-own) and
+[rebuild once per burst](#rebuild-once-per-burst).
+
 ## Subscribe with OnChange
 
 `OnChange` calls your callback with the new collection on each change and returns a subscription to dispose when you

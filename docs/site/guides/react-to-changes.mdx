@@ -2,7 +2,7 @@
 title: React to changes
 description: Run code each time a provider rebuilds its collection, and make a provider rebuild on a signal of your own.
 sidebar:
-  order: 2
+  order: 5
 ---
 
 import { Pitfalls } from '@ncodegroup/docs/components';
@@ -179,3 +179,11 @@ Ten adds restart the timer ten times, and the provider rebuilds once with all te
     collection type.
 
 </Pitfalls>
+
+## Next steps
+
+- [Derive a data source](/guides/derive-a-data-source/) to map or filter a live source before you react to it.
+- [How a provider rebuilds](/concepts/how-a-provider-rebuilds/) follows one change from the signal to the rebuilt
+  collection.
+- [Hear when a source is disposed](/guides/own-and-dispose/#hear-when-a-source-is-disposed) shows what a disposed
+  source does to a consumer that waits on it.

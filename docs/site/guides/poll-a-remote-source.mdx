@@ -108,3 +108,10 @@ Register a `FakeTimeProvider`, from the `Microsoft.Extensions.TimeProvider.Testi
   - *Write instead:* dispose it with `await using`, or let a provider that owns it dispose it, which is the default for every source a provider is given.
 
 </Pitfalls>
+
+## Next steps
+
+- [Periodic polling](/concepts/periodic-polling/) has the rules for the timer, the refresh and failures.
+- [Own and dispose](/guides/own-and-dispose/#dispose-synchronously-or-asynchronously) says how `Dispose()` and
+  `DisposeAsync()` differ for a polling source.
+- [Collect metrics and traces](/guides/collect-metrics-and-traces/) times each refresh.

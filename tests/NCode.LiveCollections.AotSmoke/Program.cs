@@ -155,11 +155,12 @@ if (beforeReload != "1" || !reloading.Collection.SequenceEqual([2]) || changeTok
     return 1;
 }
 
-// A burst of two changes that each signal is one debounced signal, a quiet period after the second.
 var timeProvider = serviceProvider.GetRequiredService<TimeProvider>();
 // A second, not milliseconds, so that a slow runner that stalls between the two adds still sees one burst.
 var quietPeriod = TimeSpan.FromSeconds(1);
 var debounceLimit = TimeSpan.FromSeconds(10);
+// Twice the quiet period, so a second signal for the same burst, if any, arrives before the count is checked.
+var debounceSettle = quietPeriod * 2;
 using var burst = dataSourceFactory.CreateMutable<string>();
 using var debounced = burst.Debounce(quietPeriod, timeProvider);
 var debounceSignals = 0;
@@ -167,13 +168,16 @@ var debounceSignal = new TaskCompletionSource(TaskCreationOptions.RunContinuatio
 using var debounceSubscription = debounced.OnChange(collection =>
 {
     debounceSignals++;
+    // Completes debounceSignal, so the check stops waiting for it; later signals find it completed already.
     _ = debounceSignal.TrySetResult();
 });
+// A burst of two changes that each signal is one debounced signal, a quiet period after the second.
 burst.Add("first");
 burst.Add("second");
 var debounceTimeout = Task.Delay(debounceLimit, timeProvider);
 var debounceFinished = await Task.WhenAny(debounceSignal.Task, debounceTimeout);
 var debouncedInTime = debounceFinished == debounceSignal.Task;
+await Task.Delay(debounceSettle, timeProvider);
 if (!debouncedInTime || debounceSignals != 1 || !debounced.Collection.SequenceEqual(["first", "second"]))
 {
     var debouncedItems = string.Join(',', debounced.Collection);

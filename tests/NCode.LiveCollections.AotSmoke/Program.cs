@@ -209,5 +209,25 @@ if (!diffedFirst || !diffedSecond || initiallyAdded != 2 || laterAdded != 0 || l
     return 1;
 }
 
+var registrations = new ServiceCollection();
+registrations.AddCollectionProvider<string, IReadOnlyList<string>>(registered =>
+{
+    var registeredSources = registered.GetRequiredService<ICollectionDataSourceFactory>();
+    var registeredProviders = registered.GetRequiredService<ICollectionProviderFactory>();
+    var registeredSource = registeredSources.CreateStatic<string>(["registered"]);
+    return registeredProviders.Create<string, IReadOnlyList<string>>(
+        collectionFactory: items => items.ToList(),
+        dataSource: registeredSource
+    );
+});
+await using var registeredServices = registrations.BuildServiceProvider();
+var registeredProvider = registeredServices.GetRequiredService<ICollectionProvider<string, IReadOnlyList<string>>>();
+if (!registeredProvider.Collection.SequenceEqual(["registered"]))
+{
+    var registeredItems = string.Join(',', registeredProvider.Collection);
+    Console.Error.WriteLine($"AddCollectionProvider: {registeredItems}.");
+    return 1;
+}
+
 Console.WriteLine("OK");
 return 0;

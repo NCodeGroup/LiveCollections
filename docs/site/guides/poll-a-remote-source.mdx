@@ -31,11 +31,22 @@ The source never compares the new collection with the old one itself. The sample
 ```cs snippet=RefreshOnDemand
 ```
 
-`RefreshAsync` runs the refresh callback and returns once it has finished, and a `Changed` result has signalled by then. A call made while a refresh runs, the timer's or another call's, waits for it and then runs a refresh of its own, so it sees a write made before the call. Refreshes never overlap, and a tick that falls during a call is kept, so the timer's refresh follows at once. Your token cancels the wait and the refresh, and so does disposing the source; after disposal `RefreshAsync` throws `ObjectDisposedException`.
+- `RefreshAsync` runs the refresh callback and returns once it has finished, and a `Changed` result has signalled
+  by then.
+- A call made while a refresh runs, the timer's or another call's, waits for it and then runs a refresh of its own,
+  so it sees a write made before the call.
+- Refreshes never overlap, and a tick that falls during a call is kept, so the timer's refresh follows at once.
+- Your token cancels the wait and the refresh, and so does disposing the source; after disposal `RefreshAsync`
+  throws `ObjectDisposedException`.
 
 ## Handle failures
 
-An exception from the refresh goes to the handler, which here writes the message to `Console.Error`. A handler that returns keeps the collection and polling goes on, so the next tick tries again. An exception from `RefreshAsync` goes to its caller instead, never to the handler, and polling goes on: the handler sees the timer's refreshes only. See [failures](/concepts/periodic-polling/#failures) for what ends polling.
+- An exception from the refresh goes to the handler, which here writes the message to `Console.Error`.
+- A handler that returns keeps the collection and polling goes on, so the next tick tries again.
+- An exception from `RefreshAsync` goes to its caller instead, never to the handler, and polling goes on: the
+  handler sees the timer's refreshes only.
+
+See [failures](/concepts/periodic-polling/#failures) for what ends polling.
 
 To stop calling a remote that is down at the full rate, set `MaxBackoffDelay` on a `PeriodicPollingCollectionDataSourceOptions` and pass it to `CreatePeriodicPolling`: each failed refresh in a row then waits longer, up to that cap, and the interval applies again after a success. See [back off after a failure](/concepts/periodic-polling/#back-off-after-a-failure).
 
@@ -46,10 +57,11 @@ Register a `FakeTimeProvider`, from the `Microsoft.Extensions.TimeProvider.Testi
 ```cs snippet=PollWithFakeTime
 ```
 
-`time.Advance(refreshInterval)` fires one tick, and the sample waits for the change that `OnChange` reports instead of
-calling `Task.Delay`. Advance one interval for each refresh you wait for, because ticks the source has not taken yet
-collapse into one. Without a container, pass the clock to `new DefaultCollectionDataSourceFactory(time)`, or to the
-`timeProvider` parameter of the `PeriodicPollingCollectionDataSource` constructor.
+- `time.Advance(refreshInterval)` fires one tick, and the sample waits for the change that `OnChange` reports
+  instead of calling `Task.Delay`.
+- Advance one interval for each refresh you wait for, because ticks the source has not taken yet collapse into one.
+- Without a container, pass the clock to `new DefaultCollectionDataSourceFactory(time)`, or to the
+  `timeProvider` parameter of the `PeriodicPollingCollectionDataSource` constructor.
 
 ## Pitfalls
 

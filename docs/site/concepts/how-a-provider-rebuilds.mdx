@@ -7,6 +7,17 @@ sidebar:
 
 A provider turns its data source's items into one collection and keeps that collection current. This page follows one change from the signal to the rebuilt collection. To see it run, start with the [quick start](/start/quick-start/).
 
+## In short
+
+- A provider subscribes and builds on the first read of `Collection` or `GetChangeToken()`, never in its
+  constructor.
+- When any source signals, the provider builds its whole collection again with `CreateCollection`. It never applies
+  a diff.
+- It signals its own change token after the rebuild, and after it has released its lock.
+- After the first read, a read takes no lock and returns the previous collection or the rebuilt one, never a
+  partial one.
+- A rebuild runs on the thread that signalled, so keep `CreateCollection` short.
+
 ## Change tokens
 
 A source reports a change through `GetChangeToken()`, which returns an `IChangeToken` from

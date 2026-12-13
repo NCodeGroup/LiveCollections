@@ -2,7 +2,7 @@
 title: Implement a data source
 description: Write your own ICollectionDataSource that a provider can rebuild from, and signal its changes correctly.
 sidebar:
-  order: 5
+  order: 4
 ---
 
 import { Pitfalls } from '@ncodegroup/docs/components';
@@ -49,3 +49,9 @@ The source implements `IDisposable` because it owns a `CancellationTokenSource`.
   - *Write instead:* cancel the current source, then dispose it, as the sample does.
 
 </Pitfalls>
+
+## Next steps
+
+- [Push or reload items](/guides/push-or-reload-items/) covers the built-in sources that take items from your code.
+- [Data sources and ownership](/concepts/data-sources-and-ownership/) says what every source promises its readers.
+- [Combine data sources](/guides/combine-data-sources/) puts your source in a provider with others.

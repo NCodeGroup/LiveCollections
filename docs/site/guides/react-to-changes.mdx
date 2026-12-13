@@ -2,12 +2,24 @@
 title: React to changes
 description: Run code each time a provider rebuilds its collection, and make a provider rebuild on a signal of your own.
 sidebar:
-  order: 2
+  order: 5
 ---
 
 import { Pitfalls } from '@ncodegroup/docs/components';
 
 A provider signals its own change token after each rebuild. Subscribe to it to react, or give the provider another token to rebuild on. How the rebuild runs is on [how a provider rebuilds](/concepts/how-a-provider-rebuilds/).
+
+## Choose how to react
+
+| Helper | Use it to | You get |
+| --- | --- | --- |
+| [`OnChange`](#subscribe-with-onchange) | Run code on every change | A callback with the new collection, and a subscription to dispose |
+| [`WaitForChangeAsync`](#wait-for-the-next-change) | Wait for the next change once | A task that completes on the next signal |
+| [`WatchAsync`](#watch-with-await-foreach) | Loop over the collection as it changes | The current collection, then the latest one after each change |
+| [`WatchDiffsAsync`](#see-what-each-change-added-and-removed) | Loop over what each change added and removed | A `CollectionDiff<T>` for each change |
+
+To control when the provider rebuilds, see [rebuild on a signal of your own](#rebuild-on-a-signal-of-your-own) and
+[rebuild once per burst](#rebuild-once-per-burst).
 
 ## Subscribe with OnChange
 
@@ -19,14 +31,18 @@ source it gets an `IEnumerable<T>`.
 ```
 
 Each `Add` signals the observable source, and each signal rebuilds the collection once, so the two adds give two calls.
-The callback runs on the thread that signalled, after the rebuild and outside the provider's lock, so a slow callback
-delays the code that changed the source. Use `WatchAsync` to move the work off that thread. `OnChange` doesn't call the
-callback when you subscribe, so read `Collection` for the current items. A callback that throws keeps getting later
-changes, and the exception is dropped: `Add` and the other edits of the observable collection never throw it, so catch
-it in your callback to see it. A `CreateCollection` that throws is dropped the same way, so the provider keeps its
-previous collection and the signal that follows rebuilds it. Disposing the subscription stops later calls, and a call
-that is running finishes. It keeps following a source that signals from several threads at once, where a subscription
-made with `ChangeToken.OnChange` can stop following. A disposed provider ends the subscription without a call.
+
+- The callback runs on the thread that signalled, after the rebuild and outside the provider's lock, so a slow
+  callback delays the code that changed the source. Use `WatchAsync` to move the work off that thread.
+- `OnChange` doesn't call the callback when you subscribe, so read `Collection` for the current items.
+- A callback that throws keeps getting later changes, and the exception is dropped: `Add` and the other edits of
+  the observable collection never throw it, so catch it in your callback to see it.
+- A `CreateCollection` that throws is dropped the same way, so the provider keeps its previous collection and the
+  signal that follows rebuilds it.
+- Disposing the subscription stops later calls, and a call that is running finishes.
+- It keeps following a source that signals from several threads at once, where a subscription made with
+  `ChangeToken.OnChange` can stop following.
+- A disposed provider ends the subscription without a call.
 
 ## Wait for the next change
 
@@ -36,11 +52,12 @@ made with `ChangeToken.OnChange` can stop following. A disposed provider ends th
 ```cs snippet=WaitForChange
 ```
 
-It reads the change token once, when you call it, and completes at once when that token has already changed. The code
-after `await` never runs inside the code that signalled. Cancelling throws `OperationCanceledException`, also when the
-token has already changed. A source disposed while you wait completes the wait, and the next read throws
-`ObjectDisposedException`. A source that is already disposed throws `ObjectDisposedException` from the call. A static
-source never signals, so always pass a cancellation token.
+- It reads the change token once, when you call it, and completes at once when that token has already changed.
+- The code after `await` never runs inside the code that signalled.
+- Cancelling throws `OperationCanceledException`, also when the token has already changed.
+- A source disposed while you wait completes the wait, and the next read throws `ObjectDisposedException`.
+- A source that is already disposed throws `ObjectDisposedException` from the call.
+- A static source never signals, so always pass a cancellation token.
 
 ## Watch with await foreach
 
@@ -50,11 +67,12 @@ provider's own collection type.
 ```cs snippet=WatchChanges
 ```
 
-It reads the change token before each collection it yields, so a change during the loop body isn't missed, and several
-changes are one yield with the latest collection, with nothing queued. A change on another thread resumes the loop on
-the thread pool, never inside the code that signalled. Cancelling the token, or one passed through `WithCancellation`,
-throws `OperationCanceledException`. A disposed source ends the loop with `ObjectDisposedException`. Break out of the
-loop to stop watching.
+- It reads the change token before each collection it yields, so a change during the loop body isn't missed, and
+  several changes are one yield with the latest collection, with nothing queued.
+- A change on another thread resumes the loop on the thread pool, never inside the code that signalled.
+- Cancelling the token, or one passed through `WithCancellation`, throws `OperationCanceledException`.
+- A disposed source ends the loop with `ObjectDisposedException`.
+- Break out of the loop to stop watching.
 
 ## See what each change added and removed
 
@@ -64,20 +82,23 @@ it removed in `Removed`. The first diff holds every current item as added, even 
 ```cs snippet=WatchDiffs
 ```
 
-Each later diff compares two collections that `WatchAsync` would yield, so changes during the loop body are one diff.
-Duplicates count: an item that was there twice and is now there three times is added once. Order doesn't, so a
-reorder, or any change that adds and removes nothing, yields no diff. Pass an `IEqualityComparer<T>` to decide
-equality, or leave it out to use `EqualityComparer<T>.Default`. `Added` follows the newer collection's order and
-`Removed` the older one's. Cancellation, disposal and the thread the loop resumes on are as for `WatchAsync`. On a
-provider, it diffs the provider's items.
+- Each later diff compares two collections that `WatchAsync` would yield, so changes during the loop body are one
+  diff.
+- Duplicates count: an item that was there twice and is now there three times is added once. Order doesn't, so a
+  reorder, or any change that adds and removes nothing, yields no diff.
+- Pass an `IEqualityComparer<T>` to decide equality, or leave it out to use `EqualityComparer<T>.Default`.
+- `Added` follows the newer collection's order and `Removed` the older one's.
+- Cancellation, disposal and the thread the loop resumes on are as for `WatchAsync`.
+- On a provider, it diffs the provider's items.
 
 `CollectionDiff.Compute` diffs two collections you already hold, under the same rules.
 
 ```cs snippet=ComputeDiff
 ```
 
-The extra occurrences are the last ones, so `Removed` holds the second `"beta"`. A `null` item counts like any other
-and never reaches the comparer. `Compute` reads each collection once, and its cost grows with the items in both.
+- The extra occurrences are the last ones, so `Removed` holds the second `"beta"`.
+- A `null` item counts like any other and never reaches the comparer.
+- `Compute` reads each collection once, and its cost grows with the items in both.
 
 ## Rebuild on a signal of your own
 
@@ -100,7 +121,21 @@ Wrap the source in `Debounce` to rebuild once per burst of edits. Each signal of
 ```cs snippet=DebounceBurst
 ```
 
-Ten adds restart the timer ten times, and the provider rebuilds once with all ten items. Until then readers see the collection from before the burst. A failure of the first read of the source reaches the reader of the debounced source's collection, which is the first read of `Collection`. A read of the source that throws at the end of a quiet period keeps the collection from before and signals nothing, because it runs on the timer's thread with no caller to reach, so the exception is dropped. The signal and the rebuild run on the timer's thread. A source that never stays quiet that long never signals, so pick a shorter period. `quietPeriod` must be from 1 to 4,294,967,294 milliseconds, or `Debounce` throws `ArgumentOutOfRangeException`. The clock is a `TimeProvider`, here the one `AddLiveCollections()` registers, which is `TimeProvider.System` unless you register another. A test registers a `FakeTimeProvider` and calls `Advance`, as [poll a remote source](/guides/poll-a-remote-source/) shows. The debounced source owns its source unless you pass `owns: false`, and disposing it drops a pending signal and signals once for the disposal itself.
+Ten adds restart the timer ten times, and the provider rebuilds once with all ten items.
+
+- Until then readers see the collection from before the burst.
+- A failure of the first read of the source reaches the reader of the debounced source's collection, which is the
+  first read of `Collection`.
+- A read of the source that throws at the end of a quiet period keeps the collection from before and signals
+  nothing, because it runs on the timer's thread with no caller to reach, so the exception is dropped.
+- The signal and the rebuild run on the timer's thread.
+- A source that never stays quiet that long never signals, so pick a shorter period.
+- `quietPeriod` must be from 1 to 4,294,967,294 milliseconds, or `Debounce` throws `ArgumentOutOfRangeException`.
+- The clock is a `TimeProvider`, here the one `AddLiveCollections()` registers, which is `TimeProvider.System`
+  unless you register another. A test registers a `FakeTimeProvider` and calls `Advance`, as
+  [poll a remote source](/guides/poll-a-remote-source/) shows.
+- The debounced source owns its source unless you pass `owns: false`, and disposing it drops a pending signal and
+  signals once for the disposal itself.
 
 ## Pitfalls
 
@@ -144,3 +179,11 @@ Ten adds restart the timer ten times, and the provider rebuilds once with all te
     collection type.
 
 </Pitfalls>
+
+## Next steps
+
+- [Derive a data source](/guides/derive-a-data-source/) to map or filter a live source before you react to it.
+- [How a provider rebuilds](/concepts/how-a-provider-rebuilds/) follows one change from the signal to the rebuilt
+  collection.
+- [Hear when a source is disposed](/guides/own-and-dispose/#hear-when-a-source-is-disposed) shows what a disposed
+  source does to a consumer that waits on it.

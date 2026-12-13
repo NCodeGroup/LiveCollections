@@ -2,7 +2,7 @@
 title: Own and dispose
 description: Who disposes a data source, when a provider does and when you do, and when a source disposes its items.
 sidebar:
-  order: 4
+  order: 7
 ---
 
 import { Pitfalls } from '@ncodegroup/docs/components';
@@ -25,7 +25,11 @@ Pass `owns: false` for sources something else still uses, such as sources a DI c
 
 ## Dispose a source's items
 
-A static or observable source is given a collection, which it never disposes, and it disposes the items in it only when you pass `disposeItems: true`. Then disposing the source disposes each item that implements `IDisposable` at run time, whatever `T` is declared as, so an item typed as `object`, as an interface without `IDisposable` or as a struct is disposed too. Items that don't implement `IDisposable` are skipped. By default `disposeItems` is `false`, so wrapping your own `ObservableCollection<T>` never disposes items you still hold. In the sample the provider owns the static source and the source disposes its `Connection`, a small type that records whether it was disposed, so disposing the provider disposes the source, which disposes the item.
+- A static or observable source is given a collection, which it never disposes, and it disposes the items in it only when you pass `disposeItems: true`.
+- Then disposing the source disposes each item that implements `IDisposable` at run time, whatever `T` is declared as, so an item typed as `object`, as an interface without `IDisposable` or as a struct is disposed too. Items that don't implement `IDisposable` are skipped.
+- By default `disposeItems` is `false`, so wrapping your own `ObservableCollection<T>` never disposes items you still hold.
+
+In the sample the provider owns the static source and the source disposes its `Connection`, a small type that records whether it was disposed, so disposing the provider disposes the source, which disposes the item.
 
 ```cs snippet=OwnedItems
 ```
@@ -45,7 +49,11 @@ Both calls dispose the same things. They differ where disposal has to wait:
 
 ## Hear when a source is disposed
 
-Disposing a provider or a built-in source signals the change token it handed out once, after it has disposed everything else, so code that waits on the token learns the source is gone instead of waiting for its own cancellation. The callbacks run on the thread that disposes. `Collection` and `GetChangeToken()` throw `ObjectDisposedException` in such a callback, and the source drops the exception, as it drops any exception from a consumer's callback. A subscription made with `ChangeToken.OnChange` ends at that signal without calling its consumer, because it asks for the next token first. The static source's token never signals, so pass a cancellation token to anything that waits on it.
+- Disposing a provider or a built-in source signals the change token it handed out once, after it has disposed everything else, so code that waits on the token learns the source is gone instead of waiting for its own cancellation.
+- The callbacks run on the thread that disposes.
+- `Collection` and `GetChangeToken()` throw `ObjectDisposedException` in such a callback, and the source drops the exception, as it drops any exception from a consumer's callback.
+- A subscription made with `ChangeToken.OnChange` ends at that signal without calling its consumer, because it asks for the next token first.
+- The static source's token never signals, so pass a cancellation token to anything that waits on it.
 
 ## Pitfalls
 
@@ -82,3 +90,9 @@ Disposing a provider or a built-in source signals the change token it handed out
   - *Write instead:* read only while the owner is alive, and dispose in the owner's own shutdown.
 
 </Pitfalls>
+
+## Next steps
+
+- [Data sources and ownership](/concepts/data-sources-and-ownership/#who-disposes-what) has the rules in full.
+- [Behavior of every data source](/reference/behavior/) shows who disposes what for each source side by side.
+- [Derive a data source](/guides/derive-a-data-source/) shows how a chain of derived sources disposes.

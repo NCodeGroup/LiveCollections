@@ -2,7 +2,7 @@
 title: Derive a data source
 description: Derive a live data source from any data source or provider with Transform, SelectItems, WhereItems or ConcatSources, without writing a provider subclass.
 sidebar:
-  order: 7
+  order: 6
 ---
 
 import { Pitfalls } from '@ncodegroup/docs/components';
@@ -76,3 +76,9 @@ The provider still reads after `upper` is disposed, because `owns: false` left i
   - *Write instead:* dispose the last link of the chain, which disposes every link it owns.
 
 </Pitfalls>
+
+## Next steps
+
+- [React to changes](/guides/react-to-changes/) to run code each time a derived source rebuilds.
+- [Own and dispose](/guides/own-and-dispose/) says who disposes the links of a chain.
+- [Behavior of every data source](/reference/behavior/) puts each derived source beside the others.

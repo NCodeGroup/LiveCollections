@@ -2,7 +2,7 @@
 title: Push or reload items
 description: Push a whole list into a provider from your own code, or reload it whenever an IChangeToken signals, such as a configuration reload.
 sidebar:
-  order: 6
+  order: 2
 ---
 
 import { Pitfalls } from '@ncodegroup/docs/components';
@@ -64,3 +64,9 @@ When the first load throws, the read throws, and the next read loads again. When
   - *Write instead:* dispose the item yourself once nothing reads it.
 
 </Pitfalls>
+
+## Next steps
+
+- [Combine data sources](/guides/combine-data-sources/) to read a pushed or reloaded list together with other sources.
+- [Poll a remote source](/guides/poll-a-remote-source/) when nothing offers a change token to reload on.
+- [Write a data source](/guides/implement-a-data-source/) when none of the built-in sources fit.

@@ -24,14 +24,29 @@
     {
       "label": "Guides",
       "items": [
-        { "slug": "guides/combine-data-sources", "label": "Combine data sources" },
-        { "slug": "guides/react-to-changes", "label": "React to changes" },
-        { "slug": "guides/poll-a-remote-source", "label": "Poll a remote source" },
-        { "slug": "guides/own-and-dispose", "label": "Own and dispose" },
-        { "slug": "guides/implement-a-data-source", "label": "Write a data source" },
-        { "slug": "guides/push-or-reload-items", "label": "Push or reload items" },
-        { "slug": "guides/derive-a-data-source", "label": "Derive a data source" },
-        { "slug": "guides/collect-metrics-and-traces", "label": "Metrics and traces" }
+        {
+          "label": "Build a collection",
+          "items": [
+            { "slug": "guides/combine-data-sources", "label": "Combine data sources" },
+            { "slug": "guides/push-or-reload-items", "label": "Push or reload items" },
+            { "slug": "guides/poll-a-remote-source", "label": "Poll a remote source" },
+            { "slug": "guides/implement-a-data-source", "label": "Write a data source" }
+          ]
+        },
+        {
+          "label": "Read a collection",
+          "items": [
+            { "slug": "guides/react-to-changes", "label": "React to changes" },
+            { "slug": "guides/derive-a-data-source", "label": "Derive a data source" }
+          ]
+        },
+        {
+          "label": "Run in production",
+          "items": [
+            { "slug": "guides/own-and-dispose", "label": "Own and dispose" },
+            { "slug": "guides/collect-metrics-and-traces", "label": "Metrics and traces" }
+          ]
+        }
       ]
     },
     {
@@ -42,7 +57,14 @@
         "concepts/periodic-polling"
       ]
     },
-    { "label": "Reference", "items": ["reference/behavior", "reference/api-map"] }
+    {
+      "label": "Reference",
+      "items": [
+        "reference/behavior",
+        "reference/api-map",
+        { "label": "Terms", "link": "/reference/api-map/#terms" }
+      ]
+    }
   ],
   "social": [
     { "label": "GitHub", "href": "https://github.com/NCodeGroup/LiveCollections" },

@@ -2,7 +2,7 @@
 title: Own and dispose
 description: Who disposes a data source, when a provider does and when you do, and when a source disposes its items.
 sidebar:
-  order: 4
+  order: 7
 ---
 
 import { Pitfalls } from '@ncodegroup/docs/components';
@@ -90,3 +90,9 @@ Both calls dispose the same things. They differ where disposal has to wait:
   - *Write instead:* read only while the owner is alive, and dispose in the owner's own shutdown.
 
 </Pitfalls>
+
+## Next steps
+
+- [Data sources and ownership](/concepts/data-sources-and-ownership/#who-disposes-what) has the rules in full.
+- [Behavior of every data source](/reference/behavior/) shows who disposes what for each source side by side.
+- [Derive a data source](/guides/derive-a-data-source/) shows how a chain of derived sources disposes.

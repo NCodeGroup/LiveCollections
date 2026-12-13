@@ -15,14 +15,25 @@ await using var serviceProvider = services.BuildServiceProvider();
 var dataSourceFactory = serviceProvider.GetRequiredService<ICollectionDataSourceFactory>();
 var providerFactory = serviceProvider.GetRequiredService<ICollectionProviderFactory>();
 
-var measurements = 0;
+const string rebuildDuration = "ncode.livecollections.provider.rebuild.duration";
+const string refreshDuration = "ncode.livecollections.polling.refresh.duration";
+var rebuildMeasurements = 0;
+var refreshMeasurements = 0;
 using var listener = new MeterListener();
 listener.InstrumentPublished = (instrument, meterListener) =>
 {
     if (instrument.Meter.Name == LiveCollectionsTelemetry.MeterName)
         meterListener.EnableMeasurementEvents(instrument);
 };
-listener.SetMeasurementEventCallback<double>((_, _, _, _) => measurements++);
+listener.SetMeasurementEventCallback<double>(
+    (instrument, _, _, _) =>
+    {
+        if (instrument.Name == rebuildDuration)
+            rebuildMeasurements++;
+        else if (instrument.Name == refreshDuration)
+            refreshMeasurements++;
+    }
+);
 listener.Start();
 
 ObservableCollection<string> observable = ["alpha"];
@@ -66,10 +77,12 @@ if (diff.Added.Length != 1 || diff.Removed.Length != 2)
     return 1;
 }
 
+// An hour never passes during the run, so the timer never refreshes and RefreshAsync is the one refresh.
+var neverTicks = TimeSpan.FromHours(1);
 using var polling = dataSourceFactory.CreatePeriodicPolling(
     state: "next",
     initialCollection: (IReadOnlyCollection<string>)["initial"],
-    refreshInterval: TimeSpan.FromHours(1),
+    refreshInterval: neverTicks,
     refreshCollectionAsync: (state, _, _) =>
     {
         var result = RefreshCollectionResultFactory.Changed<string>([state]);
@@ -84,9 +97,9 @@ if (!polling.Collection.SequenceEqual(["next"]))
     return 1;
 }
 
-if (measurements == 0)
+if (rebuildMeasurements != rebuilds || refreshMeasurements != 1)
 {
-    Console.Error.WriteLine("Metrics: no measurement was recorded.");
+    Console.Error.WriteLine($"Metrics: {rebuildMeasurements} rebuild and {refreshMeasurements} refresh measurements.");
     return 1;
 }
 

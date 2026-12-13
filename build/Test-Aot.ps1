@@ -10,9 +10,11 @@
     Publishes tests/NCode.LiveCollections.AotSmoke with PublishAot into artifacts/aot, in Release. The build treats
     warnings as errors, so each trim, AOT or single-file warning the compiler reports for the application or for
     NCode.LiveCollections.Abstractions and NCode.LiveCollections fails the publish. It then runs the published
-    executable, which exercises the packages' data sources, provider, operators, diffs, polling and metrics and exits
-    1 when one behaves wrongly. Needs the platform's native toolchain: the C++ build tools on Windows, clang and
-    zlib1g-dev on Linux. CI runs it in its aot job; ADR-1043 records why.
+    executable, which exercises the static, observable, mutable, composite, change token and periodic polling data
+    sources, the provider and its registration with AddCollectionProvider, the SelectItems, WhereItems, Transform,
+    ConcatSources and Debounce operators, WatchAsync, WatchDiffsAsync, CollectionDiff and the rebuild and refresh
+    metrics, and exits 1 when one behaves wrongly. Needs the platform's native toolchain: the C++ build tools on
+    Windows, clang and zlib1g-dev on Linux. CI runs it in its aot job; ADR-1043 records why.
 
     Prints "Test-Aot: PASSED" and exits 0 when the publish and the run succeed, else names the failed stage and
     exits 1.

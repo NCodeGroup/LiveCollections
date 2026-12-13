@@ -26,10 +26,11 @@ Run from the repository root in PowerShell 7.6 or later.
 - Models: planning and re-planning run on Opus and every other stage on Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in `docs/decisions/project-template/`).
 - Definition of Done: `./build/dod.ps1` (the full gate CI runs) or `./build/dod.ps1 -Fast` (Debug, no pack); it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
 - Gate: `./build/gate.ps1` (what CI runs) or `./build/gate.ps1 -Fast` (the local gate before a push): the readme
-  sample checks, the API map checks and the gate's own check, then `./build/dod.ps1`, whose
-  Markdown stage runs the check CI's Markdown checks job runs, `node .template/check-markdown.mjs`, when Node.js is
-  on `PATH` and skips it otherwise. Put Node.js on `PATH` first; where nvs manages it, run `nvs use 26` in the same
-  PowerShell. Copy a changed sample into the readmes with `./build/Assert-Markdown.ps1 -Fix`.
+  sample checks, the API map checks, `./build/Test-TestAot.ps1`, which proves `./build/Test-Aot.ps1` on a fixture
+  without the native toolchain, and the gate's own check, then `./build/dod.ps1`, whose Markdown stage runs the check
+  CI's Markdown checks job runs, `node .template/check-markdown.mjs`, when Node.js is on `PATH` and skips it
+  otherwise. Put Node.js on `PATH` first; where nvs manages it, run `nvs use 26` in the same PowerShell. Copy a
+  changed sample into the readmes with `./build/Assert-Markdown.ps1 -Fix`.
 - Native AOT: `./build/Test-Aot.ps1` publishes `tests/NCode.LiveCollections.AotSmoke` with `PublishAot` and runs it; CI's `aot` job runs it, and the gate doesn't, because it needs the platform's native toolchain (the C++ build tools on Windows, `clang` and `zlib1g-dev` on Linux) ([ADR-1043](docs/decisions/1043-both-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
 - Site: pages in `docs/site/`, laid out on the NCodeGroup/docs toolchain's library master page, which draws the landing page's hero, its badges, "Find your situation" and the API map; the site's own components and their data in `docs/site/_components/`, samples in `tests/NCode.LiveCollections.Site.Tests`; build or preview it with `node build/site.mjs build` or `node build/site.mjs dev`, where `build/site.mjs` is the toolchain's `fixture/build/site.mjs` byte for byte, with NCodeGroup/docs cloned as `docs` beside the main checkout at the release `.github/workflows/docs.yml` pins; the API map's data, `docs/site/_components/data/api-map.json`, is checked by `./build/Assert-ApiMap.ps1` (ADR-1012, ADR-1041, ADR-1042). A session whose shell has no `node` on `PATH` gets the release the NCodeGroup/docs toolchain's `.node-version` names through nvs, such as `. nvs.ps1 use <version>` in the same command as the build or the check, unless the Landing section's `prelude` puts it there, because the plan's checks run in a fresh shell.
 

@@ -189,7 +189,7 @@ The packages target the current .NET LTS release, the `TargetFramework` each pro
 
 ## Trimming and Native AOT
 
-Both packages are trimmable and native AOT compatible: they set `IsTrimmable` and `IsAotCompatible`, use no reflection the trimmer cannot see, and build with no trim or AOT warning, so an application that publishes with trimming or `PublishAot` can use them. A smoke application, `tests/NCode.LiveCollections.AotSmoke`, published with `PublishAot`, exercises the static, observable, mutable and periodic polling data sources, the provider, the `SelectItems` and `WhereItems` operators, `CollectionDiff` and the rebuild and refresh metrics; `./build/Test-Aot.ps1` publishes and runs it, and CI runs that script ([ADR-1043](docs/decisions/1043-both-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
+Both packages are trimmable and native AOT compatible: they set `IsTrimmable` and `IsAotCompatible`, use no reflection the trimmer cannot see, and build with no trim or AOT warning, so an application that publishes with trimming or `PublishAot` can use them. A smoke application, `tests/NCode.LiveCollections.AotSmoke`, published with `PublishAot`, exercises the static, observable, mutable, composite, change token and periodic polling data sources, the provider and its registration with `AddCollectionProvider`, the `SelectItems`, `WhereItems`, `Transform`, `ConcatSources` and `Debounce` operators, `WatchAsync`, `WatchDiffsAsync`, `CollectionDiff` and the rebuild and refresh metrics; `./build/Test-Aot.ps1` publishes and runs it, and CI runs that script ([ADR-1043](docs/decisions/1043-both-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
 
 ## Release Notes
 

@@ -2,5 +2,6 @@
   <Project Path="src/NCode.LiveCollections.Abstractions/NCode.LiveCollections.Abstractions.csproj" />
   <Project Path="tests/NCode.LiveCollections.Tests/NCode.LiveCollections.Tests.csproj" />
   <Project Path="tests/NCode.LiveCollections.Site.Tests/NCode.LiveCollections.Site.Tests.csproj" />
+  <Project Path="tests/NCode.LiveCollections.AotSmoke/NCode.LiveCollections.AotSmoke.csproj" />
   <Project Path="src/NCode.LiveCollections/NCode.LiveCollections.csproj" />
 </Solution>

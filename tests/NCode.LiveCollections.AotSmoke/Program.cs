@@ -103,5 +103,32 @@ if (rebuildMeasurements != rebuilds || refreshMeasurements != 1)
     return 1;
 }
 
+using var letters = dataSourceFactory.CreateMutable<string>(["a", "b"]);
+using var digits = dataSourceFactory.CreateStatic<string>(["1"]);
+
+using var upper = letters.Transform(items => items.Select(item => item.ToUpperInvariant()), owns: false);
+if (!upper.Collection.SequenceEqual(["A", "B"]))
+{
+    var transformed = string.Join(',', upper.Collection);
+    Console.Error.WriteLine($"Transform: {transformed}.");
+    return 1;
+}
+
+using var concatenated = letters.ConcatSources([digits], owns: false);
+if (!concatenated.Collection.SequenceEqual(["a", "b", "1"]))
+{
+    var concatenatedItems = string.Join(',', concatenated.Collection);
+    Console.Error.WriteLine($"ConcatSources: {concatenatedItems}.");
+    return 1;
+}
+
+using var composite = dataSourceFactory.CreateComposite<string>([digits, letters], owns: false);
+if (!composite.Collection.SequenceEqual(["1", "a", "b"]))
+{
+    var compositeItems = string.Join(',', composite.Collection);
+    Console.Error.WriteLine($"Composite: {compositeItems}.");
+    return 1;
+}
+
 Console.WriteLine("OK");
 return 0;

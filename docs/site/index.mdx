@@ -56,6 +56,9 @@ Two static sources and an observable one feed one provider, which concatenates t
   [ADR-1027](https://github.com/NCodeGroup/LiveCollections/blob/main/docs/decisions/1027-owns-means-the-data-sources-a-provider-or-composite-is-given-and-defaults-to-true-and-disposeitems-disposes-a-sources-items.md)
 - Time and trace each rebuild and refresh once it is given an `IMeterFactory`.
   [Collect metrics and traces](/guides/collect-metrics-and-traces/)
+- Publish with trimming or native AOT: both packages build with no trim or AOT warning, and a smoke application
+  published with `PublishAot` proves it.
+  [ADR-1043](https://github.com/NCodeGroup/LiveCollections/blob/main/docs/decisions/1043-both-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)
 
 </Card>
 <Card title="It does not">

@@ -1,0 +1,3 @@
+### Added
+
+- `NCode.LiveCollections.Abstractions` and `NCode.LiveCollections` are trimmable and native AOT compatible: both set `IsTrimmable` and `IsAotCompatible` and build with no trim or AOT warning, so an application that publishes with trimming or `PublishAot` can use them. A smoke application, `tests/NCode.LiveCollections.AotSmoke`, exercises the static, observable, mutable and periodic polling data sources, the provider, the `SelectItems` and `WhereItems` operators, `CollectionDiff` and the rebuild and refresh metrics under `PublishAot`, and `./build/Test-Aot.ps1`, which CI runs, publishes and runs it ([ADR-1043](docs/decisions/1043-both-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).

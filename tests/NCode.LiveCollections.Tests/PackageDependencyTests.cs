@@ -30,4 +30,24 @@ public class PackageDependencyTests
     }
 
     #endregion
+
+    #region GetCustomAttributes Tests
+
+    [Theory]
+    [InlineData(typeof(DefaultRegistration))]
+    [InlineData(typeof(ICollectionDataSourceFactory))]
+    public void GetCustomAttributes_WhenPackageIsTrimAndAotCompatible_DeclaresBothInAssemblyMetadata(
+        Type typeInPackage
+    )
+    {
+        var metadata = typeInPackage
+            .Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Select(attribute => (attribute.Key, attribute.Value))
+            .ToList();
+
+        Assert.Contains(("IsTrimmable", "True"), metadata);
+        Assert.Contains(("IsAotCompatible", "True"), metadata);
+    }
+
+    #endregion
 }

@@ -187,6 +187,10 @@ using var subscription = provider.OnChange(updatedUsers =>
 
 The packages target the current .NET LTS release, the `TargetFramework` each project file names, as the target framework badge above shows, and move to each new LTS before the one they target reaches its end of support ([ADR-0155](docs/decisions/project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)).
 
+## Trimming and Native AOT
+
+Both packages are trimmable and native AOT compatible: they set `IsTrimmable` and `IsAotCompatible`, use no reflection the trimmer cannot see, and build with no trim or AOT warning, so an application that publishes with trimming or `PublishAot` can use them. A smoke application, `tests/NCode.LiveCollections.AotSmoke`, published with `PublishAot`, exercises the static, observable, mutable and periodic polling data sources, the provider, the `SelectItems` and `WhereItems` operators, `CollectionDiff` and the rebuild and refresh metrics; `./build/Test-Aot.ps1` publishes and runs it, and CI runs that script ([ADR-1043](docs/decisions/1043-both-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
+
 ## Release Notes
 
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md), and each release's notes are on the [GitHub releases](https://github.com/NCodeGroup/LiveCollections/releases) page.

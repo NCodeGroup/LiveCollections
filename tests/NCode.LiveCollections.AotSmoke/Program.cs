@@ -155,5 +155,30 @@ if (beforeReload != "1" || !reloading.Collection.SequenceEqual([2]) || changeTok
     return 1;
 }
 
+// A burst of two changes that each signal is one debounced signal, a quiet period after the second.
+var timeProvider = serviceProvider.GetRequiredService<TimeProvider>();
+var quietPeriod = TimeSpan.FromMilliseconds(100);
+var debounceLimit = TimeSpan.FromSeconds(10);
+using var burst = dataSourceFactory.CreateMutable<string>();
+using var debounced = burst.Debounce(quietPeriod, timeProvider);
+var debounceSignals = 0;
+var debounceSignal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+using var debounceSubscription = debounced.OnChange(collection =>
+{
+    debounceSignals++;
+    _ = debounceSignal.TrySetResult();
+});
+burst.Add("first");
+burst.Add("second");
+var debounceTimeout = Task.Delay(debounceLimit, timeProvider);
+var debounceFinished = await Task.WhenAny(debounceSignal.Task, debounceTimeout);
+var debouncedInTime = debounceFinished == debounceSignal.Task;
+if (!debouncedInTime || debounceSignals != 1 || !debounced.Collection.SequenceEqual(["first", "second"]))
+{
+    var debouncedItems = string.Join(',', debounced.Collection);
+    Console.Error.WriteLine($"Debounce: {debouncedItems} after {debounceSignals} signals.");
+    return 1;
+}
+
 Console.WriteLine("OK");
 return 0;

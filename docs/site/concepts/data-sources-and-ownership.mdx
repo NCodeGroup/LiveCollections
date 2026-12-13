@@ -42,7 +42,7 @@ A source of your own implements `ICollectionDataSource<T>` and keeps the same pr
 A data source can hold a timer, an event subscription or disposable items, and it reaches a provider either made for that provider or resolved from a DI container, which disposes what it resolved. The `owns` flag settles who disposes it, and it has one meaning and one default everywhere: whether a provider or a composite disposes the data sources it is given, `true` unless you pass `false`.
 
 - A provider disposes the sources it is given, one or several, in `Dispose` and in `DisposeAsync`, unless `owns` is `false`. Every constructor without `owns` passes `true`. See [own and dispose](/guides/own-and-dispose/#dispose-synchronously-or-asynchronously) for how the two differ.
-- Pass `owns: false` for sources something else still uses, such as sources resolved from DI, which the container disposes.
+- To keep sources that something else still uses, such as sources resolved from DI, see [keep the sources you share](/guides/own-and-dispose/#keep-the-sources-you-share).
 - Extra change-token producers are never disposed.
 - `CompositeCollectionDataSource<T>.Owns` defaults to `true`, as `owns` does.
 - A static or observable source is given a collection, which it never disposes. It disposes its items only when `disposeItems` is `true`: then disposing the source disposes each item that implements `IDisposable` at run time, whatever `T` is declared as, so an item typed as `object`, as an interface without `IDisposable` or as a struct is disposed too. Items that don't implement `IDisposable` are skipped.
@@ -53,4 +53,4 @@ A data source can hold a timer, an event subscription or disposable items, and i
 
 The factory defaults match: each factory method's overload without `owns` passes `true`, `Create` with one source or several and `CreateComposite` alike. `CreateStatic` and `CreateObservable` default `disposeItems` to `false`.
 
-Disposal is idempotent. After a source is disposed, `Collection` throws `ObjectDisposedException`, on the static source whether or not it disposes its items. Disposing a source signals the change token it handed out once, after it has released everything else, so a consumer waiting on the token learns the source is gone; the static source's token never signals, disposal included.
+Disposal is idempotent. After a source is disposed, `Collection` throws `ObjectDisposedException`, on the static source whether or not it disposes its items. What a source's change token does when the source is disposed is on [hear when a source is disposed](/guides/own-and-dispose/#hear-when-a-source-is-disposed).

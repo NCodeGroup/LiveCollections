@@ -7,11 +7,11 @@ sidebar:
 
 import { Pitfalls } from '@ncodegroup/docs/components';
 
-A data source can hold a timer, an event subscription or disposable items, so someone has to dispose it. The `owns` flag says who: it means the same on every factory method and constructor, whether a provider or a composite disposes the data sources it is given, and every overload without it passes `true`. The rules in full are on [data sources and ownership](/concepts/data-sources-and-ownership/#who-disposes-what).
+A data source can hold a timer, an event subscription or disposable items, so someone has to dispose it. This guide shows how to let a provider dispose its sources, keep the ones you share, dispose a source's items, choose between `Dispose()` and `DisposeAsync()` and hear when a source is disposed. What the `owns` flag means, its default and what each kind of source disposes are on [who disposes what](/concepts/data-sources-and-ownership/#who-disposes-what).
 
 ## A provider owns what you give it
 
-A provider owns the sources it is given unless you pass `owns: false`, whether you give it one source or several: the overload without `owns` passes `true`, so disposing the provider disposes each source. A disposed source throws `ObjectDisposedException` when you read its `Collection`. A composite owns its sources the same way.
+Give a provider the sources made for it, and dispose only the provider. In the sample the provider is given an observable source without `owns`, so disposing the provider disposes the source too. [Who disposes what](/concepts/data-sources-and-ownership/#who-disposes-what) says which sources a provider or a composite disposes, and what a disposed source does when you read it.
 
 ```cs snippet=OwnsSingleSource
 ```
@@ -25,9 +25,7 @@ Pass `owns: false` for sources something else still uses, such as sources a DI c
 
 ## Dispose a source's items
 
-- A static or observable source is given a collection, which it never disposes, and it disposes the items in it only when you pass `disposeItems: true`.
-- Then disposing the source disposes each item that implements `IDisposable` at run time, whatever `T` is declared as, so an item typed as `object`, as an interface without `IDisposable` or as a struct is disposed too. Items that don't implement `IDisposable` are skipped.
-- By default `disposeItems` is `false`, so wrapping your own `ObservableCollection<T>` never disposes items you still hold.
+Pass `disposeItems: true` to a static or observable source whose items it should dispose, and leave it out when you still hold the items, such as when you wrap your own `ObservableCollection<T>`. [Who disposes what](/concepts/data-sources-and-ownership/#who-disposes-what) says which items a source disposes and which it skips.
 
 In the sample the provider owns the static source and the source disposes its `Connection`, a small type that records whether it was disposed, so disposing the provider disposes the source, which disposes the item.
 
@@ -43,7 +41,7 @@ Every provider and every built-in source is both `IDisposable` and `IAsyncDispos
 
 Both calls dispose the same things. They differ where disposal has to wait:
 
-- A polling source's `Dispose()` cancels the token the refresh callback gets and returns, without waiting for a refresh that is still running. `DisposeAsync()` also waits for the polling loop to end. Prefer `DisposeAsync()` when a refresh may be in flight and its end matters.
+- Prefer a polling source's `DisposeAsync()` when a refresh may be in flight and its end matters: [stopping](/concepts/periodic-polling/#stopping) says what each call cancels and waits for.
 - A provider or composite that owns a source disposes it through `Dispose()` when the source implements `IDisposable`, and through `DisposeAsync()` when it disposes asynchronously.
 - A source of your own that implements only `IAsyncDisposable` can't be disposed synchronously. When a provider that owns one is disposed with `Dispose()`, the provider disposes everything else, then throws `InvalidOperationException`, as the Microsoft DI container does. Implement `IDisposableCollectionDataSource<T>` on the source, or dispose the provider with `DisposeAsync()`.
 

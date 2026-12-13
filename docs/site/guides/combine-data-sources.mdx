@@ -16,7 +16,7 @@ Pass the sources as `dataSources`. The collection factory receives their items c
 ```cs snippet=CombineDataSources
 ```
 
-The static sources never signal. The observable source signals on every `CollectionChanged`, so adding `"delta"` rebuilds the collection. A provider owns the sources it is given, several as much as one, so disposing it disposes all three.
+The static sources never signal. The observable source signals on every `CollectionChanged`, so adding `"delta"` rebuilds the collection. Disposing the provider disposes all three sources: [who disposes what](/concepts/data-sources-and-ownership/#who-disposes-what) says why, and [own and dispose](/guides/own-and-dispose/#keep-the-sources-you-share) how to keep them.
 
 ## Choose how they combine
 
@@ -25,7 +25,7 @@ A composite data source combines its sources with `CombineFunc`. The default con
 ```cs snippet=CustomCombineFunc
 ```
 
-A composite owns the sources it is given, as a provider does: `CreateComposite` without `owns` passes `true`, so disposing the composite disposes them, and `owns: false` leaves them open. `new CompositeCollectionDataSource<T>(...)` takes the same settings as `init` properties, `CombineFunc` and `Owns`, which defaults to `true`.
+`new CompositeCollectionDataSource<T>(...)` takes the same settings as `init` properties, `CombineFunc` and `Owns`. Whether a composite disposes its sources is on [who disposes what](/concepts/data-sources-and-ownership/#who-disposes-what).
 
 ## Options
 
@@ -37,7 +37,7 @@ Every option a provider or a composite takes reaches the factories, in one optio
   - `CombineFunc`: how the composite combines its sources' items, as above.
   - `AdditionalChangeTokenProducers`: more producers that make the composite rebuild, besides its data sources.
 
-Each setting has a default, so set only the ones you need. Neither the provider nor the composite owns an extra producer, so neither disposes one.
+Each setting has a default, so set only the ones you need. Dispose the extra producers that need it yourself: [who disposes what](/concepts/data-sources-and-ownership/#who-disposes-what) says what a provider or a composite disposes.
 
 ## A provider as a source
 
@@ -46,7 +46,7 @@ Every provider is itself a data source, `IDisposableCollectionDataSource<TItem>`
 ```cs snippet=ProviderAsDataSource
 ```
 
-The outer provider owns the inner one, as a provider owns every source it is given by default, so disposing the outer provider disposes the inner provider and its source. To keep the inner provider yours, pass `owns: false` to the outer provider, or, when the outer provider owns its other sources, wrap the inner provider in `CreateComposite([inner], owns: false)` and give the outer provider the composite.
+Disposing the outer provider disposes the inner provider and its source, as [who disposes what](/concepts/data-sources-and-ownership/#who-disposes-what) says of an inner provider. To keep the inner provider yours, pass `owns: false` to the outer provider, or, when the outer provider owns its other sources, wrap the inner provider in `CreateComposite([inner], owns: false)` and give the outer provider the composite.
 
 ## Pitfalls
 
@@ -68,4 +68,4 @@ The outer provider owns the inner one, as a provider owns every source it is giv
 
 - [React to changes](/guides/react-to-changes/) in the combined collection.
 - [Derive a data source](/guides/derive-a-data-source/) to map, filter or reshape sources instead of combining them.
-- [Own and dispose](/guides/own-and-dispose/) shows who disposes the sources you combine.
+- [Own and dispose](/guides/own-and-dispose/) shows how to keep or dispose the sources you combine.

@@ -11,7 +11,7 @@ A REST API or a database has no change token to subscribe to, so a polling sourc
 
 ## Create the polling source
 
-Give the factory the `state` your refresh needs, such as an API client, the collection to serve until the first refresh, the interval and the refresh callback. The first refresh follows the first tick, so the initial collection is what readers see until then. Dispose the source when you are done with it.
+Give the factory the `state` your refresh needs, such as an API client, the collection to serve until the first refresh, the interval and the refresh callback. [The timer](/concepts/periodic-polling/#the-timer) says when the first refresh runs. Dispose the source when you are done with it.
 
 ```cs snippet=PollRemoteSource
 ```
@@ -20,9 +20,9 @@ The sample serves an empty collection and asks a `UserDirectory`, a stand-in for
 
 ## Report changed or unchanged
 
-The refresh callback gets the `state`, the collection last stored and a cancellation token, and it returns a result. `Unchanged<string>()` keeps the collection and signals nothing. `Changed(users)` stores the new collection and signals, so a provider over the source rebuilds.
+Return `Changed(users)` when the users differ and `Unchanged<string>()` when they don't. The sample returns `RefreshCollectionResults.ChangedIfDifferent(current, users)`, which compares the items for you. Pass an `IEqualityComparer<T>` as a third argument to say what equal means, or compare an ETag or a version yourself and return `Changed` or `Unchanged`.
 
-The source never compares the new collection with the old one itself. The sample returns `RefreshCollectionResults.ChangedIfDifferent(current, users)`, which is `Unchanged` when both hold equal items in the same order and `Changed(users)` otherwise, so a poll that returns the same users rebuilds nothing. A reorder is a change, because readers see it. Pass an `IEqualityComparer<T>` as a third argument to say what equal means, or compare an ETag or a version yourself and return `Changed` or `Unchanged`.
+[The refresh callback](/concepts/periodic-polling/#the-refresh-callback) says what the callback receives, what each result does and how `ChangedIfDifferent` compares.
 
 ## Refresh on demand
 
@@ -31,28 +31,17 @@ The source never compares the new collection with the old one itself. The sample
 ```cs snippet=RefreshOnDemand
 ```
 
-- `RefreshAsync` runs the refresh callback and returns once it has finished, and a `Changed` result has signalled
-  by then.
-- A call made while a refresh runs, the timer's or another call's, waits for it and then runs a refresh of its own,
-  so it sees a write made before the call.
-- Refreshes never overlap, and a tick that falls during a call is kept, so the timer's refresh follows at once.
-- Your token cancels the wait and the refresh, and so does disposing the source; after disposal `RefreshAsync`
-  throws `ObjectDisposedException`.
+[Refresh on demand](/concepts/periodic-polling/#refresh-on-demand) says when the call returns and what cancels it, [the timer](/concepts/periodic-polling/#the-timer) how it shares the gate with the timer's refreshes, and [stopping](/concepts/periodic-polling/#stopping) what disposal does to it.
 
 ## Handle failures
 
-- An exception from the refresh goes to the handler, which here writes the message to `Console.Error`.
-- A handler that returns keeps the collection and polling goes on, so the next tick tries again.
-- An exception from `RefreshAsync` goes to its caller instead, never to the handler, and polling goes on: the
-  handler sees the timer's refreshes only.
+Pass a `handleExceptionAsync` handler that logs and returns, as the sample's handler does with `Console.Error`. Catch the exceptions of your own `RefreshAsync` calls around each call. [Failures](/concepts/periodic-polling/#failures) says which exceptions reach the handler and what ends polling.
 
-See [failures](/concepts/periodic-polling/#failures) for what ends polling.
-
-To stop calling a remote that is down at the full rate, set `MaxBackoffDelay` on a `PeriodicPollingCollectionDataSourceOptions` and pass it to `CreatePeriodicPolling`: each failed refresh in a row then waits longer, up to that cap, and the interval applies again after a success. See [back off after a failure](/concepts/periodic-polling/#back-off-after-a-failure).
+To stop calling a remote that is down at the full rate, set `MaxBackoffDelay` on a `PeriodicPollingCollectionDataSourceOptions` and pass it to `CreatePeriodicPolling`. [Back off after a failure](/concepts/periodic-polling/#back-off-after-a-failure) says how long each wait is and which values it takes.
 
 ## Test code that polls
 
-Register a `FakeTimeProvider`, from the `Microsoft.Extensions.TimeProvider.Testing` package, as the container's `TimeProvider` before you call `AddLiveCollections()`. `AddLiveCollections()` registers `TimeProvider.System` only when no `TimeProvider` is registered, so every polling source the factory creates then ticks on your fake clock.
+Register a `FakeTimeProvider`, from the `Microsoft.Extensions.TimeProvider.Testing` package, as the container's `TimeProvider` before you call `AddLiveCollections()`, so every polling source the factory creates ticks on your fake clock. [The timer](/concepts/periodic-polling/#the-timer) says why the order matters.
 
 ```cs snippet=PollWithFakeTime
 ```
@@ -112,6 +101,6 @@ Register a `FakeTimeProvider`, from the `Microsoft.Extensions.TimeProvider.Testi
 ## Next steps
 
 - [Periodic polling](/concepts/periodic-polling/) has the rules for the timer, the refresh and failures.
-- [Own and dispose](/guides/own-and-dispose/#dispose-synchronously-or-asynchronously) says how `Dispose()` and
-  `DisposeAsync()` differ for a polling source.
+- [Own and dispose](/guides/own-and-dispose/#dispose-synchronously-or-asynchronously) says when to prefer
+  `DisposeAsync()` for a polling source.
 - [Collect metrics and traces](/guides/collect-metrics-and-traces/) times each refresh.

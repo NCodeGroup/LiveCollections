@@ -28,8 +28,6 @@ jobs:
       contents: read # checks out this repository
       pages: write # reads the site's URL, and creates the deployment
       id-token: write # proves to GitHub Pages where the deployment comes from
-    # ADR-0009 exception: v0.26.0 is pinned before its three-day cooldown ends (2026-12-12 03:16 UTC), at the
-    # maintainer's request. Delete this comment once the release is older than that.
     uses: NCodeGroup/docs/.github/workflows/site.yml@2737b3b40fd427d05e5aee4e9275e75a2f52c6dc # v0.26.0
     with:
       content-path: docs/site

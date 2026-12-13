@@ -4,6 +4,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Primitives;
 using NCode.LiveCollections;
 using NCode.LiveCollections.PeriodicPolling;
 
@@ -127,6 +128,30 @@ if (!composite.Collection.SequenceEqual(["1", "a", "b"]))
 {
     var compositeItems = string.Join(',', composite.Collection);
     Console.Error.WriteLine($"Composite: {compositeItems}.");
+    return 1;
+}
+
+using var reload = new CancellationTokenSource();
+var changeTokens = 0;
+var loads = 0;
+using var reloading = dataSourceFactory.CreateChangeToken<int>(
+    changeTokenProducer: () =>
+    {
+        changeTokens++;
+        return changeTokens == 1 ? new CancellationChangeToken(reload.Token) : null;
+    },
+    load: () =>
+    {
+        loads++;
+        return [loads];
+    }
+);
+var beforeReload = string.Join(',', reloading.Collection);
+await reload.CancelAsync();
+if (beforeReload != "1" || !reloading.Collection.SequenceEqual([2]) || changeTokens != 2 || loads != 2)
+{
+    var reloaded = string.Join(',', reloading.Collection);
+    Console.Error.WriteLine($"Change token: {beforeReload} then {reloaded}, {changeTokens} tokens, {loads} loads.");
     return 1;
 }
 

@@ -25,7 +25,7 @@ listener.InstrumentPublished = (instrument, meterListener) =>
 listener.SetMeasurementEventCallback<double>((_, _, _, _) => measurements++);
 listener.Start();
 
-var observable = new ObservableCollection<string> { "alpha" };
+ObservableCollection<string> observable = ["alpha"];
 using var observableSource = dataSourceFactory.CreateObservable(observable);
 using var mutableSource = dataSourceFactory.CreateMutable<string>();
 using var staticSource = dataSourceFactory.CreateStatic<string>(["static"]);
@@ -45,7 +45,8 @@ mutableSource.Add("gamma");
 string[] expected = ["alpha", "beta", "gamma", "static"];
 if (!provider.Collection.SequenceEqual(expected) || rebuilds != 2)
 {
-    Console.Error.WriteLine($"Provider: {string.Join(',', provider.Collection)} after {rebuilds} rebuilds.");
+    var actual = string.Join(',', provider.Collection);
+    Console.Error.WriteLine($"Provider: {actual} after {rebuilds} rebuilds.");
     return 1;
 }
 
@@ -53,7 +54,8 @@ using var lengths = mutableSource.SelectItems(item => item.Length);
 using var longOnly = lengths.WhereItems(length => length > 3);
 if (!longOnly.Collection.SequenceEqual([5]))
 {
-    Console.Error.WriteLine($"Derived: {string.Join(',', longOnly.Collection)}.");
+    var derived = string.Join(',', longOnly.Collection);
+    Console.Error.WriteLine($"Derived: {derived}.");
     return 1;
 }
 
@@ -69,12 +71,16 @@ using var polling = dataSourceFactory.CreatePeriodicPolling(
     initialCollection: (IReadOnlyCollection<string>)["initial"],
     refreshInterval: TimeSpan.FromHours(1),
     refreshCollectionAsync: (state, _, _) =>
-        ValueTask.FromResult(RefreshCollectionResultFactory.Changed<string>([state]))
+    {
+        var result = RefreshCollectionResultFactory.Changed<string>([state]);
+        return ValueTask.FromResult(result);
+    }
 );
 await polling.RefreshAsync();
 if (!polling.Collection.SequenceEqual(["next"]))
 {
-    Console.Error.WriteLine($"Polling: {string.Join(',', polling.Collection)}.");
+    var refreshed = string.Join(',', polling.Collection);
+    Console.Error.WriteLine($"Polling: {refreshed}.");
     return 1;
 }
 

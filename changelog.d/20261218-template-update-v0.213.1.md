@@ -1,3 +1,0 @@
-### Changed
-
-- Updated from project-template v0.212.0 to v0.213.1: the agent workflow commands, prompts, skills and agents, the template's scripts and decision records ADR-0913 to ADR-0919. A package's release notes link `CHANGELOG.md` and the `changelog.d` folder, each only where it exists, `.template/Test-Readme.ps1` and `build/Update-Baseline.ps1` read a project's `IsPackable` through MSBuild, `build/Update-PublicApi.ps1` adds the `*REMOVED*` line of each shipped entry that an experimental API's ID prefix replaces, `.template/Publish-Release.ps1` starts the publishing workflow on a re-run after its dispatch failed, and the README layout check runs once, as the Definition of Done's README stage, not a second time in `.github/workflows/ci.yml`.

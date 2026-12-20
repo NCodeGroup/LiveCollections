@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-12-18
+
+### Changed
+
+- The native AOT smoke application, `tests/NCode.LiveCollections.AotSmoke`, also exercises the composite and change token data sources, `AddCollectionProvider`, `Transform`, `ConcatSources`, `Debounce`, `WatchAsync` and `WatchDiffsAsync` under `PublishAot`, and the root README and the ADR-1043 index row name everything it exercises ([#213](https://github.com/NCodeGroup/LiveCollections/issues/213), [ADR-1043](docs/decisions/1043-both-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
+- `AGENTS.md`'s Gate line names `./build/Test-TestAot.ps1`, which `./build/gate.ps1` runs as its `Native AOT check` stage, and the help of `./build/Test-Aot.ps1` names what the smoke application exercises ([#214](https://github.com/NCodeGroup/LiveCollections/issues/214)).
+- Package validation compares each package with the published 5.2.0 package.
+- The documentation site at <https://livecollections.ncode.io/> is easier to follow: its guides list each behavior as a bullet of its own instead of packing them into one paragraph, "React to changes" opens with a table that picks between `OnChange`, `WaitForChangeAsync`, `WatchAsync` and `WatchDiffsAsync`, each concept page opens with an "In short" list, each guide ends with "Next steps", the API map page defines the words the site uses under "Terms", and the sidebar groups the guides by the situations the landing page lists.
+- Each rule on the documentation site at <https://livecollections.ncode.io/> is stated on one page, and the other pages link to it: "Poll a remote source" links "Periodic polling" for how the timer, refresh on demand, failures and back-off behave, "Own and dispose" and "Combine data sources" link "Who disposes what" for who disposes each source and its items, and "Who disposes what" links "Own and dispose" for keeping shared sources and for what a disposed source's change token does ([#219](https://github.com/NCodeGroup/LiveCollections/issues/219)).
+- Updated from project-template v0.208.0 to v0.212.0: the agent workflow commands, prompts, skills and agents, the template's scripts and decision records. `.template/Test-NestedCalls.ps1` names each call nested in another call's arguments in C# files, `.template/Get-PlanState.ps1 -ProtectedPathsList` prints the protected paths a branch changes, `build/dod.ps1 -SkipCoverage` leaves out the Coverage stage, `build/Update-Baseline.ps1` replaces an earlier baseline entry file that no release published, `.github/workflows/raise-baseline.yml` keeps the whole history for the pack of a raise to a new major version, and a pull request whose plan fixes the failed runs lands while the line is stopped ([ADR-0912](docs/decisions/project-template/0912-a-pull-request-whose-plan-fixes-the-failed-runs-lands-while-the-line-is-stopped.md)).
+- Updated from project-template v0.212.0 to v0.213.1: the agent workflow commands, prompts, skills and agents, the template's scripts and decision records ADR-0913 to ADR-0919. A package's release notes link `CHANGELOG.md` and the `changelog.d` folder, each only where it exists, `.template/Test-Readme.ps1` and `build/Update-Baseline.ps1` read a project's `IsPackable` through MSBuild, `build/Update-PublicApi.ps1` adds the `*REMOVED*` line of each shipped entry that an experimental API's ID prefix replaces, `.template/Publish-Release.ps1` starts the publishing workflow on a re-run after its dispatch failed, and the README layout check runs once, as the Definition of Done's README stage, not a second time in `.github/workflows/ci.yml`.
+
 ## [5.2.0] - 2026-12-13
 
 ### Added
@@ -257,7 +269,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial release.
 
-[Unreleased]: https://github.com/NCodeGroup/LiveCollections/compare/v5.2.0...HEAD
+[Unreleased]: https://github.com/NCodeGroup/LiveCollections/compare/v5.3.0...HEAD
+[5.3.0]: https://github.com/NCodeGroup/LiveCollections/compare/v5.2.0...v5.3.0
 [5.2.0]: https://github.com/NCodeGroup/LiveCollections/compare/v5.1.0...v5.2.0
 [5.1.0]: https://github.com/NCodeGroup/LiveCollections/compare/v5.0.0...v5.1.0
 [5.0.0]: https://github.com/NCodeGroup/LiveCollections/compare/v4.0.0...v5.0.0

@@ -66,5 +66,6 @@ cover every public API line exactly once.
 - [#193](https://github.com/NCodeGroup/LiveCollections/issues/193)
 - `docs/site/_components/data/api-map.json`, `docs/site/_components/ApiMap.astro`, `build/Assert-ApiMap.ps1`,
   `build/Test-AssertApiMap.ps1`, `docs/site/site.config.json`
-- [ADR-1012](1012-the-documentation-sites-samples-are-tests-and-its-api-map-is-checked-against-the-public-api.md)
+- [ADR-1012](1012-the-documentation-sites-samples-are-tests-and-its-api-map-is-checked-against-the-public-api.md): The
+  documentation site's samples are tests, and its API map is checked against the public API
 - [CONTRACT.md at v0.19.0](https://github.com/NCodeGroup/docs/blob/v0.19.0/CONTRACT.md)

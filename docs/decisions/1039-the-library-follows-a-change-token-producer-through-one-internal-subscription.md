@@ -77,9 +77,14 @@ has `OnChange` subscribe this way.
   (read 2026-12-05)
 - [CancellationTokenSource.cs in dotnet/runtime](https://github.com/dotnet/runtime/blob/release/10.0/src/libraries/System.Private.CoreLib/src/System/Threading/CancellationTokenSource.cs)
   (read 2026-12-05)
-- [ADR-1007](1007-a-provider-rebuilds-its-collection-when-any-change-token-it-aggregates-signals.md)
-- [ADR-1016](1016-an-exception-from-a-consumers-change-callback-never-reaches-the-source-that-signalled.md)
-- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md)
-- [ADR-1029](1029-a-change-token-data-source-loads-on-first-read-and-a-failed-reload-keeps-its-last-snapshot.md)
-- [ADR-1032](1032-the-consumer-helpers-extend-the-narrowest-receiver-and-watchasync-yields-only-the-latest-collection.md)
+- [ADR-1007](1007-a-provider-rebuilds-its-collection-when-any-change-token-it-aggregates-signals.md): A provider
+  rebuilds its collection when any change token it aggregates signals
+- [ADR-1016](1016-an-exception-from-a-consumers-change-callback-never-reaches-the-source-that-signalled.md): An
+  exception from a consumer's change callback never reaches the source that signalled
+- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md):
+  Providers and built-in data sources are both `IDisposable` and `IAsyncDisposable`, and `Dispose` never waits
+- [ADR-1029](1029-a-change-token-data-source-loads-on-first-read-and-a-failed-reload-keeps-its-last-snapshot.md): A
+  change-token data source loads on first read, and a failed reload keeps its last snapshot
+- [ADR-1032](1032-the-consumer-helpers-extend-the-narrowest-receiver-and-watchasync-yields-only-the-latest-collection.md):
+  The consumer helpers extend the narrowest receiver, and WatchAsync yields only the latest collection
 - [#168](https://github.com/NCodeGroup/LiveCollections/issues/168)

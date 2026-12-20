@@ -61,5 +61,6 @@ Data arrives fixed, pushed in-process, from several sources, or only by asking a
 - [CompositeCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/CompositeCollectionDataSourceTests.cs)
 - [PeriodicPollingCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/PeriodicPollingCollectionDataSourceTests.cs)
 - [CollectionDataSourceAdapterTests.cs](https://github.com/NCodeGroup/LiveCollections/blob/v3.0.1/tests/NCode.LiveCollections.Tests/DataSources/CollectionDataSourceAdapterTests.cs)
-- [ADR-1007](1007-a-provider-rebuilds-its-collection-when-any-change-token-it-aggregates-signals.md)
+- [ADR-1007](1007-a-provider-rebuilds-its-collection-when-any-change-token-it-aggregates-signals.md): A provider
+  rebuilds its collection when any change token it aggregates signals
 - [#52](https://github.com/NCodeGroup/Collections.Providers/issues/52)

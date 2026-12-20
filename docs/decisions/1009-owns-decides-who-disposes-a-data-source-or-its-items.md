@@ -60,5 +60,6 @@ provider or resolved from a DI container, which disposes what it resolved.
 - [CompositeCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/CompositeCollectionDataSourceTests.cs)
 - [PeriodicPollingCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/PeriodicPollingCollectionDataSourceTests.cs)
 - [CollectionDataSourceAdapterTests.cs](https://github.com/NCodeGroup/LiveCollections/blob/v3.0.1/tests/NCode.LiveCollections.Tests/DataSources/CollectionDataSourceAdapterTests.cs)
-- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md)
+- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md): Data comes from static,
+  observable, composite and periodic polling sources
 - [#52](https://github.com/NCodeGroup/Collections.Providers/issues/52)

@@ -84,9 +84,15 @@ source is `IDisposable` and `IAsyncDisposable`, and `Dispose` never waits
 - [ISupportChangeToken.cs](../../src/NCode.LiveCollections.Abstractions/ISupportChangeToken.cs)
 - [ICollectionProvider.cs](../../src/NCode.LiveCollections.Abstractions/ICollectionProvider.cs)
 - [ChangeToken.OnChange](https://learn.microsoft.com/dotnet/api/microsoft.extensions.primitives.changetoken.onchange) (read 2026-12-05)
-- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md)
-- [ADR-1016](1016-an-exception-from-a-consumers-change-callback-never-reaches-the-source-that-signalled.md)
-- [ADR-1019](1019-the-observable-source-the-composite-and-the-provider-drop-a-consumers-callback-exception.md)
-- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md)
-- [ADR-1023](1023-every-collection-provider-is-a-data-source-asdatasource-is-removed-and-the-breaking-stories-ship-together-as-4-0-0.md)
+- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md): Reads take no lock,
+  and rebuilds run one at a time under the provider's lock
+- [ADR-1016](1016-an-exception-from-a-consumers-change-callback-never-reaches-the-source-that-signalled.md): An
+  exception from a consumer's change callback never reaches the source that signalled
+- [ADR-1019](1019-the-observable-source-the-composite-and-the-provider-drop-a-consumers-callback-exception.md): The
+  observable source, the composite and the provider drop a consumer's callback exception
+- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md):
+  Providers and built-in data sources are both `IDisposable` and `IAsyncDisposable`, and `Dispose` never waits
+- [ADR-1023](1023-every-collection-provider-is-a-data-source-asdatasource-is-removed-and-the-breaking-stories-ship-together-as-4-0-0.md):
+  Every collection provider is a data source, `AsDataSource()` is removed, and the breaking stories ship together as
+  4.0.0
 - [#99](https://github.com/NCodeGroup/LiveCollections/issues/99)

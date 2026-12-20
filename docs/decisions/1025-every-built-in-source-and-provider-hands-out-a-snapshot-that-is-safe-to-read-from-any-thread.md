@@ -102,7 +102,11 @@ unsafe one, and code written against the interface broke with two built-in imple
 - [CompositeCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/CompositeCollectionDataSourceTests.cs)
 - [CollectionProviderTests.cs](../../tests/NCode.LiveCollections.Tests/CollectionProviderTests.cs)
 - [Data sources and ownership](../site/concepts/data-sources-and-ownership.mdx)
-- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md)
-- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md)
-- [ADR-1023](1023-every-collection-provider-is-a-data-source-asdatasource-is-removed-and-the-breaking-stories-ship-together-as-4-0-0.md)
+- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md): Data comes from static,
+  observable, composite and periodic polling sources
+- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md): Reads take no lock,
+  and rebuilds run one at a time under the provider's lock
+- [ADR-1023](1023-every-collection-provider-is-a-data-source-asdatasource-is-removed-and-the-breaking-stories-ship-together-as-4-0-0.md):
+  Every collection provider is a data source, `AsDataSource()` is removed, and the breaking stories ship together as
+  4.0.0
 - [#118](https://github.com/NCodeGroup/LiveCollections/issues/118)

@@ -76,9 +76,13 @@ source is `IDisposable` and `IAsyncDisposable`, and `Dispose` never waits
 
 - [PeriodicPollingCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/PeriodicPollingCollectionDataSource.cs)
 - [RefreshCollectionResultFactory.cs](../../src/NCode.LiveCollections.Abstractions/PeriodicPolling/RefreshCollectionResultFactory.cs)
-- [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md)
-- [ADR-1014](1014-a-polling-sources-timer-ticks-on-an-injected-timeprovider.md)
-- [ADR-1016](1016-an-exception-from-a-consumers-change-callback-never-reaches-the-source-that-signalled.md)
-- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md)
+- [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md): A
+  polling refresh reports Changed or Unchanged, and a failure goes to the exception handler
+- [ADR-1014](1014-a-polling-sources-timer-ticks-on-an-injected-timeprovider.md): A polling source's timer ticks on an
+  injected TimeProvider
+- [ADR-1016](1016-an-exception-from-a-consumers-change-callback-never-reaches-the-source-that-signalled.md): An
+  exception from a consumer's change callback never reaches the source that signalled
+- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md):
+  Providers and built-in data sources are both `IDisposable` and `IAsyncDisposable`, and `Dispose` never waits
 - [#101](https://github.com/NCodeGroup/LiveCollections/issues/101)
 - [#94](https://github.com/NCodeGroup/LiveCollections/issues/94)

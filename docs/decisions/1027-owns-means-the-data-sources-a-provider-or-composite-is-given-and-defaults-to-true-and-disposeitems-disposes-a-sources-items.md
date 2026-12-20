@@ -135,8 +135,13 @@ split each method with an optional `owns` into overloads whose overload without 
 - [StaticCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/StaticCollectionDataSourceTests.cs)
 - [ObservableCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/ObservableCollectionDataSourceTests.cs)
 - [Own and dispose](../site/guides/own-and-dispose.mdx)
-- [ADR-1009](1009-owns-decides-who-disposes-a-data-source-or-its-items.md)
-- [ADR-1018](1018-an-owning-static-or-observable-source-disposes-each-item-that-implements-idisposable-at-run-time.md)
-- [ADR-1023](1023-every-collection-provider-is-a-data-source-asdatasource-is-removed-and-the-breaking-stories-ship-together-as-4-0-0.md)
-- [ADR-1024](1024-collectionprovider-and-the-factories-take-every-option-through-one-sealed-options-type-per-kind.md)
+- [ADR-1009](1009-owns-decides-who-disposes-a-data-source-or-its-items.md): owns decides who disposes a data source or
+  its items
+- [ADR-1018](1018-an-owning-static-or-observable-source-disposes-each-item-that-implements-idisposable-at-run-time.md):
+  An owning static or observable source disposes each item that implements IDisposable at run time
+- [ADR-1023](1023-every-collection-provider-is-a-data-source-asdatasource-is-removed-and-the-breaking-stories-ship-together-as-4-0-0.md):
+  Every collection provider is a data source, `AsDataSource()` is removed, and the breaking stories ship together as
+  4.0.0
+- [ADR-1024](1024-collectionprovider-and-the-factories-take-every-option-through-one-sealed-options-type-per-kind.md):
+  `CollectionProvider` and the factories take every option through one sealed options type per kind
 - [#121](https://github.com/NCodeGroup/LiveCollections/issues/121)

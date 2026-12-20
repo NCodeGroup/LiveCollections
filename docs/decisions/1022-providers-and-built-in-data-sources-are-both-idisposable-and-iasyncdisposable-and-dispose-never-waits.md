@@ -80,6 +80,8 @@ planned DI registration helper (#104) makes that path common.
 - [PeriodicPollingCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/PeriodicPollingCollectionDataSource.cs)
 - [ICollectionDataSource.cs](../../src/NCode.LiveCollections.Abstractions/ICollectionDataSource.cs)
 - [Own and dispose](../site/guides/own-and-dispose.mdx)
-- [ADR-1002](1002-version-2-targets-only-supported-lts-and-renames-the-polling-delegates.md)
-- [ADR-1009](1009-owns-decides-who-disposes-a-data-source-or-its-items.md)
+- [ADR-1002](1002-version-2-targets-only-supported-lts-and-renames-the-polling-delegates.md): Version 2 targets only a
+  supported LTS and renames the polling delegates
+- [ADR-1009](1009-owns-decides-who-disposes-a-data-source-or-its-items.md): owns decides who disposes a data source or
+  its items
 - [#115](https://github.com/NCodeGroup/LiveCollections/issues/115)

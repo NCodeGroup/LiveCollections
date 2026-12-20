@@ -41,4 +41,5 @@ builds it on each pull request and deploys it to GitHub Pages from the default b
 
 - [#47](https://github.com/NCodeGroup/Collections.Providers/issues/47),
   [#51](https://github.com/NCodeGroup/Collections.Providers/issues/51)
-- [ADR-0152](project-template/0152-a-packages-project-page-is-its-documentation-site.md)
+- [ADR-0152](project-template/0152-a-packages-project-page-is-its-documentation-site.md): A package's project page is
+  its documentation site, else its repository

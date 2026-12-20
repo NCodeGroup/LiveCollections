@@ -94,15 +94,27 @@ Every source hands out a snapshot that is safe to read from any thread
 - [ChangeSignal.cs](../../src/NCode.LiveCollections/ChangeSignal.cs)
 - [ICollectionDataSourceFactory.cs](../../src/NCode.LiveCollections.Abstractions/ICollectionDataSourceFactory.cs)
 - [React to changes](../site/guides/react-to-changes.mdx)
-- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md)
-- [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md)
-- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md)
-- [ADR-1016](1016-an-exception-from-a-consumers-change-callback-never-reaches-the-source-that-signalled.md)
-- [ADR-1017](1017-a-public-constructor-or-factory-method-rejects-a-null-argument-it-cannot-use.md)
-- [ADR-1019](1019-the-observable-source-the-composite-and-the-provider-drop-a-consumers-callback-exception.md)
-- [ADR-1021](1021-one-internal-change-signal-and-one-internal-cached-rebuild-serve-every-provider-and-data-source.md)
-- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md)
-- [ADR-1025](1025-every-built-in-source-and-provider-hands-out-a-snapshot-that-is-safe-to-read-from-any-thread.md)
-- [ADR-1027](1027-owns-means-the-data-sources-a-provider-or-composite-is-given-and-defaults-to-true-and-disposeitems-disposes-a-sources-items.md)
+- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md): Data comes from static,
+  observable, composite and periodic polling sources
+- [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md): A
+  polling refresh reports Changed or Unchanged, and a failure goes to the exception handler
+- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md): Reads take no lock,
+  and rebuilds run one at a time under the provider's lock
+- [ADR-1016](1016-an-exception-from-a-consumers-change-callback-never-reaches-the-source-that-signalled.md): An
+  exception from a consumer's change callback never reaches the source that signalled
+- [ADR-1017](1017-a-public-constructor-or-factory-method-rejects-a-null-argument-it-cannot-use.md): A public constructor
+  or factory method rejects a null argument it cannot use
+- [ADR-1019](1019-the-observable-source-the-composite-and-the-provider-drop-a-consumers-callback-exception.md): The
+  observable source, the composite and the provider drop a consumer's callback exception
+- [ADR-1021](1021-one-internal-change-signal-and-one-internal-cached-rebuild-serve-every-provider-and-data-source.md):
+  One internal change signal and one internal cached rebuild serve every provider and data source, and a provider
+  subscribes to its sources directly
+- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md):
+  Providers and built-in data sources are both `IDisposable` and `IAsyncDisposable`, and `Dispose` never waits
+- [ADR-1025](1025-every-built-in-source-and-provider-hands-out-a-snapshot-that-is-safe-to-read-from-any-thread.md):
+  Every built-in source and provider hands out a snapshot that is safe to read from any thread
+- [ADR-1027](1027-owns-means-the-data-sources-a-provider-or-composite-is-given-and-defaults-to-true-and-disposeitems-disposes-a-sources-items.md):
+  `owns` means the data sources a provider or composite is given and defaults to `true`, and `disposeItems` disposes a
+  source's items
 - [#96](https://github.com/NCodeGroup/LiveCollections/issues/96)
 - [#94](https://github.com/NCodeGroup/LiveCollections/issues/94)

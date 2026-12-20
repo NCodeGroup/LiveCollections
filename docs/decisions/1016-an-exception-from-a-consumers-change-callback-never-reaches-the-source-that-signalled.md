@@ -60,6 +60,8 @@ anywhere. The same call is in every source that signals ([ADR-1011](1011-reads-t
 - [PeriodicPollingCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/PeriodicPollingCollectionDataSource.cs)
 - [PeriodicPollingCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/PeriodicPollingCollectionDataSourceTests.cs)
 - [CancellationTokenSource.CancelAsync](https://learn.microsoft.com/dotnet/api/system.threading.cancellationtokensource.cancelasync) (read 2026-12-04)
-- [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md)
-- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md)
+- [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md): A
+  polling refresh reports Changed or Unchanged, and a failure goes to the exception handler
+- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md): Reads take no lock,
+  and rebuilds run one at a time under the provider's lock
 - [#108](https://github.com/NCodeGroup/LiveCollections/issues/108)

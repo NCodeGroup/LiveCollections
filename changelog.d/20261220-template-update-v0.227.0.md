@@ -1,0 +1,3 @@
+### Changed
+
+- Updated from project-template v0.213.1 to v0.227.0: the agent workflow commands, prompts, skills and agents, the template's scripts and decision records ADR-0920 to ADR-0924. `.template/check-default-branch.mjs` checks the default branch's newest commit for Stop the Line, `.template/apply-plan-step.mjs` applies a plan's step as an executor reads it, `.template/check-markdown.mjs` fails a list item that only links a decision record, so each citation in `docs/decisions/` names its record's title after its link, and the state script prints `in-pre-release:` for the line it computes.

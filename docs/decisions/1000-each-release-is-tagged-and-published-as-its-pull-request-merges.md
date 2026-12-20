@@ -50,4 +50,5 @@ NCode.Disposables and NCode.Buffers release through `release: tag+release`, the 
   [ADR-0067](project-template/0067-a-failed-run-on-a-merge-commit-stops-the-line.md),
   [ADR-0137](project-template/0137-the-release-workflow-starts-package-publishing.md),
   [ADR-0138](project-template/0138-package-versions-come-from-version-json-through-nerdbank-gitversioning.md)
-- [ADR-1001](1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md)
+- [ADR-1001](1001-packages-are-published-through-the-templates-publish-workflow-and-trusted-publishing.md): Packages are
+  published through the template's publish workflow and trusted publishing

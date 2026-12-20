@@ -82,12 +82,22 @@ The derived sources are extension members that own their source
 
 - [React to changes](../site/guides/react-to-changes.mdx)
 - [TimeProvider.CreateTimer](https://learn.microsoft.com/dotnet/api/system.timeprovider.createtimer) (read 2026-12-05)
-- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md)
-- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md)
-- [ADR-1014](1014-a-polling-sources-timer-ticks-on-an-injected-timeprovider.md)
-- [ADR-1021](1021-one-internal-change-signal-and-one-internal-cached-rebuild-serve-every-provider-and-data-source.md)
-- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md)
-- [ADR-1025](1025-every-built-in-source-and-provider-hands-out-a-snapshot-that-is-safe-to-read-from-any-thread.md)
-- [ADR-1027](1027-owns-means-the-data-sources-a-provider-or-composite-is-given-and-defaults-to-true-and-disposeitems-disposes-a-sources-items.md)
-- [ADR-1030](1030-derived-data-sources-are-transform-selectitems-whereitems-and-concatsources-and-own-their-source.md)
+- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md): Data comes from static,
+  observable, composite and periodic polling sources
+- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md): Reads take no lock,
+  and rebuilds run one at a time under the provider's lock
+- [ADR-1014](1014-a-polling-sources-timer-ticks-on-an-injected-timeprovider.md): A polling source's timer ticks on an
+  injected TimeProvider
+- [ADR-1021](1021-one-internal-change-signal-and-one-internal-cached-rebuild-serve-every-provider-and-data-source.md):
+  One internal change signal and one internal cached rebuild serve every provider and data source, and a provider
+  subscribes to its sources directly
+- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md):
+  Providers and built-in data sources are both `IDisposable` and `IAsyncDisposable`, and `Dispose` never waits
+- [ADR-1025](1025-every-built-in-source-and-provider-hands-out-a-snapshot-that-is-safe-to-read-from-any-thread.md):
+  Every built-in source and provider hands out a snapshot that is safe to read from any thread
+- [ADR-1027](1027-owns-means-the-data-sources-a-provider-or-composite-is-given-and-defaults-to-true-and-disposeitems-disposes-a-sources-items.md):
+  `owns` means the data sources a provider or composite is given and defaults to `true`, and `disposeItems` disposes a
+  source's items
+- [ADR-1030](1030-derived-data-sources-are-transform-selectitems-whereitems-and-concatsources-and-own-their-source.md):
+  Derived data sources are Transform, SelectItems, WhereItems and ConcatSources, and own their source
 - [#98](https://github.com/NCodeGroup/LiveCollections/issues/98)

@@ -50,7 +50,10 @@ default branch.
 ## References
 
 - [#78](https://github.com/NCodeGroup/LiveCollections/issues/78)
-- [ADR-1003](1003-narrative-guides-are-served-at-collections-providers-ncode-io.md)
-- [ADR-1005](1005-the-library-is-named-ncode-livecollections.md)
-- [ADR-1012](1012-the-documentation-sites-samples-are-tests-and-its-api-map-is-checked-against-the-public-api.md)
-- [ADR-0152](project-template/0152-a-packages-project-page-is-its-documentation-site.md)
+- [ADR-1003](1003-narrative-guides-are-served-at-collections-providers-ncode-io.md): Narrative guides are served at
+  collections-providers.ncode.io
+- [ADR-1005](1005-the-library-is-named-ncode-livecollections.md): The library is named NCode.LiveCollections
+- [ADR-1012](1012-the-documentation-sites-samples-are-tests-and-its-api-map-is-checked-against-the-public-api.md): The
+  documentation site's samples are tests, and its API map is checked against the public API
+- [ADR-0152](project-template/0152-a-packages-project-page-is-its-documentation-site.md): A package's project page is
+  its documentation site, else its repository

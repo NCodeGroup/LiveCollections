@@ -58,5 +58,6 @@ the drawings only it has.
 - [#196](https://github.com/NCodeGroup/LiveCollections/issues/196)
 - `.github/workflows/docs.yml`, `docs/site/site.config.json`, `docs/site/index.mdx`, `docs/site/reference/api-map.mdx`,
   `build/site.mjs`
-- [ADR-1041](1041-the-api-map-is-a-json-file-whose-entries-cover-each-public-api-line-once.md)
+- [ADR-1041](1041-the-api-map-is-a-json-file-whose-entries-cover-each-public-api-line-once.md): The API map is a JSON
+  file whose entries cover each public API line once
 - [CONTRACT.md at v0.23.0](https://github.com/NCodeGroup/docs/blob/v0.23.0/CONTRACT.md)

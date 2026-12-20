@@ -96,10 +96,17 @@ disposes its own provider, composite, derived or debounced source runs under tha
 
 - [ChangeSignal.cs](../../src/NCode.LiveCollections/ChangeSignal.cs)
 - [ChangeSignalingCache.cs](../../src/NCode.LiveCollections/ChangeSignalingCache.cs)
-- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md)
-- [ADR-1020](1020-a-build-that-disposes-its-own-source-caches-nothing-and-collection-throws-objectdisposedexception.md)
-- [ADR-1021](1021-one-internal-change-signal-and-one-internal-cached-rebuild-serve-every-provider-and-data-source.md)
-- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md)
-- [ADR-1031](1031-debounce-signals-once-after-a-quiet-period-with-its-sources-latest-snapshot.md)
-- [ADR-1032](1032-the-consumer-helpers-extend-the-narrowest-receiver-and-watchasync-yields-only-the-latest-collection.md)
+- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md): Reads take no lock,
+  and rebuilds run one at a time under the provider's lock
+- [ADR-1020](1020-a-build-that-disposes-its-own-source-caches-nothing-and-collection-throws-objectdisposedexception.md):
+  A build that disposes its own source caches nothing, and `Collection` throws `ObjectDisposedException`
+- [ADR-1021](1021-one-internal-change-signal-and-one-internal-cached-rebuild-serve-every-provider-and-data-source.md):
+  One internal change signal and one internal cached rebuild serve every provider and data source, and a provider
+  subscribes to its sources directly
+- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md):
+  Providers and built-in data sources are both `IDisposable` and `IAsyncDisposable`, and `Dispose` never waits
+- [ADR-1031](1031-debounce-signals-once-after-a-quiet-period-with-its-sources-latest-snapshot.md): Debounce signals once
+  after a quiet period, with its source's latest snapshot
+- [ADR-1032](1032-the-consumer-helpers-extend-the-narrowest-receiver-and-watchasync-yields-only-the-latest-collection.md):
+  The consumer helpers extend the narrowest receiver, and WatchAsync yields only the latest collection
 - [#162](https://github.com/NCodeGroup/LiveCollections/issues/162)

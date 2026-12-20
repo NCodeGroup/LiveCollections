@@ -103,9 +103,14 @@ this record decides what `owns: true` does to it.
 - [DefaultCollectionProviderFactoryTests.cs](../../tests/NCode.LiveCollections.Tests/DefaultCollectionProviderFactoryTests.cs)
 - [Combine data sources](../site/guides/combine-data-sources.mdx)
 - [Own and dispose](../site/guides/own-and-dispose.mdx)
-- [ADR-1002](1002-version-2-targets-only-supported-lts-and-renames-the-polling-delegates.md)
-- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md)
-- [ADR-1009](1009-owns-decides-who-disposes-a-data-source-or-its-items.md)
-- [ADR-1017](1017-a-public-constructor-or-factory-method-rejects-a-null-argument-it-cannot-use.md)
-- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md)
+- [ADR-1002](1002-version-2-targets-only-supported-lts-and-renames-the-polling-delegates.md): Version 2 targets only a
+  supported LTS and renames the polling delegates
+- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md): Data comes from static,
+  observable, composite and periodic polling sources
+- [ADR-1009](1009-owns-decides-who-disposes-a-data-source-or-its-items.md): owns decides who disposes a data source or
+  its items
+- [ADR-1017](1017-a-public-constructor-or-factory-method-rejects-a-null-argument-it-cannot-use.md): A public constructor
+  or factory method rejects a null argument it cannot use
+- [ADR-1022](1022-providers-and-built-in-data-sources-are-both-idisposable-and-iasyncdisposable-and-dispose-never-waits.md):
+  Providers and built-in data sources are both `IDisposable` and `IAsyncDisposable`, and `Dispose` never waits
 - [#116](https://github.com/NCodeGroup/LiveCollections/issues/116)

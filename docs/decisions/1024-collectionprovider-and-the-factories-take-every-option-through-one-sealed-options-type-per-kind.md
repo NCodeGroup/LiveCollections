@@ -109,8 +109,13 @@ C# conventions ask the same: an optional tail is explicit overloads, and a growi
 - [DefaultCollectionDataSourceFactoryTests.cs](../../tests/NCode.LiveCollections.Tests/DefaultCollectionDataSourceFactoryTests.cs)
 - [Combine data sources](../site/guides/combine-data-sources.mdx)
 - [React to changes](../site/guides/react-to-changes.mdx)
-- [ADR-1007](1007-a-provider-rebuilds-its-collection-when-any-change-token-it-aggregates-signals.md)
-- [ADR-1009](1009-owns-decides-who-disposes-a-data-source-or-its-items.md)
-- [ADR-1017](1017-a-public-constructor-or-factory-method-rejects-a-null-argument-it-cannot-use.md)
-- [ADR-1023](1023-every-collection-provider-is-a-data-source-asdatasource-is-removed-and-the-breaking-stories-ship-together-as-4-0-0.md)
+- [ADR-1007](1007-a-provider-rebuilds-its-collection-when-any-change-token-it-aggregates-signals.md): A provider
+  rebuilds its collection when any change token it aggregates signals
+- [ADR-1009](1009-owns-decides-who-disposes-a-data-source-or-its-items.md): owns decides who disposes a data source or
+  its items
+- [ADR-1017](1017-a-public-constructor-or-factory-method-rejects-a-null-argument-it-cannot-use.md): A public constructor
+  or factory method rejects a null argument it cannot use
+- [ADR-1023](1023-every-collection-provider-is-a-data-source-asdatasource-is-removed-and-the-breaking-stories-ship-together-as-4-0-0.md):
+  Every collection provider is a data source, `AsDataSource()` is removed, and the breaking stories ship together as
+  4.0.0
 - [#117](https://github.com/NCodeGroup/LiveCollections/issues/117)

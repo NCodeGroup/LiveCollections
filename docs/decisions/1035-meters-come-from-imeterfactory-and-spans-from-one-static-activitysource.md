@@ -91,14 +91,23 @@ polling options type in
 - [CollectionProviderOptions.cs](../../src/NCode.LiveCollections.Abstractions/CollectionProviderOptions.cs)
 - [ChangeSignalingCache.cs](../../src/NCode.LiveCollections/ChangeSignalingCache.cs)
 - [metrics.md](../metrics.md)
-- [ADR-0113](project-template/0113-metrics-have-one-owner-per-signal-and-bounded-dimensions.md)
-- [ADR-0114](project-template/0114-one-activity-source-named-like-its-meter.md)
-- [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md)
-- [ADR-1016](1016-an-exception-from-a-consumers-change-callback-never-reaches-the-source-that-signalled.md)
-- [ADR-1021](1021-one-internal-change-signal-and-one-internal-cached-rebuild-serve-every-provider-and-data-source.md)
-- [ADR-1024](1024-collectionprovider-and-the-factories-take-every-option-through-one-sealed-options-type-per-kind.md)
-- [ADR-1034](1034-a-polling-source-refreshes-on-demand-and-changedifdifferent-reports-an-unchanged-poll.md)
-- [ADR-1036](1036-a-failed-polling-refresh-backs-off-exponentially-with-equal-jitter-up-to-a-cap.md)
+- [ADR-0113](project-template/0113-metrics-have-one-owner-per-signal-and-bounded-dimensions.md): Metrics have one owner
+  per signal and only bounded dimensions
+- [ADR-0114](project-template/0114-one-activity-source-named-like-its-meter.md): A project traces its own mechanisms
+  through one activity source named like its meter
+- [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md): A
+  polling refresh reports Changed or Unchanged, and a failure goes to the exception handler
+- [ADR-1016](1016-an-exception-from-a-consumers-change-callback-never-reaches-the-source-that-signalled.md): An
+  exception from a consumer's change callback never reaches the source that signalled
+- [ADR-1021](1021-one-internal-change-signal-and-one-internal-cached-rebuild-serve-every-provider-and-data-source.md):
+  One internal change signal and one internal cached rebuild serve every provider and data source, and a provider
+  subscribes to its sources directly
+- [ADR-1024](1024-collectionprovider-and-the-factories-take-every-option-through-one-sealed-options-type-per-kind.md):
+  `CollectionProvider` and the factories take every option through one sealed options type per kind
+- [ADR-1034](1034-a-polling-source-refreshes-on-demand-and-changedifdifferent-reports-an-unchanged-poll.md): A polling
+  source refreshes on demand, and ChangedIfDifferent reports an unchanged poll
+- [ADR-1036](1036-a-failed-polling-refresh-backs-off-exponentially-with-equal-jitter-up-to-a-cap.md): A failed polling
+  refresh backs off exponentially, with equal jitter, up to a cap
 - [Error attributes](https://opentelemetry.io/docs/specs/semconv/attributes-registry/error/) (read 2026-12-05)
 - [#102](https://github.com/NCodeGroup/LiveCollections/issues/102)
 - [#103](https://github.com/NCodeGroup/LiveCollections/issues/103)

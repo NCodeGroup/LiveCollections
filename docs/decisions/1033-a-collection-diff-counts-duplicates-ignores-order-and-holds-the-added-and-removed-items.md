@@ -61,8 +61,10 @@ so a diff watch has a stream to build on
 
 ## References
 
-- [ADR-1025](1025-every-built-in-source-and-provider-hands-out-a-snapshot-that-is-safe-to-read-from-any-thread.md)
-- [ADR-1032](1032-the-consumer-helpers-extend-the-narrowest-receiver-and-watchasync-yields-only-the-latest-collection.md)
+- [ADR-1025](1025-every-built-in-source-and-provider-hands-out-a-snapshot-that-is-safe-to-read-from-any-thread.md):
+  Every built-in source and provider hands out a snapshot that is safe to read from any thread
+- [ADR-1032](1032-the-consumer-helpers-extend-the-narrowest-receiver-and-watchasync-yields-only-the-latest-collection.md):
+  The consumer helpers extend the narrowest receiver, and WatchAsync yields only the latest collection
 - [#100](https://github.com/NCodeGroup/LiveCollections/issues/100)
 - [#99](https://github.com/NCodeGroup/LiveCollections/issues/99)
 - [#94](https://github.com/NCodeGroup/LiveCollections/issues/94)

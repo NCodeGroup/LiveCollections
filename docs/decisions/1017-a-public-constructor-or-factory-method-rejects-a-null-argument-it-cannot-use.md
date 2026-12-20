@@ -54,5 +54,6 @@ source or collection threw later, or from deep inside a constructor.
 - [CollectionProvider.cs](../../src/NCode.LiveCollections/CollectionProvider.cs)
 - [PeriodicPollingCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/PeriodicPollingCollectionDataSource.cs)
 - [DefaultCollectionDataSourceFactory.cs](../../src/NCode.LiveCollections/DefaultCollectionDataSourceFactory.cs)
-- [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md)
+- [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md): A
+  polling refresh reports Changed or Unchanged, and a failure goes to the exception handler
 - [#109](https://github.com/NCodeGroup/LiveCollections/issues/109)

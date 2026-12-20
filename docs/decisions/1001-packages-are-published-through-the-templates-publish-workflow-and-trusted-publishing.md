@@ -53,4 +53,5 @@ The maintainer sets up, once:
   [ADR-0137](project-template/0137-the-release-workflow-starts-package-publishing.md),
   [ADR-0147](project-template/0147-packages-are-validated-against-the-last-published-package.md),
   [ADR-0150](project-template/0150-a-workflow-raises-the-package-validation-baseline-after-each-release.md)
-- [ADR-1000](1000-each-release-is-tagged-and-published-as-its-pull-request-merges.md)
+- [ADR-1000](1000-each-release-is-tagged-and-published-as-its-pull-request-merges.md): Each release is tagged and
+  published as its pull request merges

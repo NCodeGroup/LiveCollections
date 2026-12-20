@@ -56,6 +56,8 @@ column, and a remote call fails at times. The delegate names follow
 - [PeriodicPollingCollectionDataSource.cs](../../src/NCode.LiveCollections/DataSources/PeriodicPollingCollectionDataSource.cs)
 - [PeriodicPollingCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/PeriodicPollingCollectionDataSourceTests.cs)
 - [PeriodicTimer](https://learn.microsoft.com/dotnet/api/system.threading.periodictimer) (read 2026-12-04)
-- [ADR-1002](1002-version-2-targets-only-supported-lts-and-renames-the-polling-delegates.md)
-- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md)
+- [ADR-1002](1002-version-2-targets-only-supported-lts-and-renames-the-polling-delegates.md): Version 2 targets only a
+  supported LTS and renames the polling delegates
+- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md): Data comes from static,
+  observable, composite and periodic polling sources
 - [#52](https://github.com/NCodeGroup/Collections.Providers/issues/52)

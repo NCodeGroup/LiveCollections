@@ -53,6 +53,8 @@ edited an `ObservableCollection<T>`, or the polling task's thread-pool thread.
 - [BaseCollectionProviderTests.cs](../../tests/NCode.LiveCollections.Tests/BaseCollectionProviderTests.cs)
 - [ObservableCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/ObservableCollectionDataSourceTests.cs)
 - [PeriodicPollingCollectionDataSourceTests.cs](../../tests/NCode.LiveCollections.Tests/DataSources/PeriodicPollingCollectionDataSourceTests.cs)
-- [ADR-1007](1007-a-provider-rebuilds-its-collection-when-any-change-token-it-aggregates-signals.md)
-- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md)
+- [ADR-1007](1007-a-provider-rebuilds-its-collection-when-any-change-token-it-aggregates-signals.md): A provider
+  rebuilds its collection when any change token it aggregates signals
+- [ADR-1008](1008-data-comes-from-static-observable-composite-and-periodic-polling-sources.md): Data comes from static,
+  observable, composite and periodic polling sources
 - [#52](https://github.com/NCodeGroup/Collections.Providers/issues/52)

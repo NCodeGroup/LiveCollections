@@ -76,5 +76,7 @@ stayed because fixing them breaks callers:
 - [NullChangeToken.cs](../../src/NCode.LiveCollections/NullChangeToken.cs)
 - [DefaultRegistration.cs](../../src/NCode.LiveCollections/DefaultRegistration.cs)
 - [DefaultRegistrationTests.cs](../../tests/NCode.LiveCollections.Tests/DefaultRegistrationTests.cs)
-- [ADR-1023](1023-every-collection-provider-is-a-data-source-asdatasource-is-removed-and-the-breaking-stories-ship-together-as-4-0-0.md)
+- [ADR-1023](1023-every-collection-provider-is-a-data-source-asdatasource-is-removed-and-the-breaking-stories-ship-together-as-4-0-0.md):
+  Every collection provider is a data source, `AsDataSource()` is removed, and the breaking stories ship together as
+  4.0.0
 - [#120](https://github.com/NCodeGroup/LiveCollections/issues/120)

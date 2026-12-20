@@ -65,5 +65,7 @@ The polling timer ticks on a `TimeProvider` that the composition root supplies, 
 - [DefaultRegistrationTests.cs](../../tests/NCode.LiveCollections.Tests/DefaultRegistrationTests.cs)
 - [PeriodicTimer(TimeSpan, TimeProvider)](https://learn.microsoft.com/dotnet/api/system.threading.periodictimer.-ctor) (read 2026-12-04)
 - [FakeTimeProvider](https://learn.microsoft.com/dotnet/api/microsoft.extensions.time.testing.faketimeprovider) (read 2026-12-04)
-- [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md)
-- [ADR-1002](1002-version-2-targets-only-supported-lts-and-renames-the-polling-delegates.md)
+- [ADR-1010](1010-a-polling-refresh-reports-changed-or-unchanged-and-a-failure-goes-to-the-exception-handler.md): A
+  polling refresh reports Changed or Unchanged, and a failure goes to the exception handler
+- [ADR-1002](1002-version-2-targets-only-supported-lts-and-renames-the-polling-delegates.md): Version 2 targets only a
+  supported LTS and renames the polling delegates

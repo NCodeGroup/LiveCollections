@@ -52,7 +52,9 @@ version of the packages' target framework, at the newest release of that band pa
 - [Directory.Packages.props](../../Directory.Packages.props)
 - [.github/dependabot.yml](../../.github/dependabot.yml)
 - [PackageDependencyTests.cs](../../tests/NCode.LiveCollections.Tests/PackageDependencyTests.cs)
-- [ADR-0009](project-template/0009-new-dependency-versions-wait-a-cooldown.md)
-- [ADR-0155](project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)
+- [ADR-0009](project-template/0009-new-dependency-versions-wait-a-cooldown.md): A new dependency version waits three
+  days before it is adopted
+- [ADR-0155](project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md): .NET
+  code targets only LTS releases, and prose names no .NET version
 - [NuGet package versioning: version ranges](https://learn.microsoft.com/nuget/concepts/package-versioning#version-ranges) (read 2026-12-05)
 - nuget.org registration index, the source of 10.0.15 (published 2026-11-10) and 10.11.1 (published 2026-11-20) (read 2026-12-05)

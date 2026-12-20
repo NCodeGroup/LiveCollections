@@ -57,7 +57,10 @@ composite, so each signal passed through two locks, two token swaps and two cach
 - [ChangeSignalingCache.cs](../../src/NCode.LiveCollections/ChangeSignalingCache.cs)
 - [ChangeSignalTests.cs](../../tests/NCode.LiveCollections.Tests/ChangeSignalTests.cs)
 - [ChangeSignalingCacheTests.cs](../../tests/NCode.LiveCollections.Tests/ChangeSignalingCacheTests.cs)
-- [ADR-1007](1007-a-provider-rebuilds-its-collection-when-any-change-token-it-aggregates-signals.md)
-- [ADR-1009](1009-owns-decides-who-disposes-a-data-source-or-its-items.md)
-- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md)
+- [ADR-1007](1007-a-provider-rebuilds-its-collection-when-any-change-token-it-aggregates-signals.md): A provider
+  rebuilds its collection when any change token it aggregates signals
+- [ADR-1009](1009-owns-decides-who-disposes-a-data-source-or-its-items.md): owns decides who disposes a data source or
+  its items
+- [ADR-1011](1011-reads-take-no-lock-and-rebuilds-run-one-at-a-time-under-the-providers-lock.md): Reads take no lock,
+  and rebuilds run one at a time under the provider's lock
 - [#114](https://github.com/NCodeGroup/LiveCollections/issues/114)

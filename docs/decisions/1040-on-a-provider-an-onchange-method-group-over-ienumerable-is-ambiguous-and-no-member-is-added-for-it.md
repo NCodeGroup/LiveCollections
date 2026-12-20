@@ -41,7 +41,8 @@ pitfalls say so.
 
 ## References
 
-- [ADR-1032](1032-the-consumer-helpers-extend-the-narrowest-receiver-and-watchasync-yields-only-the-latest-collection.md)
+- [ADR-1032](1032-the-consumer-helpers-extend-the-narrowest-receiver-and-watchasync-yields-only-the-latest-collection.md):
+  The consumer helpers extend the narrowest receiver, and WatchAsync yields only the latest collection
 - [CollectionProviderWatchExtensions.cs](../../src/NCode.LiveCollections/CollectionProviderWatchExtensions.cs)
 - [CollectionDataSourceWatchExtensions.cs](../../src/NCode.LiveCollections/CollectionDataSourceWatchExtensions.cs)
 - [#99](https://github.com/NCodeGroup/LiveCollections/issues/99)

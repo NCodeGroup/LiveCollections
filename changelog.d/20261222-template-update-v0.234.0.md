@@ -1,0 +1,3 @@
+### Changed
+
+- Updated from project-template v0.227.0 to v0.234.0: the agent workflow commands, prompts, skills and agents, the template's scripts and decision records ADR-0925 and ADR-0926. `.template/Update-Project.ps1` reads a relative `-TemplateClone` from the folder it starts in, `.template/apply-plan-step.mjs` fails on an edit in a shape the plan format doesn't give, `.template/Test-NestedCalls.ps1` takes a comma-separated `-Path` and prints each site on one line, `.template/Publish-Release.ps1` reads the repository's address again after a read GitHub fails for a moment, NCode Review runs at v1.9.0, and `docs/api-compatibility.md` says how a local pack proves the baseline and how a restore recovers from NU1102.

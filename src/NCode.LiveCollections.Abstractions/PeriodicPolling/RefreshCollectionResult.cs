@@ -40,6 +40,7 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// </remarks>
 /// <seealso cref="RefreshCollectionResultFactory"/>
 /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
+/// <seealso href="/concepts/periodic-polling/"/>
 [PublicAPI]
 public readonly struct RefreshCollectionResult<TItem>
 {

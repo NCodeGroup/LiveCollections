@@ -48,6 +48,7 @@ namespace NCode.LiveCollections;
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="ICollectionDataSourceFactory"/>
 /// <seealso cref="CollectionProviderOptions"/>
+/// <seealso href="/concepts/how-a-provider-rebuilds/"/>
 [PublicAPI]
 public interface ICollectionProviderFactory
 {

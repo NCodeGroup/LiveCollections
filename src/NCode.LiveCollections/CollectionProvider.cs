@@ -54,6 +54,7 @@ namespace NCode.LiveCollections;
 /// </remarks>
 /// <seealso cref="BaseCollectionProvider{TItem,TCollection}"/>
 /// <seealso cref="ICollectionProviderFactory"/>
+/// <seealso href="/guides/combine-data-sources/"/>
 [PublicAPI]
 public sealed class CollectionProvider<TItem, TCollection> : BaseCollectionProvider<TItem, TCollection>
     where TCollection : IEnumerable<TItem>

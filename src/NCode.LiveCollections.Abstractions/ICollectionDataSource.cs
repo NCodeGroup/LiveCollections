@@ -43,6 +43,7 @@ namespace NCode.LiveCollections;
 /// </remarks>
 /// <seealso cref="ISupportChangeToken"/>
 /// <seealso cref="IDisposableCollectionDataSource{T}"/>
+/// <seealso href="/guides/implement-a-data-source/"/>
 [PublicAPI]
 public interface ICollectionDataSource<out T> : ISupportChangeToken
 {
@@ -91,6 +92,7 @@ public interface ICollectionDataSource<out T> : ISupportChangeToken
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
+/// <seealso href="/guides/own-and-dispose/"/>
 [PublicAPI]
 public interface IDisposableCollectionDataSource<out T> : ICollectionDataSource<T>, IDisposable, IAsyncDisposable
 {

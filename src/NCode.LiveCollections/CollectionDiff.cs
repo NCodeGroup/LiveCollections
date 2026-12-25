@@ -25,6 +25,7 @@ namespace NCode.LiveCollections;
 /// </para>
 /// </remarks>
 /// <seealso cref="CollectionDiff{T}"/>
+/// <seealso href="/guides/react-to-changes/"/>
 [PublicAPI]
 public static class CollectionDiff
 {

@@ -32,6 +32,7 @@ namespace NCode.LiveCollections;
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionProviderFactory"/>
+/// <seealso href="/guides/combine-data-sources/"/>
 [PublicAPI]
 public sealed class CollectionProviderOptions
 {

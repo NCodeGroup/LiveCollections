@@ -16,6 +16,7 @@ namespace NCode.LiveCollections;
 /// <see cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}(TState,IReadOnlyCollection{TItem},TimeSpan,NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback{TItem,TState},NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback)"/> returns this interface.
 /// </remarks>
 /// <seealso cref="IDisposableCollectionDataSource{T}"/>
+/// <seealso href="/guides/poll-a-remote-source/"/>
 [PublicAPI]
 public interface IRefreshableCollectionDataSource<out T> : IDisposableCollectionDataSource<T>
 {

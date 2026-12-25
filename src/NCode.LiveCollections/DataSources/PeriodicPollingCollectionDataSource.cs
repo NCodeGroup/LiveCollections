@@ -36,7 +36,7 @@ namespace NCode.LiveCollections.DataSources;
 /// </typeparam>
 /// <remarks>
 /// <para>
-/// This data source uses a <see cref="PeriodicTimer"/>, created on the constructor's <see cref="TimeProvider"/>,
+/// This data source uses a <c>PeriodicTimer</c>, created on the constructor's <c>TimeProvider</c>,
 /// to periodically invoke a refresh delegate that fetches updated data from an external source. If the
 /// refresh indicates changes occurred, the collection is updated and the change token is signaled.
 /// </para>
@@ -89,6 +89,7 @@ namespace NCode.LiveCollections.DataSources;
 /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
 /// <seealso cref="HandleExceptionCallback"/>
 /// <seealso cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}(TState,IReadOnlyCollection{TItem},TimeSpan,NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback{TItem,TState},NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback)"/>
+/// <seealso href="/concepts/periodic-polling/"/>
 [PublicAPI]
 public sealed class PeriodicPollingCollectionDataSource<TItem, TState>
     : IRefreshableCollectionDataSource<TItem>

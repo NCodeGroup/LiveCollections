@@ -19,3 +19,19 @@ The matrix below and [Which data source?](/start/which-data-source/) are drawn f
 - *Thread safety:* every built-in source and every provider hands out a snapshot that never changes, so reads are safe from any thread, and rebuilds run one at a time. [Reads and the lock](/concepts/how-a-provider-rebuilds/#reads-and-the-lock) explains the lock.
 - *What disposal does:* disposing a provider or a built-in source signals the change token it handed out once, last, and later reads throw `ObjectDisposedException`; the static source's token never signals. [Own and dispose](/guides/own-and-dispose/#hear-when-a-source-is-disposed) shows it.
 - *How errors reach you:* an exception from a consumer's change callback never reaches the source that signalled. A failed refresh or reload goes to its handler, as [periodic polling](/concepts/periodic-polling/#failures) and [keep reloading through a failure](/guides/push-or-reload-items/#keep-reloading-through-a-failure) say.
+
+## Terms
+
+| Term | Meaning |
+| --- | --- |
+| Data source | Anything that implements `ICollectionDataSource<T>`: it returns its current items from `Collection` and hands out a change token from `GetChangeToken()`. |
+| Provider | An `ICollectionProvider<TItem, TCollection>`. It reads one or more data sources, builds the collection type you choose from their items, and rebuilds it when any of them signals. Every provider is also a data source. |
+| Composite | A data source that combines several data sources with `CombineFunc`, which concatenates them in source order by default. |
+| Derived source | A data source made from another with `Transform`, `SelectItems`, `WhereItems`, `ConcatSources` or `Debounce`. |
+| Polling source | A data source that calls your refresh callback on a timer and signals when the callback returns `Changed`. |
+| Change token | An `IChangeToken` from `Microsoft.Extensions.Primitives`. It signals once, and the caller then asks for a fresh one. |
+| Signal | A change token reporting a change. Each signal makes a provider rebuild its collection once. |
+| Change token producer | Anything that implements `ISupportChangeToken`: a data source, or an extra producer you give a provider or a composite to rebuild on. |
+| Rebuild | A provider calling `CreateCollection` with its data source's whole collection. It never applies a diff. |
+| Snapshot | A collection that never changes after a source or a provider hands it out, so it is safe to read from any thread. |
+| `owns` | Whether a provider or a composite disposes the data sources it is given. It is `true` unless you pass `false`. |

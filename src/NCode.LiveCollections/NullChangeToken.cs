@@ -38,6 +38,7 @@ namespace NCode.LiveCollections;
 /// </remarks>
 /// <seealso cref="IChangeToken"/>
 /// <seealso cref="ISupportChangeToken"/>
+/// <seealso href="/concepts/data-sources-and-ownership/"/>
 [PublicAPI]
 public sealed class NullChangeToken : IChangeToken
 {

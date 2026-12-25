@@ -29,6 +29,7 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// in <see cref="RefreshCollectionCallback{TItem,TState}"/> implementations.
 /// Using these methods improves code readability compared to direct struct construction.
 /// </para>
+/// </remarks>
 /// <example>
 /// <para>Example usage in a refresh delegate:</para>
 /// <code>
@@ -48,9 +49,9 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// }
 /// </code>
 /// </example>
-/// </remarks>
 /// <seealso cref="RefreshCollectionResult{TItem}"/>
 /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
+/// <seealso href="/concepts/periodic-polling/"/>
 [PublicAPI]
 public static class RefreshCollectionResultFactory
 {

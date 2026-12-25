@@ -49,6 +49,7 @@ namespace NCode.LiveCollections.DataSources;
 /// </para>
 /// </remarks>
 /// <seealso cref="IDisposableCollectionDataSource{T}"/>
+/// <seealso href="/guides/push-or-reload-items/"/>
 [PublicAPI]
 public sealed class ChangeTokenCollectionDataSource<T> : IDisposableCollectionDataSource<T>
 {

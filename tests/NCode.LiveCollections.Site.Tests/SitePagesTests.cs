@@ -189,6 +189,12 @@ public sealed partial class SitePagesTests
                     continue;
                 }
 
+                // The toolchain generates these pages and its build validates their links.
+                if (path.StartsWith("/reference/api/", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
                 var relative = path.Trim('/');
                 var rootIndex = Path.Combine(siteRoot, "index.mdx");
                 var pageFile = Path.Combine(siteRoot, relative + ".mdx");

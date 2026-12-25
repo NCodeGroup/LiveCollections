@@ -47,6 +47,7 @@ namespace NCode.LiveCollections;
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSourceFactory"/>
+/// <seealso href="/guides/combine-data-sources/"/>
 [PublicAPI]
 public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFactory
 {
@@ -294,7 +295,7 @@ public sealed class DefaultCollectionDataSourceFactory : ICollectionDataSourceFa
     /// <remarks>
     /// Creates a <see cref="PeriodicPollingCollectionDataSource{TItem,TState}"/> that periodically
     /// invokes the refresh delegate to fetch updated data. The polling timer starts immediately.
-    /// The source's timer ticks on the <see cref="TimeProvider"/> this factory was constructed with. The created source
+    /// The source's timer ticks on the <c>TimeProvider</c> this factory was constructed with. The created source
     /// also refreshes on demand through <see cref="IRefreshableCollectionDataSource{T}.RefreshAsync"/>.
     /// </remarks>
     /// <exception cref="ArgumentNullException">

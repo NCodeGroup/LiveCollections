@@ -67,6 +67,7 @@ namespace NCode.LiveCollections;
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="IDisposableCollectionDataSource{T}"/>
 /// <seealso cref="ICollectionProviderFactory"/>
+/// <seealso href="/concepts/how-a-provider-rebuilds/"/>
 [PublicAPI]
 public interface ICollectionProvider<out TItem, out TCollection> : IDisposableCollectionDataSource<TItem>
     where TCollection : IEnumerable<TItem>

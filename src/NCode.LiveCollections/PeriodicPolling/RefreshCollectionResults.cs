@@ -22,6 +22,7 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// </remarks>
 /// <seealso cref="RefreshCollectionResult{TItem}"/>
 /// <seealso cref="RefreshCollectionResultFactory"/>
+/// <seealso href="/guides/poll-a-remote-source/"/>
 [PublicAPI]
 public static class RefreshCollectionResults
 {

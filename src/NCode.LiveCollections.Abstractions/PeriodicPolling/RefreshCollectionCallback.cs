@@ -61,6 +61,7 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// if one was provided during data source creation. If a <c>RefreshAsync</c> refresh throws,
 /// the exception goes to the caller of <c>RefreshAsync</c> instead.
 /// </para>
+/// </remarks>
 /// <example>
 /// <para>Example implementation:</para>
 /// <code>
@@ -80,11 +81,11 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// in the same order.
 /// </para>
 /// </example>
-/// </remarks>
 /// <seealso cref="RefreshCollectionResult{TItem}"/>
 /// <seealso cref="RefreshCollectionResultFactory"/>
 /// <seealso cref="HandleExceptionCallback"/>
 /// <seealso cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}(TState,IReadOnlyCollection{TItem},TimeSpan,NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback{TItem,TState},NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback)"/>
+/// <seealso href="/guides/poll-a-remote-source/"/>
 [PublicAPI]
 public delegate ValueTask<RefreshCollectionResult<TItem>> RefreshCollectionCallback<TItem, in TState>(
     TState state,

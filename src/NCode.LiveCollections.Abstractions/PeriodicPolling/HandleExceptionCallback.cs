@@ -59,6 +59,7 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// The handler receives only what a timer refresh throws. An exception thrown by a consumer's change callback,
 /// which runs when the data source signals a change, is dropped and never reaches the handler or ends polling.
 /// </para>
+/// </remarks>
 /// <example>
 /// <para>Example implementation with logging:</para>
 /// <code>
@@ -76,10 +77,10 @@ namespace NCode.LiveCollections.PeriodicPolling;
 /// }
 /// </code>
 /// </example>
-/// </remarks>
 /// <seealso cref="RefreshCollectionCallback{TItem,TState}"/>
 /// <seealso cref="ICollectionDataSourceFactory.CreatePeriodicPolling{TItem,TState}(TState,IReadOnlyCollection{TItem},TimeSpan,NCode.LiveCollections.PeriodicPolling.RefreshCollectionCallback{TItem,TState},NCode.LiveCollections.PeriodicPolling.HandleExceptionCallback)"/>
 /// <seealso cref="ExceptionDispatchInfo"/>
+/// <seealso href="/concepts/periodic-polling/"/>
 [PublicAPI]
 public delegate ValueTask HandleExceptionCallback(
     ExceptionDispatchInfo exception,

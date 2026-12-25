@@ -46,6 +46,7 @@ namespace NCode.LiveCollections.DataSources;
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="NullChangeToken"/>
 /// <seealso cref="ICollectionDataSourceFactory.CreateStatic{T}"/>
+/// <seealso href="/concepts/data-sources-and-ownership/"/>
 [PublicAPI]
 public sealed class StaticCollectionDataSource<T> : IDisposableCollectionDataSource<T>
 {

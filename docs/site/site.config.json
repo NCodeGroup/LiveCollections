@@ -61,8 +61,7 @@
       "label": "Reference",
       "items": [
         "reference/behavior",
-        "reference/api-map",
-        { "label": "Terms", "link": "/reference/api-map/#terms" }
+        { "label": "Terms", "link": "/reference/behavior/#terms" }
       ]
     }
   ],
@@ -70,6 +69,12 @@
     { "label": "GitHub", "href": "https://github.com/NCodeGroup/LiveCollections" },
     { "label": "NuGet", "href": "https://www.nuget.org/packages/NCode.LiveCollections/" }
   ],
+  "apiReference": {
+    "projects": [
+      "src/NCode.LiveCollections.Abstractions/NCode.LiveCollections.Abstractions.csproj",
+      "src/NCode.LiveCollections/NCode.LiveCollections.csproj"
+    ]
+  },
   "samples": ["tests/**/*.cs"],
   "requiredHeadings": [{ "pages": ["guides/*"], "headings": ["## Pitfalls"] }]
 }

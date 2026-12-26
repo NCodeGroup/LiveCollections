@@ -12,6 +12,7 @@ namespace NCode.LiveCollections;
 /// Every data source and every collection provider hands out a change token, so the members reach them as well.
 /// </remarks>
 /// <seealso cref="ISupportChangeToken"/>
+/// <seealso href="/guides/react-to-changes/"/>
 [PublicAPI]
 public static class SupportChangeTokenExtensions
 {

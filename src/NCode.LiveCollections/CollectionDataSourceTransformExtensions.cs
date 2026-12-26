@@ -27,6 +27,7 @@ namespace NCode.LiveCollections;
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
+/// <seealso href="/guides/derive-a-data-source/"/>
 [PublicAPI]
 public static class CollectionDataSourceTransformExtensions
 {

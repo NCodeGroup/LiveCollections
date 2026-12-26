@@ -67,6 +67,7 @@ namespace NCode.LiveCollections;
 /// <seealso cref="ICollectionProvider{TItem,TCollection}"/>
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="CollectionProvider{TItem,TCollection}"/>
+/// <seealso href="/guides/react-to-changes/"/>
 [PublicAPI]
 public abstract class BaseCollectionProvider<TItem, TCollection> : ICollectionProvider<TItem, TCollection>
     where TCollection : IEnumerable<TItem>

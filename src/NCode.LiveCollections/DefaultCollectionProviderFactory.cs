@@ -42,6 +42,7 @@ namespace NCode.LiveCollections;
 /// </remarks>
 /// <seealso cref="ICollectionProviderFactory"/>
 /// <seealso cref="CollectionProvider{TItem,TCollection}"/>
+/// <seealso href="/concepts/how-a-provider-rebuilds/"/>
 [PublicAPI]
 public sealed class DefaultCollectionProviderFactory : ICollectionProviderFactory
 {

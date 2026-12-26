@@ -25,6 +25,7 @@ namespace NCode.LiveCollections;
 /// </para>
 /// </remarks>
 /// <seealso cref="IDisposableCollectionDataSource{T}"/>
+/// <seealso href="/guides/push-or-reload-items/"/>
 [PublicAPI]
 public interface IMutableCollectionDataSource<T> : IDisposableCollectionDataSource<T>
 {

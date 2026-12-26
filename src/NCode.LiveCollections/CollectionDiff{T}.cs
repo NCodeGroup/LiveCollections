@@ -24,6 +24,7 @@ namespace NCode.LiveCollections;
 /// </para>
 /// </remarks>
 /// <typeparam name="T">The type of items in the collections.</typeparam>
+/// <seealso href="/guides/react-to-changes/"/>
 [PublicAPI]
 public sealed class CollectionDiff<T>
 {

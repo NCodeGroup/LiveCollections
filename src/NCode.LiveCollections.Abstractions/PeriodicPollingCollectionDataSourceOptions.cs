@@ -17,6 +17,7 @@ namespace NCode.LiveCollections;
 /// </para>
 /// </remarks>
 /// <seealso cref="ICollectionDataSourceFactory"/>
+/// <seealso href="/concepts/periodic-polling/"/>
 [PublicAPI]
 public sealed class PeriodicPollingCollectionDataSourceOptions
 {

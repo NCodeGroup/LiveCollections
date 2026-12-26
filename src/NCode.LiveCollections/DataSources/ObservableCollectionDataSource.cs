@@ -66,6 +66,7 @@ namespace NCode.LiveCollections.DataSources;
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="ObservableCollection{T}"/>
 /// <seealso cref="ICollectionDataSourceFactory.CreateObservable{T}"/>
+/// <seealso href="/concepts/data-sources-and-ownership/"/>
 [PublicAPI]
 public sealed class ObservableCollectionDataSource<T> : IDisposableCollectionDataSource<T>
 {

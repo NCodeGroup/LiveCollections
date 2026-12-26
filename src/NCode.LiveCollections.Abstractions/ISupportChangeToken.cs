@@ -42,6 +42,7 @@ namespace NCode.LiveCollections;
 /// source and collection provider does so, except the static data source, whose token never signals.
 /// </para>
 /// </remarks>
+/// <seealso href="/guides/implement-a-data-source/"/>
 [PublicAPI]
 public interface ISupportChangeToken
 {

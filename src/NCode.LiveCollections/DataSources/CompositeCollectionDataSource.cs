@@ -65,6 +65,7 @@ namespace NCode.LiveCollections.DataSources;
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="ICollectionDataSourceFactory.CreateComposite{T}(IEnumerable{ICollectionDataSource{T}},bool,CompositeCollectionDataSourceOptions{T})"/>
+/// <seealso href="/guides/combine-data-sources/"/>
 [PublicAPI]
 public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionDataSource<T>
 {
@@ -101,13 +102,13 @@ public sealed class CompositeCollectionDataSource<T> : IDisposableCollectionData
     /// and the composite enumerates its result once, into an immutable snapshot, so a deferred query is fine: it never
     /// runs again when a reader enumerates <see cref="Collection"/>.
     /// </para>
+    /// </remarks>
     /// <example>
     /// <code>
     /// // Custom combine function that removes duplicates
     /// CombineFunc = collections => collections.SelectMany(c => c).Distinct()
     /// </code>
     /// </example>
-    /// </remarks>
     public Func<IEnumerable<IEnumerable<T>>, IEnumerable<T>> CombineFunc { get; init; } = DefaultCombineFunc;
 
     private IReadOnlyList<ICollectionDataSource<T>> DataSources { get; }

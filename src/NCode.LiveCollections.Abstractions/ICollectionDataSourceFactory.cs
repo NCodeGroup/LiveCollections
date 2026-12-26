@@ -39,6 +39,7 @@ namespace NCode.LiveCollections;
 /// </remarks>
 /// <seealso cref="ICollectionDataSource{T}"/>
 /// <seealso cref="ICollectionProviderFactory"/>
+/// <seealso href="/guides/combine-data-sources/"/>
 [PublicAPI]
 public interface ICollectionDataSourceFactory
 {

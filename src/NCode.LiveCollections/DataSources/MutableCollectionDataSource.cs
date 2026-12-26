@@ -42,6 +42,7 @@ namespace NCode.LiveCollections.DataSources;
 /// </para>
 /// </remarks>
 /// <seealso cref="IMutableCollectionDataSource{T}"/>
+/// <seealso href="/guides/push-or-reload-items/"/>
 [PublicAPI]
 public sealed class MutableCollectionDataSource<T> : IMutableCollectionDataSource<T>
 {

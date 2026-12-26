@@ -14,6 +14,7 @@ namespace NCode.LiveCollections;
 /// default factories receive, or an options type names one. An object that has no meter factory records no
 /// measurement and starts no span.
 /// </remarks>
+/// <seealso href="/guides/collect-metrics-and-traces/"/>
 [PublicAPI]
 public static class LiveCollectionsTelemetry
 {

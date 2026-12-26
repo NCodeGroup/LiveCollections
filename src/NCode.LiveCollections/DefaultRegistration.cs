@@ -34,6 +34,7 @@ namespace NCode.LiveCollections;
 /// </remarks>
 /// <seealso cref="ICollectionDataSourceFactory"/>
 /// <seealso cref="ICollectionProviderFactory"/>
+/// <seealso href="/start/quick-start/"/>
 [PublicAPI]
 public static class DefaultRegistration
 {

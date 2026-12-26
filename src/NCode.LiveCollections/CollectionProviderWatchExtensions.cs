@@ -15,6 +15,7 @@ namespace NCode.LiveCollections;
 /// <c>await foreach</c>.
 /// </remarks>
 /// <seealso cref="ICollectionProvider{TItem, TCollection}"/>
+/// <seealso href="/guides/react-to-changes/"/>
 [PublicAPI]
 public static class CollectionProviderWatchExtensions
 {

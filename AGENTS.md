@@ -1,6 +1,6 @@
 # NCode.LiveCollections
 
-Instructions for every coding agent in this repository. This file is an index: read each file it lists, in order, then the sections below. Where the project's instructions differ from the template's, the project's win. Claude Code reads this file through `CLAUDE.md` and imports each `@` file. GitHub Copilot reads it directly and loads every `.github/instructions/*.instructions.md` file on its own.
+Instructions for every coding agent in this repository. This file is an index: read each file it lists, in order, then the sections below. Where the project's instructions differ from the template's, the project's win. Claude Code reads `CLAUDE.md`, and this file through `.claude/rules/agents.md`, which imports it and the template's rules. GitHub Copilot reads it directly and loads every `.github/instructions/*.instructions.md` file on its own.
 
 This file belongs to the project: template updates never change it. Keep it under 200 lines; put anything longer in a listed file.
 
@@ -10,12 +10,12 @@ For an agent working for someone without write access to this repository. First 
 
 ## Instructions
 
-- @.github/instructions/project-template.instructions.md — the plan-then-execute workflow and base conventions, from the project template. Template updates replace it; never edit it. To change one of its rules, override it below or in a listed file.
+- `.github/instructions/project-template.instructions.md` — the plan-then-execute workflow and base conventions, from the project template. Template updates replace it; never edit it. To change one of its rules, override it below or in a listed file.
 - `.github/instructions/csharp.instructions.md` — C# conventions, from the project template; read it before editing `.cs` files.
 - `.github/instructions/csharp-tests.instructions.md` — C# test conventions, from the project template; read it too before editing a test project's `.cs` files.
-- @.github/instructions/livecollections-csharp.instructions.md — this project's own C# conventions, which its code reviews ask for: the header of a new file, XML documentation, synchronization and what a test proves; read it with the template's C# files before editing `.cs` files. Where it differs from them, it wins.
+- `.github/instructions/livecollections-csharp.instructions.md` — this project's own C# conventions, which its code reviews ask for: the header of a new file, XML documentation, synchronization and what a test proves; read it with the template's C# files before editing `.cs` files. Where it differs from them, it wins.
 - `docs/decisions/` — this project's architecture decision records, and in `project-template/` the template's; read the ones a change touches before deciding otherwise.
-- Project instruction files: add one line for each, `@<path> — what it covers`.
+- Project instruction files: add one line for each, `` `<path>` — what it covers ``, never with an `@` for a file in `.github/instructions/`, which Copilot loads on its own and would load twice. Claude Code reads such a file through a `.claude/rules/<name>.md` that imports it with a line `@../../.github/instructions/<name>.instructions.md`, or, when its `applyTo` is narrower than `**`, has the same globs under `paths:` and says to read it, as `.claude/rules/livecollections-csharp.md` does.
 
 ## Commands
 
